@@ -26,6 +26,8 @@ use Modules\Shop\Support\Currency;
  *   قلم‌ها در `academy_legacy_records` می‌ماند.
  * - قلم دوره به محصول همان دوره وصل می‌شود؛ قلم‌های دیگر (محصول فروشگاه Rocket، بسته، اشتراک…)
  *   فقط با عنوان و شناسه‌ی مبدأ در سفارش می‌مانند.
+ * - سفارش حسابی که وارد نشده (مثلاً کنارگذاشته) بی‌حساب ساخته می‌شود و ردیف خامش «منتظر صاحب»
+ *   (`no_owner`) می‌ماند تا `academy:legacy-restore` بعد از بازگرداندن حساب به آن وصلش کند.
  */
 final class OrderImporter
 {
@@ -186,7 +188,12 @@ final class OrderImporter
         }
 
         LegacyMap::remember(CatalogImporter::SOURCE, self::ENTITY, $id, (int) $order->id);
-        LegacyRecord::query()->where('source', CatalogImporter::SOURCE)->where('entity', self::ENTITY)->where('legacy_id', $id)->delete();
+        if ($userId === null && ! empty($row->user_id)) {
+            // سفارش وارد شد ولی حسابش نه: نشانی صاحبش برای بازگرداندن بعدی همان حساب
+            LegacyRecord::keep(CatalogImporter::SOURCE, self::ENTITY, $id, LegacyRecord::REASON_NO_OWNER, (array) $row);
+        } else {
+            LegacyRecord::query()->where('source', CatalogImporter::SOURCE)->where('entity', self::ENTITY)->where('legacy_id', $id)->delete();
+        }
         $this->report->add('سفارش Rocket', $created ? 'ساخته شد' : 'به‌روز شد');
     }
 

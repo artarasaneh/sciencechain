@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Modules\Academy\Console\ImportRocketCommand;
 use Modules\Academy\Console\ImportWooCommerceCommand;
+use Modules\Academy\Console\LegacyRestoreCommand;
 use Modules\Academy\Listeners\ShopEnrollmentSync;
 use Modules\Academy\Services\EnrollmentService;
 use Modules\Academy\Services\ProgressService;
@@ -43,7 +44,7 @@ class AcademyServiceProvider extends ServiceProvider
         $this->bootShopBridge();
 
         if ($this->app->runningInConsole()) {
-            $this->commands([ImportRocketCommand::class, ImportWooCommerceCommand::class]);
+            $this->commands([ImportRocketCommand::class, ImportWooCommerceCommand::class, LegacyRestoreCommand::class]);
         }
     }
 

@@ -6,7 +6,9 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * ردیفی از سامانه‌ی قبلی که عمداً وارد نشد (کنارگذاشته، ادغام‌شده یا حذف‌شده در مبدأ)، تا بعداً
- * بازگرداندنی باشد. هش رمز هرگز در `payload` نیست.
+ * بازگرداندنی باشد؛ یا ردیفی که منتظر صاحبش است (`no_owner`: فروش و گواهی حساب واردنشده، و سفارشی
+ * که وارد شد ولی حسابش نه) تا `academy:legacy-restore` آن را به حساب بازگردانده برساند. هش رمز هرگز
+ * در `payload` نیست.
  *
  * @property int $id
  * @property string $source
@@ -26,6 +28,9 @@ class LegacyRecord extends Model
 
     /** در خود مبدأ حذف‌شده بود */
     public const REASON_DELETED = 'deleted';
+
+    /** صاحبش (حساب) وارد نشده بود؛ با بازگرداندن همان حساب به آن می‌رسد */
+    public const REASON_NO_OWNER = 'no_owner';
 
     /** ستون‌های رمز و توکن که هرگز نگه داشته نمی‌شوند (Rocket و وردپرس) */
     public const SECRET_KEYS = ['password', 'remember_token', 'user_pass', 'user_activation_key', 'session_tokens'];

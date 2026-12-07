@@ -84,24 +84,7 @@ final class UserImporter
      */
     public function run(): void
     {
-        $this->mapped = LegacyMap::allFor(self::SOURCE, self::ENTITY);
-        foreach (DB::table('users')->get(['id', 'email']) as $user) {
-            $this->emails[mb_strtolower(trim((string) $user->email))] = (int) $user->id;
-        }
-        $merged = LegacyRecord::query()->where('source', CatalogImporter::SOURCE)->where('entity', self::ENTITY)
-            ->where('reason', LegacyRecord::REASON_MERGED)->whereNotNull('merged_into')->get(['payload', 'merged_into']);
-        foreach ($merged as $record) {
-            $email = mb_strtolower(trim((string) ($record->payload['email'] ?? '')));
-            if ($email !== '') {
-                $this->mergedRocket[$email] = (int) $record->merged_into;
-            }
-        }
-        $this->role = Schema::hasTable('roles')
-            ? Role::query()->where('name', 'subscriber')->where('guard_name', 'web')->first()
-            : null;
-        if ($this->role === null) {
-            $this->report->note('نقش subscriber در سایت نیست؛ به کاربران تازه‌ی ووکامرس نقشی داده نشد.');
-        }
+        $this->load();
 
         $this->tables->table('users')->orderBy('ID')->chunkById(self::BATCH, function ($rows): void {
             $meta = $this->tables->meta('usermeta', 'user_id', $rows->pluck('ID')->map(fn ($id): int => (int) $id)->all(), self::META);
@@ -122,6 +105,52 @@ final class UserImporter
             ->groupBy('phone')->havingRaw('COUNT(*) > 1')->pluck('phone')->count();
         if ($shared > 0) {
             $this->report->note("{$shared} شماره بین بیش از یک حساب سایت مشترک است (خانواده، یا حسابی که «جدا» ماند).");
+        }
+    }
+
+    /**
+     * بازگرداندن یک حساب کنارگذاشته از ردیف خامش (`academy_legacy_records`)، بدون دیتابیس مبدأ؛ برای
+     * `academy:legacy-restore`. همان قواعد ورود: حساب هم‌ایمیل موجود فقط وصل می‌شود؛ حساب تازه رمز
+     * قابل‌استفاده ندارد (ردیف خام هش ندارد) و صاحبش «فراموشی رمز» می‌زند.
+     *
+     * @param  ImportReport  $report
+     * @param  object  $row  ردیف خام کاربر وردپرس با ایمیل معتبر
+     * @param  array<string, string>  $meta
+     * @param  bool  $dryRun
+     * @return int|null شناسه‌ی کاربر سایت
+     */
+    public static function restore(ImportReport $report, object $row, array $meta, bool $dryRun = false): ?int
+    {
+        $importer = new self(new WooTables(''), $report, new AccountDecisions(), $dryRun);
+        $importer->load();
+
+        return DB::transaction(fn (): ?int => $importer->import($row, $meta));
+    }
+
+    /**
+     * نگاشت‌ها، ایمیل‌های سایت، ادغام‌های Rocket و نقش پیش‌فرض.
+     *
+     * @return void
+     */
+    private function load(): void
+    {
+        $this->mapped = LegacyMap::allFor(self::SOURCE, self::ENTITY);
+        foreach (DB::table('users')->get(['id', 'email']) as $user) {
+            $this->emails[mb_strtolower(trim((string) $user->email))] = (int) $user->id;
+        }
+        $merged = LegacyRecord::query()->where('source', CatalogImporter::SOURCE)->where('entity', self::ENTITY)
+            ->where('reason', LegacyRecord::REASON_MERGED)->whereNotNull('merged_into')->get(['payload', 'merged_into']);
+        foreach ($merged as $record) {
+            $email = mb_strtolower(trim((string) ($record->payload['email'] ?? '')));
+            if ($email !== '') {
+                $this->mergedRocket[$email] = (int) $record->merged_into;
+            }
+        }
+        $this->role = Schema::hasTable('roles')
+            ? Role::query()->where('name', 'subscriber')->where('guard_name', 'web')->first()
+            : null;
+        if ($this->role === null) {
+            $this->report->note('نقش subscriber در سایت نیست؛ به کاربران تازه‌ی ووکامرس نقشی داده نشد.');
         }
     }
 

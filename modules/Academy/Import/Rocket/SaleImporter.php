@@ -24,9 +24,11 @@ use Modules\Shop\Support\Currency;
  * - بقیه (دوره‌ی رایگان، قیمت صفر) ⇐ «رایگان».
  * - مهلت: اگر دوره `access_days` دارد، از تاریخ فروش (همان رفتار Rocket)؛ وگرنه مادام‌العمر.
  * - ادغام با ثبت‌نام‌های ووکامرس قطعی است (`EnrollmentClaims`)، پس ترتیب دو دستور مهم نیست.
- * - فروش نمونه‌ی نصب (`--skip-sales`)، نوعی جز دوره، دوره‌ی حذف‌شده یا خریدار واردنشده ثبت‌نامی
- *   نمی‌سازد و ردیف خامش در `academy_legacy_records` می‌ماند؛ فروش مسترد یا بی‌دسترسی ثبت‌نامی را که
- *   اجرای قبلی ساخته بود لغو می‌کند.
+ * - فروش نمونه‌ی نصب (`--skip-sales`)، نوعی جز دوره، دوره‌ی حذف‌شده، بی‌خریدار یا خریدار واردنشده
+ *   ثبت‌نامی نمی‌سازد و ردیف خامش در `academy_legacy_records` می‌ماند؛ فروش مسترد یا بی‌دسترسی
+ *   ثبت‌نامی را که اجرای قبلی ساخته بود لغو می‌کند.
+ * - فروش خریدار واردنشده «منتظر صاحب» (`no_owner`) بایگانی می‌شود: `academy:legacy-restore` بعد از
+ *   بازگرداندن حساب آن را با همین قواعد دوباره اجرا می‌کند (`replay()`).
  */
 final class SaleImporter
 {
@@ -67,13 +69,7 @@ final class SaleImporter
      */
     public function run(): void
     {
-        foreach (LegacyMap::allFor(CatalogImporter::SOURCE, UserImporter::ENTITY) as $rocketId => $map) {
-            $this->users[$rocketId] = $map['local_id'];
-        }
-        foreach (LegacyMap::allFor(CatalogImporter::SOURCE, OrderImporter::ENTITY) as $rocketId => $map) {
-            $this->orders[$rocketId] = $map['local_id'];
-        }
-        $this->courses = Course::query()->whereNotNull('legacy_id')->get()->keyBy('legacy_id');
+        $this->load();
 
         DB::connection($this->source)->table('sales')->orderBy('id')->chunkById(self::BATCH, function (Collection $rows): void {
             DB::transaction(function () use ($rows): void {
@@ -82,6 +78,42 @@ final class SaleImporter
                 }
             });
         });
+    }
+
+    /**
+     * اجرای دوباره‌ی فروش‌های بایگانی‌شده (ردیف خام از `academy_legacy_records`)، بدون دیتابیس مبدأ؛
+     * برای `academy:legacy-restore` بعد از بازگرداندن حساب خریدار.
+     *
+     * @param  ImportReport  $report
+     * @param  iterable<object>  $rows
+     * @return void
+     */
+    public static function replay(ImportReport $report, iterable $rows): void
+    {
+        $importer = new self('', $report);
+        $importer->load();
+
+        DB::transaction(function () use ($importer, $rows): void {
+            foreach ($rows as $row) {
+                $importer->import($row);
+            }
+        });
+    }
+
+    /**
+     * نگاشت کاربران، سفارش‌ها و دوره‌ها.
+     *
+     * @return void
+     */
+    private function load(): void
+    {
+        foreach (LegacyMap::allFor(CatalogImporter::SOURCE, UserImporter::ENTITY) as $rocketId => $map) {
+            $this->users[$rocketId] = $map['local_id'];
+        }
+        foreach (LegacyMap::allFor(CatalogImporter::SOURCE, OrderImporter::ENTITY) as $rocketId => $map) {
+            $this->orders[$rocketId] = $map['local_id'];
+        }
+        $this->courses = Course::query()->whereNotNull('legacy_id')->get()->keyBy('legacy_id');
     }
 
     /**
@@ -96,17 +128,18 @@ final class SaleImporter
         $course = $this->courses->get((int) ($row->webinar_id ?? 0));
         $userId = $this->users[(int) ($row->buyer_id ?? 0)] ?? null;
 
-        $reason = match (true) {
-            isset($this->skipped[$id])              => 'نمونه‌ی نصب Rocket (بایگانی شد)',
-            ($row->type ?? 'webinar') !== 'webinar' => 'نوع «' . $row->type . '» (بایگانی شد)',
-            $course === null                        => 'دوره‌ی حذف‌شده (بایگانی شد)',
-            $userId === null                        => 'خریدار وارد نشده (بایگانی شد)',
+        [$reason, $kept] = match (true) {
+            isset($this->skipped[$id])              => ['نمونه‌ی نصب Rocket (بایگانی شد)', LegacyRecord::REASON_SKIPPED],
+            ($row->type ?? 'webinar') !== 'webinar' => ['نوع «' . $row->type . '» (بایگانی شد)', LegacyRecord::REASON_SKIPPED],
+            $course === null                        => ['دوره‌ی حذف‌شده (بایگانی شد)', LegacyRecord::REASON_SKIPPED],
+            empty($row->buyer_id)                   => ['بی‌خریدار (بایگانی شد)', LegacyRecord::REASON_SKIPPED],
+            $userId === null                        => ['خریدار وارد نشده (منتظر حسابش بایگانی شد)', LegacyRecord::REASON_NO_OWNER],
             ! empty($row->refund_at) || (isset($row->access_to_purchased_item) && ! $row->access_to_purchased_item)
-                                                    => 'مسترد یا بی‌دسترسی (ثبت‌نام نداد)',
-            default                                 => null,
+                                                    => ['مسترد یا بی‌دسترسی (ثبت‌نام نداد)', LegacyRecord::REASON_SKIPPED],
+            default                                 => [null, null],
         };
         if ($reason !== null) {
-            LegacyRecord::keep(CatalogImporter::SOURCE, self::ENTITY, $id, LegacyRecord::REASON_SKIPPED, (array) $row);
+            LegacyRecord::keep(CatalogImporter::SOURCE, self::ENTITY, $id, $kept, (array) $row);
             $revoked = CourseEnrollment::query()->where('legacy_sale_id', $id)->whereNull('revoked_at')
                 ->update(['revoked_at' => now(), 'revoke_reason' => 'فروش قدیمی Rocket #' . $id . ' دیگر دسترسی نمی‌دهد.']);
             $this->report->add('فروش Rocket', $reason);

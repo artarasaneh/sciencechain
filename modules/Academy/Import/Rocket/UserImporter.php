@@ -30,6 +30,8 @@ use Spatie\Permission\Models\Role;
  * - اجرای دوباره: حسابی که هنوز در سایت تازه وارد نشده به‌روز می‌شود (رمز فقط اگر در مبدأ عوض شده)؛
  *   حسابی که وارد شده دست نمی‌خورد.
  * - نقش: همه `subscriber`، مثل ثبت‌نام تازه. نقش مدیر و مدرس مبدأ خودکار داده نمی‌شود.
+ * - حساب کنارگذاشته یا حذف‌شده‌ای که `academy:legacy-restore` بازگردانده (نگاشت دارد) در اجرای بعدی
+ *   دوباره کنار نمی‌رود: تصمیم سایت تازه بر فهرست و مبدأ مقدم است.
  */
 final class UserImporter
 {
@@ -78,16 +80,7 @@ final class UserImporter
      */
     public function run(): void
     {
-        $this->mapped = LegacyMap::allFor(CatalogImporter::SOURCE, self::ENTITY);
-        foreach (DB::table('users')->get(['id', 'email']) as $user) {
-            $this->emails[mb_strtolower(trim((string) $user->email))] = (int) $user->id;
-        }
-        $this->role = Schema::hasTable('roles')
-            ? Role::query()->where('name', 'subscriber')->where('guard_name', 'web')->first()
-            : null;
-        if ($this->role === null) {
-            $this->report->note('نقش subscriber در سایت نیست؛ به کاربران تازه نقشی داده نشد.');
-        }
+        $this->load();
 
         DB::connection($this->source)->table('users')->orderBy('id')->chunkById(self::BATCH, function ($rows): void {
             DB::transaction(function () use ($rows): void {
@@ -105,6 +98,43 @@ final class UserImporter
     }
 
     /**
+     * بازگرداندن یک حساب کنارگذاشته از ردیف خامش (`academy_legacy_records`)، بدون دیتابیس مبدأ؛ برای
+     * `academy:legacy-restore`. همان قواعد ورود: حساب هم‌ایمیل موجود فقط وصل می‌شود. ردیف خام هش رمز
+     * ندارد، پس حساب تازه رمز قابل‌استفاده ندارد و صاحبش «فراموشی رمز» می‌زند.
+     *
+     * @param  ImportReport  $report
+     * @param  object  $row  ردیف خام با ایمیل معتبر
+     * @param  bool  $dryRun
+     * @return int|null شناسه‌ی کاربر سایت
+     */
+    public static function restore(ImportReport $report, object $row, bool $dryRun = false): ?int
+    {
+        $importer = new self('', $report, new LegacyFiles(null, $dryRun), new AccountDecisions(), $dryRun);
+        $importer->load();
+
+        return DB::transaction(fn (): ?int => $importer->import($row));
+    }
+
+    /**
+     * نگاشت‌ها، ایمیل‌های سایت و نقش پیش‌فرض.
+     *
+     * @return void
+     */
+    private function load(): void
+    {
+        $this->mapped = LegacyMap::allFor(CatalogImporter::SOURCE, self::ENTITY);
+        foreach (DB::table('users')->get(['id', 'email']) as $user) {
+            $this->emails[mb_strtolower(trim((string) $user->email))] = (int) $user->id;
+        }
+        $this->role = Schema::hasTable('roles')
+            ? Role::query()->where('name', 'subscriber')->where('guard_name', 'web')->first()
+            : null;
+        if ($this->role === null) {
+            $this->report->note('نقش subscriber در سایت نیست؛ به کاربران تازه نقشی داده نشد.');
+        }
+    }
+
+    /**
      * سرنوشت یک ردیف: کنار، ادغام (دور دوم) یا ورود.
      *
      * @param  object  $row
@@ -114,15 +144,17 @@ final class UserImporter
     {
         $id = (int) $row->id;
         $this->report->add('نقش در مبدأ', (string) ($row->role_name ?? 'user'));
+        // بازگردانده‌شده با academy:legacy-restore: دیگر کنار نمی‌رود
+        $restored = isset($this->mapped[$id]) && $this->mapped[$id]['fingerprint'] !== self::MERGED;
 
-        if (isset($this->decisions->skippedRocket[$id])) {
+        if (isset($this->decisions->skippedRocket[$id]) && ! $restored) {
             $this->keep($row, LegacyRecord::REASON_SKIPPED);
             $this->report->add('کاربر', 'کنار گذاشته (فهرست مدیر)');
 
             return;
         }
 
-        if (! empty($row->deleted_at)) {
+        if (! empty($row->deleted_at) && ! $restored) {
             $this->keep($row, LegacyRecord::REASON_DELETED);
             $this->report->add('کاربر', 'حذف‌شده در مبدأ (کنار رفت)');
 
