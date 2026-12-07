@@ -56,7 +56,7 @@
                             <p class="text-xs text-gray-400">SKU: {{ $item->product_snapshot['sku'] ?? '—' }}</p>
                         </div>
                         <div class="text-right">
-                            <p class="text-sm font-semibold">{{ number_format($item->unit_price) }} ریال</p>
+                            <p class="text-sm font-semibold">{{ number_format($item->unit_price) }} {{ \Modules\Shop\Support\Currency::label() }}</p>
                             <p class="text-xs text-gray-500">× {{ $item->quantity }}</p>
                             <p class="text-sm font-bold text-indigo-700">{{ number_format($item->total) }}</p>
                         </div>
@@ -65,12 +65,12 @@
                 </div>
                 {{-- خلاصه مالی --}}
                 <div class="bg-gray-50 px-5 py-4 space-y-2 text-sm">
-                    <div class="flex justify-between text-gray-600"><span>جمع کالاها</span><span>{{ number_format($order->subtotal) }} ریال</span></div>
+                    <div class="flex justify-between text-gray-600"><span>جمع کالاها</span><span>{{ number_format($order->subtotal) }} {{ \Modules\Shop\Support\Currency::label() }}</span></div>
                     @if($order->coupon_discount > 0)
                     <div class="flex justify-between text-green-600"><span>تخفیف کوپن ({{ $order->coupon_code }})</span><span>−{{ number_format($order->coupon_discount) }}</span></div>
                     @endif
-                    <div class="flex justify-between text-gray-600"><span>هزینه ارسال</span><span>{{ number_format($order->shipping_cost) }} ریال</span></div>
-                    <div class="flex justify-between font-bold text-gray-900 border-t border-gray-200 pt-2"><span>جمع کل</span><span>{{ number_format($order->total) }} ریال</span></div>
+                    <div class="flex justify-between text-gray-600"><span>هزینه ارسال</span><span>{{ number_format($order->shipping_cost) }} {{ \Modules\Shop\Support\Currency::label() }}</span></div>
+                    <div class="flex justify-between font-bold text-gray-900 border-t border-gray-200 pt-2"><span>جمع کل</span><span>{{ number_format($order->total) }} {{ \Modules\Shop\Support\Currency::label() }}</span></div>
                 </div>
             </div>
 

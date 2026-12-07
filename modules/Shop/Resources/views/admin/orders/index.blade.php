@@ -89,7 +89,7 @@
                             {{ $order->user?->name ?? '—' }}
                         </td>
                         <td class="px-4 py-3 font-semibold">
-                            {{ number_format($order->total) }} ریال
+                            {{ number_format($order->total) }} {{ \Modules\Shop\Support\Currency::label() }}
                         </td>
                         <td class="px-4 py-3">
                             @php $color = \Modules\Shop\Models\Order::statusColor($order->status) @endphp

@@ -31,7 +31,7 @@
                 </div>
                 <div class="d-flex align-items-center flex-wrap" style="gap:1rem">
                     <span class="badge badge-light">{{ \Modules\Shop\Models\Order::statusLabel($order->status) }}</span>
-                    <span class="font-weight-bold">{{ number_format($order->total) }} ریال</span>
+                    <span class="font-weight-bold">{{ number_format($order->total) }} {{ \Modules\Shop\Support\Currency::label() }}</span>
                     <a href="{{ route('shop.orders.show', $order) }}" class="btn btn-outline-secondary btn-sm">جزئیات</a>
                     @if($order->isPaid())
                     <a href="{{ route('shop.orders.invoice', $order) }}" class="btn btn-outline-secondary btn-sm">فاکتور</a>
