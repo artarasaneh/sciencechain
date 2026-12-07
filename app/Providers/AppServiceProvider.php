@@ -89,6 +89,11 @@ class AppServiceProvider extends ServiceProvider
         // «Cache Widgets»: تغییر محتوای بیرونیِ ابزارک‌ها (نوشته/برگه/منو/دسته) ⇒ باطل شدن کش
         \App\Support\WidgetCache::registerInvalidation();
 
+        // canonical خودارجاع برای صفحه‌ای که خودش نداده (۲۰۲۶-۱۲-۰۷) — App\Support\CanonicalUrl. ته گروه web، یعنی
+        // درونی‌تر از CacheGuestPages (HTML کش‌شده canonical را دارد) و از HandleSearchRequests (که canonical صفحه‌ی
+        // جستجو را برمی‌دارد).
+        self::registerCanonicalMiddleware($this->app);
+
         View::composer('admin.layouts.app', AdminComposer::class);
 
         // «افزودن خودکار برگه‌های رده‌بالا به این فهرست» — پنل فهرست‌های
@@ -141,6 +146,27 @@ class AppServiceProvider extends ServiceProvider
                 'aparat'        => null,
                 'youtube'       => null,
             ]);
+        }
+    }
+
+    /**
+     * InjectCanonicalTag ته گروه web.
+     *
+     * از کرنل HTTP، نه مستقیم از router: کرنل هر بار که resolve یا تغییر می‌کند گروه‌هایش را روی router می‌نویسد
+     * (syncMiddlewareToRouter). در وب کرنل قبل از boot ساخته شده؛ در تست بعد از آن ⇒ هر دو حالت.
+     *
+     * @param  \Illuminate\Contracts\Foundation\Application  $app
+     * @return void
+     */
+    private static function registerCanonicalMiddleware($app): void
+    {
+        $add = fn ($kernel) => method_exists($kernel, 'appendMiddlewareToGroup')
+            ? $kernel->appendMiddlewareToGroup('web', \App\Http\Middleware\InjectCanonicalTag::class)
+            : null;
+        if ($app->resolved(\Illuminate\Contracts\Http\Kernel::class)) {
+            $add($app->make(\Illuminate\Contracts\Http\Kernel::class));
+        } else {
+            $app->afterResolving(\Illuminate\Contracts\Http\Kernel::class, $add);
         }
     }
 

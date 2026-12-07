@@ -2,9 +2,12 @@
 
 namespace Modules\MultiVendor\Providers;
 
+use App\Support\CanonicalUrl;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Modules\MultiVendor\Console\Commands\ClearCommissionsCommand;
 use Modules\MultiVendor\Events\VendorApproved;
@@ -16,6 +19,7 @@ use Modules\MultiVendor\Http\Middleware\VendorOwnerMiddleware;
 use Modules\MultiVendor\Listeners\NotifyVendorApproved;
 use Modules\MultiVendor\Listeners\NotifyVendorRejected;
 use Modules\MultiVendor\Listeners\NotifyVendorSuspended;
+use Modules\MultiVendor\Models\Vendor;
 use Modules\MultiVendor\Services\CommissionService;
 use Modules\MultiVendor\Services\OrderSplittingService;
 use Modules\MultiVendor\Services\PayoutService;
@@ -50,6 +54,7 @@ class MultiVendorServiceProvider extends ServiceProvider
 
         $this->registerMiddleware();
         $this->registerEvents();
+        $this->registerCanonicalUrls();
         $this->registerLivewire();
 
         if ($this->app->runningInConsole()) {
@@ -72,6 +77,29 @@ class MultiVendorServiceProvider extends ServiceProvider
         $router->aliasMiddleware('vendor',          VendorMiddleware::class);
         $router->aliasMiddleware('vendor.owner',    VendorOwnerMiddleware::class);
         $router->aliasMiddleware('vendor.approved', VendorApprovedMiddleware::class);
+    }
+
+    /**
+     * canonical فهرست فروشگاه‌ها و صفحه‌ی هر فروشگاه — App\Support\CanonicalUrl (۲۰۲۶-۱۲-۰۷).
+     *
+     * صفحه‌ی فروشگاه از نامک ذخیره‌شده (/stores/ABC با کولیشن MySQL همان فروشگاه را ۲۰۰ می‌دهد)؛ فقط شماره‌ی صفحه
+     * می‌ماند. composer روی نام ویو است، پس نسخه‌ی بازنویسی‌شده‌ی قالب هم همین را می‌گیرد.
+     */
+    private function registerCanonicalUrls(): void
+    {
+        View::composer('multi-vendor::front.shop', function ($view) {
+            $data = $view->getData();
+            $vendor = $data['vendor'] ?? null;
+            $products = $data['products'] ?? null;
+            if ($vendor instanceof Vendor && (string) $vendor->slug !== '') {
+                CanonicalUrl::set(CanonicalUrl::paged($vendor->shopUrl(), $products instanceof LengthAwarePaginator ? $products->currentPage() : 1));
+            }
+        });
+
+        View::composer('multi-vendor::front.stores', function ($view) {
+            $vendors = $view->getData()['vendors'] ?? null;
+            CanonicalUrl::set(CanonicalUrl::paged(route('shops.index'), $vendors instanceof LengthAwarePaginator ? $vendors->currentPage() : 1));
+        });
     }
 
     /** ثبت event listeners */

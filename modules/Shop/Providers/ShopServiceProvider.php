@@ -2,8 +2,12 @@
 
 namespace Modules\Shop\Providers;
 
+use App\Support\CanonicalUrl;
+use App\Support\Permalinks;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Modules\Shop\Console\Commands\CancelUnpaidOrdersCommand;
 use Modules\Shop\Console\Commands\CheckLowStockCommand;
@@ -18,6 +22,8 @@ use Modules\Shop\Listeners\SendOrderNotification;
 use Modules\Shop\Listeners\SendPaymentNotification;
 use Modules\Shop\Listeners\StockReservation;
 use Modules\Shop\Listeners\UpdateOrderStatus;
+use Modules\Shop\Models\Product;
+use Modules\Shop\Models\ProductCategory;
 use Modules\Shop\Repositories\Contracts\ProductRepositoryInterface;
 use Modules\Shop\Repositories\EloquentProductRepository;
 use Modules\Shop\Models\Warehouse;
@@ -75,6 +81,31 @@ class ShopServiceProvider extends ServiceProvider
         $this->registerPaymentEvents();
         $this->registerOrderEvents();
         $this->registerCommands();
+        $this->registerCanonicalUrls();
+    }
+
+    /**
+     * canonical صفحه‌ی محصول و فهرست محصولات از نامک ذخیره‌شده، نه آدرس درخواست — App\Support\CanonicalUrl (۲۰۲۶-۱۲-۰۷).
+     *
+     * composer روی نام ویو بسته می‌شود، پس نسخه‌ی بازنویسی‌شده‌ی هر قالب (resources/themes/{قالب}/views/vendor/shop/...)
+     * هم همین را می‌گیرد. فهرست: دسته ⇒ آدرس دسته، وگرنه /shop؛ فقط شماره‌ی صفحه می‌ماند (فیلتر/مرتب‌سازی حذف).
+     */
+    private function registerCanonicalUrls(): void
+    {
+        View::composer('shop::front.shop.show', function ($view) {
+            $product = $view->getData()['product'] ?? null;
+            if ($product instanceof Product && (string) $product->slug !== '') {
+                CanonicalUrl::set(route('shop.show', $product->slug));
+            }
+        });
+
+        View::composer('shop::front.shop.index', function ($view) {
+            $data = $view->getData();
+            $category = $data['category'] ?? null;
+            $products = $data['products'] ?? null;
+            $base = $category instanceof ProductCategory ? Permalinks::productCategoryUrl($category->slug) : route('shop.index');
+            CanonicalUrl::set(CanonicalUrl::paged($base, $products instanceof LengthAwarePaginator ? $products->currentPage() : 1));
+        });
     }
 
     /**
