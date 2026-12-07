@@ -33,6 +33,7 @@ use Modules\Shop\Services\OrderStateMachine;
 use Modules\Shop\Services\ShippingService;
 use Modules\Shop\Services\StockService;
 use Modules\Shop\Services\TaxService;
+use Modules\Shop\Support\ProductSeo;
 
 class ShopServiceProvider extends ServiceProvider
 {
@@ -95,7 +96,9 @@ class ShopServiceProvider extends ServiceProvider
         View::composer('shop::front.shop.show', function ($view) {
             $product = $view->getData()['product'] ?? null;
             if ($product instanceof Product && (string) $product->slug !== '') {
-                CanonicalUrl::set(route('shop.show', $product->slug));
+                CanonicalUrl::set($url = route('shop.show', $product->slug));
+                // اسکیمای Product + meta description + og:image (۲۰۲۶-۱۲-۰۷) — Modules\Shop\Support\ProductSeo
+                ProductSeo::applyToProductView($view, $url);
             }
         });
 
@@ -105,6 +108,8 @@ class ShopServiceProvider extends ServiceProvider
             $products = $data['products'] ?? null;
             $base = $category instanceof ProductCategory ? Permalinks::productCategoryUrl($category->slug) : route('shop.index');
             CanonicalUrl::set(CanonicalUrl::paged($base, $products instanceof LengthAwarePaginator ? $products->currentPage() : 1));
+            // توضیح سئوی دسته (دستی یا خلاصه‌ی توضیح دسته) — Modules\Shop\Support\ProductSeo
+            ProductSeo::applyToListingView($view);
         });
     }
 

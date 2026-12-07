@@ -1,6 +1,7 @@
 @extends('frontend.layouts.theme')
 
-@section('title', $product->seo_title ?? $product->title . ' | ' . site_name())
+{{-- عنوان سئوی دستی پنل محصول (product_metas) — Modules\Shop\Support\ProductSeo (۲۰۲۶-۱۲-۰۷) --}}
+@section('title', \Modules\Shop\Support\ProductSeo::title($product) . ' | ' . site_name())
 
 @section('content')
             {{-- breadcrumb --}}

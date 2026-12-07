@@ -1,6 +1,7 @@
 @extends('frontend.layouts.theme')
 
-@section('title', ($category ? $category->name . ' — ' : '') . 'فروشگاه | ' . site_name())
+{{-- عنوان سئوی دستی دسته (product_categories.meta_title) — Modules\Shop\Support\ProductSeo (۲۰۲۶-۱۲-۰۷) --}}
+@section('title', ($category ? \Modules\Shop\Support\ProductSeo::categoryTitle($category, '') . ' — ' : '') . 'فروشگاه | ' . site_name())
 
 @section('content')
             {{-- breadcrumb --}}
