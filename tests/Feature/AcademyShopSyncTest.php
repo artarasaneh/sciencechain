@@ -5,6 +5,7 @@ use App\Models\User;
 use App\Modules\ModuleManager;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Exceptions;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
 use Modules\Academy\Models\Course;
 use Modules\Academy\Models\CourseEnrollment;
@@ -90,6 +91,35 @@ it('enrolls the buyer when a gateway payment creates the order', function () {
         ->and($enrollment->order_id)->toBe($order->id)
         ->and($enrollment->amount_paid)->toBe(150000)
         ->and($enrollment->expires_at->toDateString())->toBe(now()->addDays(90)->toDateString());
+});
+
+it('enrolls the buyer when Bale confirms the payment from its webhook', function () {
+    // بله: مشتری به سایت برنمی‌گردد و تأیید از وب‌هوک می‌آید (پیش از ۲۰۲۶-۱۲-۰۷ هیچ سفارشی نمی‌ساخت)
+    Module::updateOrCreate(['slug' => 'bale-pay'], ['name' => 'bale-pay', 'status' => 'active', 'path' => 'modules/BalePay', 'activated_at' => now()]);
+    app()->register(\Modules\BalePay\Providers\BalePayServiceProvider::class, true);
+    app('router')->getRoutes()->refreshNameLookups();
+    config(['bale-pay.bot_username' => 'acsbot', 'bale-pay.bot_token' => 'T', 'bale-pay.webhook_secret' => 'acs-sec', 'shop.currency' => 'IRT']);
+    Http::fake(['tapi.bale.ai/*' => Http::response(['ok' => true, 'result' => []])]);
+
+    $user = User::factory()->create();
+    $course = acsCourse(150000);
+    $cart = acsCartWith($user, (int) $course->product_id);
+    $payment = Payment::create([
+        'user_id' => $user->id, 'gateway' => 'bale', 'amount' => $cart->subtotal(), 'currency' => 'IRT',
+        'status' => Payment::STATUS_PENDING, 'payment_ref' => 'PAY-' . strtoupper(uniqid()),
+        'gateway_data' => ['cart_id' => $cart->id],
+    ]);
+    app(\Modules\BalePay\Gateways\BaleGateway::class)->initiate($payment);
+
+    $this->postJson('/webhooks/bale/acs-sec', ['message' => ['chat' => ['id' => 7], 'successful_payment' => [
+        'invoice_payload' => $payment->fresh()->transaction_id, 'total_amount' => 1500000,
+        'provider_payment_charge_id' => 'TRK-A', 'telegram_payment_charge_id' => 'CHG-A',
+    ]]])->assertOk();
+
+    $enrollment = CourseEnrollment::where('user_id', $user->id)->where('course_id', $course->id)->first();
+    expect($enrollment)->not->toBeNull()
+        ->and($enrollment->source)->toBe(CourseEnrollment::SOURCE_PURCHASE)
+        ->and($enrollment->amount_paid)->toBe(150000);
 });
 
 it('gives card-to-card buyers access only after the receipt is approved', function () {

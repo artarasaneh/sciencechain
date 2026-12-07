@@ -7,8 +7,10 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
 use Modules\BalePay\Gateways\BaleGateway;
+use Modules\Shop\Models\Cart;
 use Modules\Shop\Models\Order;
 use Modules\Shop\Models\Payment;
+use Modules\Shop\Models\Product;
 use Modules\Shop\Services\PaymentService;
 
 /**
@@ -226,4 +228,74 @@ it('labels the amount on the Bale page with the shop unit', function () {
         ->assertOk()
         ->assertSee('50,000 ریال')
         ->assertDontSee('50,000 تومان');
+});
+
+/*
+ * 🐛 ۲۰۲۶-۱۲-۰۷: پرداخت بله سفارش نمی‌ساخت. در تسویه‌حساب واقعی پرداخت **پیش از** سفارش ساخته
+ * می‌شود (`PaymentController::initiate`) و سفارش را شنونده‌ی `PaymentSucceeded` از سبد می‌سازد؛
+ * وب‌هوک بله وضعیت را مستقیم «تکمیل» می‌کرد و رویدادی نمی‌فرستاد. تست‌های بالا سفارش را از قبل
+ * می‌ساختند و همین را پنهان می‌کردند.
+ */
+function bpCheckoutPayment(int $price = 50000): array
+{
+    config(['mail.default' => 'array']);
+    $user    = User::factory()->create();
+    $product = Product::create([
+        'title' => 'محصول بله', 'slug' => 'bp-' . uniqid(), 'price' => $price,
+        'status' => 'published', 'manage_stock' => false, 'is_downloadable' => true,
+    ]);
+    test()->actingAs($user)->post(route('shop.cart.add'), ['product_id' => $product->id, 'quantity' => 1])->assertRedirect();
+    $cart = Cart::where('user_id', $user->id)->latest('id')->firstOrFail();
+
+    // همان شکلی که PaymentController::initiate می‌سازد: بدون سفارش، با سبد در gateway_data
+    $payment = Payment::create([
+        'user_id' => $user->id, 'gateway' => 'bale', 'amount' => $cart->subtotal(), 'currency' => 'IRT',
+        'status' => Payment::STATUS_PENDING, 'payment_ref' => 'PR-' . uniqid(),
+        'gateway_data' => ['cart_id' => $cart->id],
+    ]);
+    app(BaleGateway::class)->initiate($payment);
+
+    return [$user, $cart, $payment->fresh()];
+}
+
+/** آپدیت `successful_payment` بله برای یک پرداخت. */
+function bpPaidUpdate(Payment $payment, string $ref = 'TRK-9'): array
+{
+    return ['message' => [
+        'chat' => ['id' => 55],
+        'successful_payment' => [
+            'invoice_payload'            => $payment->transaction_id,
+            'total_amount'               => BaleGateway::rials($payment),
+            'provider_payment_charge_id' => $ref,
+            'telegram_payment_charge_id' => 'CHG-' . $ref,
+        ],
+    ]];
+}
+
+it('creates the order from the cart when Bale confirms a checkout payment', function () {
+    Http::fake(['tapi.bale.ai/*' => Http::response(['ok' => true, 'result' => []])]);
+    [$user, $cart, $payment] = bpCheckoutPayment(50000);
+
+    $this->postJson('/webhooks/bale/sec-123', bpPaidUpdate($payment))->assertOk();
+
+    $payment->refresh();
+    $order = $payment->order_id ? Order::find($payment->order_id) : null;
+    expect($payment->status)->toBe(Payment::STATUS_COMPLETED)
+        ->and($order)->not->toBeNull()
+        ->and($order->user_id)->toBe($user->id)
+        ->and($order->payment_status)->toBe(Order::PAYMENT_PAID)
+        ->and($order->items()->count())->toBe(1)
+        ->and($cart->fresh()->items()->count())->toBe(0);
+});
+
+it('takes a repeated Bale confirmation without a second order', function () {
+    Http::fake(['tapi.bale.ai/*' => Http::response(['ok' => true, 'result' => []])]);
+    [$user, , $payment] = bpCheckoutPayment();
+
+    $this->postJson('/webhooks/bale/sec-123', bpPaidUpdate($payment))->assertOk();
+    $this->postJson('/webhooks/bale/sec-123', bpPaidUpdate($payment))->assertOk();
+
+    expect(Order::where('user_id', $user->id)->count())->toBe(1);
+    Http::assertSent(fn ($request) => str_ends_with($request->url(), '/sendMessage')
+        && str_contains((string) $request['text'], 'قبلاً ثبت شده'));
 });

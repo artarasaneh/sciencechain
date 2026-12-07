@@ -4,6 +4,8 @@ namespace Modules\BalePay\Services;
 
 use Illuminate\Support\Facades\Log;
 use Modules\BalePay\Gateways\BaleGateway;
+use Modules\Shop\Events\PaymentSucceeded;
+use Modules\Shop\Models\Cart;
 use Modules\Shop\Models\Order;
 use Modules\Shop\Models\Payment;
 use Throwable;
@@ -137,6 +139,13 @@ class BaleUpdateHandler
             return;
         }
 
+        // تأیید تکراری (بله یا شبکه آپدیت را دوباره بفرستد): نه رویداد دوم، نه سفارش دوم
+        if ($payment->status === Payment::STATUS_COMPLETED) {
+            $this->bale->sendMessage($chatId, "این پرداخت قبلاً ثبت شده است.\nکد پیگیری: {$payment->ref_id}");
+
+            return;
+        }
+
         if ((int) ($sp['total_amount'] ?? 0) !== BaleGateway::rials($payment)) {
             $this->bale->sendMessage($chatId, 'مبلغ پرداخت‌شده با فاکتور یکی نیست. با پشتیبانی تماس بگیرید.');
 
@@ -172,7 +181,12 @@ class BaleUpdateHandler
     }
 
     /**
-     * ثبت پرداخت و پرداخت‌شده‌کردن سفارش.
+     * ثبت پرداخت، از همان مسیر استاندارد فروشگاه.
+     *
+     * در تسویه‌حساب واقعی پرداخت پیش از سفارش ساخته می‌شود و سفارش را شنونده‌ی
+     * `PaymentSucceeded` از سبدِ `gateway_data.cart_id` می‌سازد (ایمیل، موجودی و دسترسی دوره‌ی
+     * ماژول آموزش هم از همین رویداد می‌آیند). تا ۲۰۲۶-۱۲-۰۷ این متد فقط وضعیت را عوض می‌کرد و
+     * رویدادی نمی‌فرستاد ⇒ خریدار پول می‌داد و هیچ سفارشی ساخته نمی‌شد.
      *
      * @param  array<string, mixed>  $sp
      */
@@ -188,10 +202,34 @@ class BaleUpdateHandler
             ] + ($payment->gateway_data ?? []),
         ]);
 
-        $order = Order::find($payment->order_id);
+        // سفارشی که از قبل به پرداخت وصل است (نه مسیر تسویه‌حساب) همین‌جا پرداخت‌شده می‌شود؛
+        // سفارش دیجیتال بلافاصله پس از پرداخت قابل تحویل است.
+        if ($payment->order_id) {
+            Order::find($payment->order_id)?->update(['payment_status' => Order::PAYMENT_PAID]);
+        }
 
-        // سفارش دیجیتال بلافاصله پس از پرداخت قابل تحویل است؛ همان ملاکی که
-        // `DigitalDeliveryService` هم برای باز کردن دانلود به کار می‌برد.
-        $order?->update(['payment_status' => Order::PAYMENT_PAID]);
+        event(new PaymentSucceeded($payment));
+
+        $this->clearConvertedCart($payment->fresh());
+    }
+
+    /**
+     * خالی‌کردن سبدی که به سفارش تبدیل شد.
+     *
+     * مشتری بله به سایت برنمی‌گردد، پس `PaymentController::callback` که در درگاه‌های دیگر سبد را
+     * خالی می‌کند اجرا نمی‌شود. فقط وقتی سفارش واقعاً ساخته شده: با صف ناهم‌زمان، شنونده بعداً از
+     * همین سبد سفارش می‌سازد و خالی‌کردن زودهنگام آن را می‌شکند.
+     */
+    private function clearConvertedCart(Payment $payment): void
+    {
+        $cartId = $payment->gateway_data['cart_id'] ?? null;
+
+        if (! $payment->order_id || ! $cartId) {
+            return;
+        }
+
+        $cart = Cart::find($cartId);
+        $cart?->items()->delete();
+        $cart?->update(['coupon_id' => null]);
     }
 }
