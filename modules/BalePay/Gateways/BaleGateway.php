@@ -5,10 +5,12 @@ namespace Modules\BalePay\Gateways;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
+use InvalidArgumentException;
 use Modules\Shop\Contracts\PaymentGatewayInterface;
 use Modules\Shop\Models\Payment;
 use Modules\Shop\Payments\ValueObjects\PaymentResponse;
 use Modules\Shop\Payments\ValueObjects\VerifyResponse;
+use Modules\Shop\Support\Currency;
 
 /**
  * پرداخت با کیف پول بله از طریق بازوی بله — بدون قرارداد PSP.
@@ -30,10 +32,17 @@ class BaleGateway implements PaymentGatewayInterface
         return 'bale';
     }
 
-    /** تومان ⇒ ریال (بله مبلغ را صحیح و به ریال می‌خواهد) */
+    /**
+     * مبلغ پرداخت به ریال صحیح، از واحدی که فروشگاه اعلام کرده.
+     *
+     * بله فقط ریال می‌پذیرد (docs.bale.ai، `LabeledPrice.amount`). تا ۲۰۲۶-۱۲-۰۷ اینجا
+     * ضریب ثابت ۱۰ بود، یعنی فرض «فروشگاه تومانی است» که فروشگاه هیچ‌جا اعلامش نمی‌کرد.
+     *
+     * @throws InvalidArgumentException وقتی واحد فروشگاه نه تومان است نه ریال
+     */
     public static function rials(Payment $payment): int
     {
-        return (int) $payment->amount * (int) config('bale-pay.rial_multiplier', 10);
+        return Currency::toRials($payment->amount);
     }
 
     /** لینکی که بازو را با `/start {authority}` باز می‌کند */
@@ -78,6 +87,13 @@ class BaleGateway implements PaymentGatewayInterface
     {
         if ((string) config('bale-pay.bot_username', '') === '') {
             return PaymentResponse::failure('پرداخت با بله پیکربندی نشده است.');
+        }
+
+        // فاکتوری که به ریال تبدیل‌شدنی نیست هرگز نباید به بازو برسد
+        try {
+            self::rials($payment);
+        } catch (InvalidArgumentException $e) {
+            return PaymentResponse::failure($e->getMessage());
         }
 
         // فقط [A-Za-z0-9] تا در پارامتر `start` بی‌دردسر باشد

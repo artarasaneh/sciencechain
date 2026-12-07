@@ -13,6 +13,6 @@ return [
     'webhook_secret' => env('BALE_WEBHOOK_SECRET', ''),
     'api_base'       => env('BALE_API_BASE', 'https://tapi.bale.ai'),
 
-    /** مبلغ سفارش در این پروژه به تومان است و بله ریال می‌خواهد */
-    'rial_multiplier' => 10,
+    // واحد مبلغ از فروشگاه می‌آید (`shop.currency`)، نه از اینجا: بله فقط ریال صحیح می‌پذیرد
+    // و `Modules\Shop\Support\Currency::toRials()` تبدیلش می‌کند.
 ];

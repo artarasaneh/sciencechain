@@ -10,6 +10,7 @@ use Modules\Shop\Models\Payment;
 use Modules\Shop\Services\CartService;
 use Modules\Shop\Services\OfflinePaymentReviewService;
 use Modules\Shop\Services\PaymentService;
+use Modules\Shop\Support\Currency;
 
 class PaymentController extends Controller
 {
@@ -54,7 +55,7 @@ class PaymentController extends Controller
             amount:   $total,
             gateway:  $gateway,
             userId:   auth()->id(),
-            currency: config('shop.currency', 'IRR'),
+            currency: Currency::code(),
         );
 
         // ذخیره اطلاعات checkout در gateway_data — OrderService در فاز ۵ از آن استفاده می‌کند

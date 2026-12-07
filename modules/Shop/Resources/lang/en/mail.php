@@ -13,6 +13,8 @@ return [
     'customer'    => 'valued customer',
     'auto_footer' => 'This e-mail was sent automatically.',
     'currency'    => 'IRR',
+    'currency_irt' => 'Toman',
+    'currency_irr' => 'Rial',
 
     'placed' => [
         'subject'    => 'Your order is placed — :number',

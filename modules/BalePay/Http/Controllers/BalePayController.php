@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Modules\BalePay\Gateways\BaleGateway;
 use Modules\Shop\Models\Payment;
+use Modules\Shop\Support\Currency;
 
 /**
  * صفحه‌ی «پرداخت با کیف پول بله».
@@ -29,6 +30,7 @@ class BalePayController extends Controller
             'payment'  => $payment,
             'deepLink' => BaleGateway::deepLink($payment),
             'code'     => BaleGateway::code($payment),
+            'unit'     => Currency::label(),
         ]);
     }
 }

@@ -10,7 +10,7 @@
                     <h1 class="h5 mb-3">پرداخت با کیف پول بله</h1>
 
                     <p class="mb-1">مبلغ قابل پرداخت</p>
-                    <p class="h4 mb-4">{{ number_format($payment->amount) }} تومان</p>
+                    <p class="h4 mb-4">{{ number_format($payment->amount) }} {{ $unit }}</p>
 
                     @if($deepLink !== '')
                         <a href="{{ $deepLink }}" target="_blank" rel="noopener"

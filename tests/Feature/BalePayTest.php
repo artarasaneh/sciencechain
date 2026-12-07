@@ -171,3 +171,59 @@ it('never claims a refund it cannot perform', function () {
     // بله API استرداد ندارد ⇒ وانمود نمی‌کند انجام شده (Honest Gap)
     expect(app(BaleGateway::class)->refund($payment, 1000))->toBeFalse();
 });
+
+/*
+ * واحد پول (۲۰۲۶-۱۲-۰۷): بله فقط ریال صحیح می‌پذیرد (docs.bale.ai، LabeledPrice) و واحد مبلغ
+ * فروشگاه فقط از `shop.currency` معلوم است. پیش از این، درگاه ضریب ثابت ۱۰ داشت و فروشگاه
+ * درحالی‌که عددها تومان بودند `IRR` اعلام می‌کرد.
+ */
+it('declares toman as the shop unit out of the box', function () {
+    // همان که فرم محصول («قیمت فروش (تومان)») و ویترین می‌گویند
+    expect((require base_path('modules/Shop/Config/config.php'))['currency'])->toBe('IRT');
+});
+
+it('multiplies by ten only when the shop counts in toman', function () {
+    [, , $payment] = bpPending(50000);
+
+    config(['shop.currency' => 'IRT']);
+    expect(BaleGateway::rials($payment))->toBe(500000);
+
+    config(['shop.currency' => 'irr']);
+    expect(BaleGateway::rials($payment))->toBe(50000);
+});
+
+it('refuses to start a Bale payment in a unit it cannot charge', function () {
+    config(['shop.currency' => 'USD']);
+    [, , $payment] = bpPending();
+
+    $response = app(BaleGateway::class)->initiate($payment);
+
+    expect($response->success)->toBeFalse()
+        ->and($response->errorMessage)->toContain('USD')
+        ->and($payment->fresh()->status)->toBe(Payment::STATUS_PENDING);
+});
+
+it('invoices Bale in rials for a toman shop', function () {
+    Http::fake(['tapi.bale.ai/*' => Http::response(['ok' => true, 'result' => []])]);
+    [, , $payment] = bpPending(50000);
+    app(BaleGateway::class)->initiate($payment);
+
+    $this->postJson('/webhooks/bale/sec-123', ['message' => [
+        'chat' => ['id' => 55], 'text' => '/start ' . $payment->fresh()->transaction_id,
+    ]])->assertOk();
+
+    Http::assertSent(fn ($request) => str_ends_with($request->url(), '/sendInvoice')
+        && $request['prices'][0]['amount'] === 500000);
+});
+
+it('labels the amount on the Bale page with the shop unit', function () {
+    // پیش از این «تومان» در ویو ثابت بود؛ فروشگاه ریالی هم «تومان» می‌دید
+    config(['shop.currency' => 'IRR']);
+    [$user, , $payment] = bpPending(50000);
+    app(BaleGateway::class)->initiate($payment);
+
+    $this->actingAs($user)->get(route('bale-pay.pay', ['payment_ref' => $payment->payment_ref]))
+        ->assertOk()
+        ->assertSee('50,000 ریال')
+        ->assertDontSee('50,000 تومان');
+});

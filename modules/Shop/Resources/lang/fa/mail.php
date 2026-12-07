@@ -17,6 +17,8 @@ return [
     'customer'      => 'کاربر گرامی',
     'auto_footer'   => 'این ایمیل به صورت خودکار ارسال شده است.',
     'currency'      => 'ریال',
+    'currency_irt'  => 'تومان',
+    'currency_irr'  => 'ریال',
 
     // سفارش ثبت شد
     'placed' => [
