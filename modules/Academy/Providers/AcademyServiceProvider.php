@@ -4,6 +4,8 @@ namespace Modules\Academy\Providers;
 
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
+use Modules\Academy\Console\ImportRocketCommand;
+use Modules\Academy\Console\ImportWooCommerceCommand;
 use Modules\Academy\Listeners\ShopEnrollmentSync;
 use Modules\Academy\Services\EnrollmentService;
 use Modules\Academy\Services\ProgressService;
@@ -39,6 +41,10 @@ class AcademyServiceProvider extends ServiceProvider
     {
         $this->loadMigrationsFrom(module_path('academy', 'Database/Migrations'));
         $this->bootShopBridge();
+
+        if ($this->app->runningInConsole()) {
+            $this->commands([ImportRocketCommand::class, ImportWooCommerceCommand::class]);
+        }
     }
 
     /**

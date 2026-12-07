@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $entity
  * @property int $legacy_id
  * @property int $local_id
+ * @property string|null $fingerprint sha256 ردیف مبدأ در آخرین ورود (برای تشخیص تغییر)
  */
 class LegacyMap extends Model
 {
@@ -22,7 +23,7 @@ class LegacyMap extends Model
     protected $table = 'academy_legacy_map';
 
     /** @var list<string> */
-    protected $fillable = ['source', 'entity', 'legacy_id', 'local_id'];
+    protected $fillable = ['source', 'entity', 'legacy_id', 'local_id', 'fingerprint'];
 
     /** @var array<string, string> */
     protected $casts = [
@@ -50,19 +51,37 @@ class LegacyMap extends Model
     }
 
     /**
-     * ثبت یا به‌روزرسانی نگاشت.
+     * ثبت یا به‌روزرسانی نگاشت. اثر انگشت null مقدار قبلی را نگه می‌دارد.
      *
      * @param  string  $source
      * @param  string  $entity
      * @param  int  $legacyId
      * @param  int  $localId
+     * @param  string|null  $fingerprint
      * @return void
      */
-    public static function remember(string $source, string $entity, int $legacyId, int $localId): void
+    public static function remember(string $source, string $entity, int $legacyId, int $localId, ?string $fingerprint = null): void
     {
         self::query()->updateOrCreate(
             ['source' => $source, 'entity' => $entity, 'legacy_id' => $legacyId],
-            ['local_id' => $localId]
+            ['local_id' => $localId] + ($fingerprint !== null ? ['fingerprint' => $fingerprint] : [])
         );
+    }
+
+    /**
+     * همه‌ی نگاشت‌های یک نوع، یکجا (برای ورود هزاران ردیف بدون یک کوئری برای هر کدام).
+     *
+     * @param  string  $source
+     * @param  string  $entity
+     * @return array<int, array{local_id: int, fingerprint: string|null}> شناسه‌ی قدیمی ⇐ نگاشت
+     */
+    public static function allFor(string $source, string $entity): array
+    {
+        $map = [];
+        foreach (self::query()->where('source', $source)->where('entity', $entity)->get(['legacy_id', 'local_id', 'fingerprint']) as $row) {
+            $map[$row->legacy_id] = ['local_id' => $row->local_id, 'fingerprint' => $row->fingerprint];
+        }
+
+        return $map;
     }
 }
