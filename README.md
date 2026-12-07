@@ -1,84 +1,21 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# ScienceChain
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+سایت **ساینس‌چین**، روی ArtaCMS. ریپوی خصوصی.
 
-## ArtaCMS — همگام‌سازی سیستم لوکال با آخرین نسخه
-
-برای گرفتن **همه‌ی** تغییرات `main` روی سیستم خودتون (ویندوز / XAMPP) فقط این کافیه:
-
-```powershell
-.\sync.bat
+```bash
+composer install && npm install && npm run build
+mysql -uroot -e "CREATE DATABASE IF NOT EXISTS sciencechain_site CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+php artisan storage:link
+php artisan serve --host=127.0.0.1 --port=8005     # DB: sciencechain_site
 ```
-(یا دوبار کلیک روی `sync.bat` در پوشه‌ی پروژه)
 
-اسکریپت `sync.ps1` خودش فقط کارهای لازم رو انجام می‌ده: گرفتن کد از GitHub (remote با هر اسمی)،
-`composer install` / `npm install` فقط اگه پکیج‌ها عوض شدن، `npm run build` فقط اگه فایل‌های
-front عوض شدن، `php artisan migrate --force` و `php artisan optimize:clear`.
+⚠️ پرکردن دیتابیس هنوز تصمیم گرفته نشده: یا `php artisan migrate` روی DB خالی، یا
+ایمپورت یک دامپ تمیز (artarasaneh.com از `marzieh_fresh` ساخته شد). هیچ‌کدام هنوز برای این
+سایت اجرا و تأیید نشده.
 
-- اگه فایلی تغییر ذخیره‌نشده داشته باشه، **هیچ کاری نمی‌کنه** و فقط می‌گه کدوم فایل‌ها — اول commit کنید.
-- اگه commit محلی دارید که روی GitHub نیست، merge معمولی می‌کنه (نه rebase) و در پایان یادآوری می‌کنه که push کنید.
-- پیش‌نیاز: MySQL در XAMPP روشن باشه؛ `git`، `php` و `npm` در PATH باشن؛ composer یا `composer.phar` در پوشه‌ی پروژه.
-- **بار اول** که هنوز `sync.bat` رو ندارید: یک‌بار `git pull <remote> main` (مثلاً `git pull colleague main`)، از اون به بعد فقط `sync.bat`.
+- قواعد کار و مرز «سایت در برابر محصول»: **[CLAUDE.md](CLAUDE.md)**
+- کانفیگ، قالب و فایل‌های ریشه‌ی وب این سایت: `docs/site/`
+- ابزار/داده‌ی محلی (خارج از گیت): `.site-work/`
+- ارتقای هسته (نسخه‌ی پین‌شده، با تگ): `git fetch core --tags && git merge vX.Y.Z`
 
-## About Laravel
-
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
-
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
-
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
-
-## Learning Laravel
-
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-You may also try the [Laravel Bootcamp](https://bootcamp.laravel.com), where you will be guided through building a modern Laravel application from scratch.
-
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-## Laravel Sponsors
-
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
-
-### Premium Partners
-
-- **[Vehikl](https://vehikl.com/)**
-- **[Tighten Co.](https://tighten.co)**
-- **[WebReinvent](https://webreinvent.com/)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel/)**
-- **[Cyber-Duck](https://cyber-duck.co.uk)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Jump24](https://jump24.co.uk)**
-- **[Redberry](https://redberry.international/laravel/)**
-- **[Active Logic](https://activelogic.com)**
-- **[byte5](https://byte5.de)**
-- **[OP.GG](https://op.gg)**
-
-## Contributing
-
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
-
-## Code of Conduct
-
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
-
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+ماژول‌ها و تغییرات خودِ محصول → [artarasaneh/ArtaCMS](https://github.com/artarasaneh/ArtaCMS)، نه اینجا.

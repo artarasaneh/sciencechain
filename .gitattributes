@@ -12,3 +12,11 @@
 
 /.github export-ignore
 .styleci.yml export-ignore
+
+# ── فایل‌هایی که مالِ همین سایت‌اند و در `git merge` هسته نباید کانفلیکت بدهند.
+# نیازمند یک‌بار اجرای `git config merge.ours.driver true` در همین کلون (انجام شده).
+CLAUDE.md      merge=ours
+README.md      merge=ours
+.gitignore     merge=ours
+.gitattributes merge=ours
+docs/site/**   merge=ours
