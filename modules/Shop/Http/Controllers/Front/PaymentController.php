@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Modules\Shop\Models\Payment;
 use Modules\Shop\Services\CartService;
+use Modules\Shop\Services\FreeOrderService;
 use Modules\Shop\Services\OfflinePaymentReviewService;
 use Modules\Shop\Services\PaymentService;
 
@@ -17,6 +18,7 @@ class PaymentController extends Controller
         private readonly PaymentService $paymentService,
         private readonly CartService    $cartService,
         private readonly OfflinePaymentReviewService $offlineReview,
+        private readonly FreeOrderService $freeOrders,
     ) {}
 
     /**
@@ -47,8 +49,21 @@ class PaymentController extends Controller
 
         $total = max(0, $subtotal - $discount + $shipping);
 
+        // جمع ۰ (محصول رایگان یا تخفیف ۱۰۰٪): درگاه کلاً کنار می‌رود
+        if ($total <= 0) {
+            return $this->placeFreeOrder($request, $cart);
+        }
+
         // درگاه پیش‌فرض از config — می‌توان از form هم دریافت کرد
-        $gateway = $request->input('gateway', config('payment.default_gateway', 'zarinpal'));
+        $gateway = strtolower((string) ($request->input('gateway') ?: config('payment.default_gateway', 'zarinpal')));
+
+        // فقط درگاهِ فعال. `resolveGateway()` هر درگاه *ثبت‌شده* را می‌سازد،
+        // حتی غیرفعال (مثلاً زرین‌پالِ روی حالت sandbox): بدون این سد، یک
+        // POST دستی با `gateway=zarinpal` پرداخت آزمایشی را «موفق» ثبت می‌کرد.
+        if (! array_key_exists($gateway, $this->paymentService->getActiveGateways())) {
+            return redirect()->route('shop.checkout.review')
+                ->with('error', 'روش پرداخت انتخاب‌شده فعال نیست.');
+        }
 
         $response = $this->paymentService->initiate(
             amount:   $total,
@@ -81,6 +96,53 @@ class PaymentController extends Controller
 
         // برای درگاه آفلاین ریدایرکت به صفحه آپلود رسید
         return redirect()->away($response->redirectUrl);
+    }
+
+    /**
+     * سفارش ۰ تومانی: بدون درگاه، پرداخت‌شده (`FreeOrderService`).
+     */
+    private function placeFreeOrder(Request $request, \Modules\Shop\Models\Cart $cart): RedirectResponse
+    {
+        $userId = (int) auth()->id();
+
+        // همه‌ی این محصولات دانلودی را از قبل دارد: سفارش تکراری نمی‌سازیم
+        if ($this->freeOrders->ownsAll($userId, $cart)) {
+            $this->finishCheckout();
+
+            return redirect()->route('shop.orders.index')
+                ->with('success', 'این محصولات از قبل در سفارش‌های شما هستند.');
+        }
+
+        if ($this->freeOrders->tooManyAttempts($userId, $request->ip())) {
+            return redirect()->route('shop.cart.index')
+                ->with('error', 'تعداد سفارش‌های رایگان شما در یک ساعت گذشته از حد مجاز گذشته است. لطفاً کمی بعد دوباره تلاش کنید.');
+        }
+
+        try {
+            $payment = $this->freeOrders->place($cart, $userId, $request->ip(), [
+                'address_id'      => session('checkout.address_id'),
+                'shipping_method' => session('checkout.shipping_method'),
+                'shipping_cost'   => session('checkout.shipping_cost', 0),
+            ]);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return redirect()->route('shop.checkout.review')
+                ->with('error', 'ثبت سفارش رایگان ناموفق بود. لطفاً دوباره تلاش کنید.');
+        }
+
+        $this->finishCheckout();
+
+        return redirect()->route('shop.payment.success', ['payment_ref' => $payment->payment_ref]);
+    }
+
+    /** پاک‌کردن session تسویه‌حساب و خالی‌کردن سبد */
+    private function finishCheckout(): void
+    {
+        session()->forget(['checkout.address_id', 'checkout.shipping_method',
+                           'checkout.shipping_cost', 'checkout.cart_id', 'checkout.ready']);
+
+        $this->cartService->clear();
     }
 
     /**

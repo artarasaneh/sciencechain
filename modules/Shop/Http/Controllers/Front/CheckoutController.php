@@ -202,7 +202,20 @@ class CheckoutController extends Controller
         ]);
 
         // فاز ۴: PaymentController::initiate() رد می‌شود
-        return redirect()->route('shop.payment.initiate')
+        return $this->toPaymentInitiate();
+    }
+
+    /**
+     * رد به `shop.payment.initiate` — با **307**، نه 302.
+     *
+     * آن روت فقط POST است (پرداخت می‌سازد، پس پشت CSRF می‌ماند). 302 مرورگر
+     * را با GET به آن می‌فرستاد ⇒ ۴۰۴، یعنی هیچ سفارشی از تسویه‌حساب به
+     * درگاه نمی‌رسید. تست‌ها این را نمی‌دیدند چون خودِ initiate را مستقیم POST
+     * می‌کردند. 307 همان POST (با همان توکن CSRF) را تکرار می‌کند.
+     */
+    private function toPaymentInitiate(): RedirectResponse
+    {
+        return redirect()->route('shop.payment.initiate', [], 307)
             ->with('info', 'در حال انتقال به درگاه پرداخت...');
     }
 
