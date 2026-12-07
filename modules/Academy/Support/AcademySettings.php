@@ -13,6 +13,9 @@ use App\Models\Setting;
  * - `academy_media_sign_hosts`: دامنه‌های هاست فایل (با ویرگول یا خط جدید جدا).
  * - `academy_media_sign_secret`: کلید مشترک با دروازه.
  * - `academy_media_sign_ttl`: اعتبار هر لینک به دقیقه.
+ *
+ * صفحه‌ی فهرست دوره‌ها: `academy_catalog_title` و `academy_catalog_description`. پایه‌ی آدرس‌ها در
+ * AcademyPermalinks و تعداد هر صفحه در CourseCatalog است.
  */
 class AcademySettings
 {
@@ -62,5 +65,27 @@ class AcademySettings
         $minutes = (int) Setting::get('academy_media_sign_ttl', self::DEFAULT_TTL_MINUTES);
 
         return max(1, $minutes > 0 ? $minutes : self::DEFAULT_TTL_MINUTES) * 60;
+    }
+
+    /**
+     * عنوان صفحه‌ی فهرست دوره‌ها (`academy_catalog_title`): در h1، راهنمای مسیر و <title>.
+     *
+     * @return string
+     */
+    public function catalogTitle(): string
+    {
+        $title = trim((string) Setting::get('academy_catalog_title', ''));
+
+        return $title !== '' ? $title : 'دوره‌های آموزشی';
+    }
+
+    /**
+     * توضیح متای صفحه‌ی فهرست دوره‌ها (`academy_catalog_description`)؛ '' یعنی توضیح سراسری سایت.
+     *
+     * @return string
+     */
+    public function catalogDescription(): string
+    {
+        return trim((string) Setting::get('academy_catalog_description', ''));
     }
 }

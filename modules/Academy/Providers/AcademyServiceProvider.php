@@ -2,7 +2,9 @@
 
 namespace Modules\Academy\Providers;
 
+use App\Support\AccountMenu;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Modules\Academy\Console\ImportRocketCommand;
 use Modules\Academy\Console\ImportWooCommerceCommand;
@@ -15,9 +17,8 @@ use Modules\Academy\Support\AcademySettings;
 /**
  * ماژول آموزش — فقط وقتی فعال است بارگذاری می‌شود (`App\Modules\ModuleManager::loadActive`).
  *
- * این نسخه فقط پایه است: داده، ثبت‌نام، پیشرفت، امضای لینک فایل جلسه و پل فروشگاه. صفحه‌های
- * سایت و پنل مدیریت هنوز ساخته نشده‌اند (به تصمیم‌های طراحی و رجیستری‌های هسته وابسته‌اند —
- * README همین ماژول).
+ * داده، ثبت‌نام، پیشرفت، امضای لینک فایل جلسه، پل فروشگاه، و صفحه‌های سایت (فهرست، دسته، صفحه‌ی
+ * دوره، پخش جلسه، «دوره‌های من»). پنل مدیریت هنوز ساخته نشده است (README همین ماژول).
  */
 class AcademyServiceProvider extends ServiceProvider
 {
@@ -41,7 +42,16 @@ class AcademyServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->loadMigrationsFrom(module_path('academy', 'Database/Migrations'));
+        $this->loadViewsFrom(module_path('academy', 'Resources/views'), 'academy');
         $this->bootShopBridge();
+
+        // loadRoutesFrom گروه web را خودکار اضافه نمی‌کند (docs/ARCHITECTURE.md) ⇒ نشست، CSRF و ورود
+        Route::middleware('web')->group(function (): void {
+            $this->loadRoutesFrom(module_path('academy', 'Routes/web.php'));
+        });
+
+        // «دوره‌های من» بعد از پیشخوانِ منوی حساب
+        AccountMenu::add('academy.account.courses', 'دوره‌های من', 'fa-graduation-cap', 'shop.account.dashboard');
 
         if ($this->app->runningInConsole()) {
             $this->commands([ImportRocketCommand::class, ImportWooCommerceCommand::class, LegacyRestoreCommand::class]);
