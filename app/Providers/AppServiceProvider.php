@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Auth\LegacyAwareUserProvider;
 use App\Models\Page;
 use App\Models\Post;
 use App\Models\Setting;
@@ -19,6 +20,7 @@ use App\Services\WidgetManager;
 use App\View\Composers\AdminComposer;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
@@ -67,6 +69,10 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Gate::policy(Post::class, PostPolicy::class);
+
+        // ورود کاربران منتقل‌شده از وردپرس با هش قبلی‌شان (۲۰۲۶-۱۲-۰۷) — App\Auth\LegacyAwareUserProvider.
+        // جای درایور داخلی `eloquent` می‌نشیند تا config/auth.php هیچ سایتی دست نخورد.
+        Auth::provider('eloquent', fn ($app, array $config) => new LegacyAwareUserProvider($app['hash'], $config['model']));
 
         self::forceHttpsUrls();
 
