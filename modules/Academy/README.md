@@ -77,10 +77,10 @@
 شده و فقط خوانده می‌شود (`--database` روی همان سرور، یا `--connection`؛ دیتابیس خود سایت رد می‌شود).
 
 ```bash
-# ۱) Rocket LMS: catalog, users, orders, sales, progress, certificates (به همین ترتیب)
+# ۱) Rocket LMS: catalog, users, orders, sales, progress, certificates, blog (به همین ترتیب)
 php artisan academy:import-rocket --database=rocket_dump --files=/path/to/old-webroot \
     --skip-accounts=skipped-rocket-accounts.csv --decisions=merge-decisions.csv \
-    --skip-sales=skipped-rocket-demo.csv --dry-run
+    --skip-sales=skipped-rocket-demo.csv --source-credits=source-credits.csv --dry-run
 # ۲) ووکامرس (اگر سایت قبلاً فروشگاه وردپرسی داشته): users, orders
 php artisan academy:import-woocommerce --database=wp_dump --prefix=wp_ \
     --decisions=merge-decisions.csv --product-map=wc-product-course-map.csv --dry-run
@@ -97,6 +97,7 @@ php artisan academy:import-woocommerce --database=wp_dump --prefix=wp_ \
 | `--skip-accounts` | `rocket_id` | حساب‌هایی که وارد نمی‌شوند (مثلاً ثبت‌نام ربات‌گونه)؛ بازگرداندنی می‌مانند |
 | `--decisions` | `rocket_id,wp_id,decision,merge_into` | `merge` با هدف `R-12` یا `W-34`؛ `primary` و `separate` فقط ثبت تصمیم‌اند |
 | `--skip-sales` | `entity,id` (`sale` یا `order`) | فروش و سفارش نمونه‌ی نصب Rocket ⇐ بایگانی |
+| `--source-credits` | `slug,source_url`، اختیاری `source_title` | پاراگراف «منبع:» زیر نوشته‌ای که برگردان مقاله‌ی دیگری است |
 | `--product-map` | `product_id,course_slug` | محصول ووکامرسی که نامکش با نامک دوره فرق دارد |
 
 قواعدی که ممکن است غافلگیر کنند:
@@ -109,6 +110,10 @@ php artisan academy:import-woocommerce --database=wp_dump --prefix=wp_ \
   ثبت‌نامی که در سایت تازه لغو شده لغو می‌ماند و سفارشی که بعداً مسترد شده ثبت‌نامش را لغو می‌کند.
 - **سفارش‌ها تاریخی و بی‌صدا‌اند:** نه رویداد، نه ایمیل (`WC-{id}` و `RL-{id}`). مبلغ از واحد خود مبدأ
   به واحد فروشگاه (`shop.currency`) تبدیل می‌شود. سفارش در انتظار ووکامرس ⇐ لغوشده با یادداشت.
+- **نوشته‌ها و دسته‌ها:** نامک عیناً (با حروف بزرگ و فارسی). ردیفی که در سایت تازه ویرایش، به سطل
+  زباله یا حذف شده در اجرای دوباره دست نمی‌خورد؛ ردیف هم‌نامکی که از قبل در سایت بوده پذیرفته
+  می‌شود و هرگز بازنویسی نمی‌شود؛ اگر هسته نامک را عوض کند (برخورد با برگه یا مسیر رزرو) گزارش
+  می‌شود و ریدایرکت لازم است. دیدگاه‌های وبلاگ وارد نمی‌شوند.
 - **فایل‌ها:** فقط مسیرهای `/store/…` که در داده ارجاع شده‌اند از `--files` به `storage/legacy/`
   کپی می‌شوند؛ اجرای بعدی بدون `--files` فایل کپی‌شده را نگه می‌دارد.
 - **کنارگذاشته‌ها:** حساب کنارگذاشته، حذف‌شده در مبدأ یا ادغام‌شده، و فروش و سفارش نمونه ساخته

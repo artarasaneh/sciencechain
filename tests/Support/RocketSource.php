@@ -183,6 +183,38 @@ final class RocketSource
             $t->integer('created_at')->default(1735900000);
         });
 
+        $schema->create('blog_categories', function (Blueprint $t) {
+            $t->unsignedInteger('id')->primary();
+            $t->string('slug');
+            $t->text('description')->nullable();
+        });
+        $schema->create('blog_category_translations', function (Blueprint $t) {
+            $t->increments('id');
+            $t->unsignedInteger('blog_category_id');
+            $t->string('locale');
+            $t->string('title');
+        });
+        $schema->create('blog', function (Blueprint $t) {
+            $t->unsignedInteger('id')->primary();
+            $t->unsignedInteger('category_id')->nullable();
+            $t->unsignedInteger('author_id');
+            $t->string('slug');
+            $t->string('image')->default('');
+            $t->unsignedInteger('visit_count')->default(0);
+            $t->boolean('enable_comment')->default(true);
+            $t->string('status')->default('publish');
+            $t->integer('created_at')->default(1757000000);
+            $t->integer('updated_at')->nullable();
+        });
+        $schema->create('blog_translations', function (Blueprint $t) {
+            $t->increments('id');
+            $t->unsignedInteger('blog_id');
+            $t->string('locale');
+            $t->string('title');
+            $t->text('description');
+            $t->longText('content');
+            $t->text('meta_description')->nullable();
+        });
     }
 
     /**

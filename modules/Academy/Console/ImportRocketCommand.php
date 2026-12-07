@@ -10,6 +10,7 @@ use Modules\Academy\Import\AccountDecisions;
 use Modules\Academy\Import\CsvRows;
 use Modules\Academy\Import\ImportReport;
 use Modules\Academy\Import\LegacyFiles;
+use Modules\Academy\Import\Rocket\BlogImporter;
 use Modules\Academy\Import\Rocket\CatalogImporter;
 use Modules\Academy\Import\Rocket\CertificateImporter;
 use Modules\Academy\Import\Rocket\OrderImporter;
@@ -22,7 +23,7 @@ use Modules\Academy\Import\SourceConnection;
  * ورود داده از Rocket LMS به ماژول آموزش — ۲۰۲۶-۱۲-۰۷.
  *
  * مبدأ دیتابیس جدایی است که دامپ Rocket در آن لود شده؛ فقط خوانده می‌شود. ترتیب بخش‌ها ثابت است
- * (کاتالوگ، کاربران، سفارش‌ها، فروش‌ها، پیشرفت، گواهی‌ها) و هر بخش تراکنش خودش را دارد: کاتالوگ
+ * (کاتالوگ، کاربران، سفارش‌ها، فروش‌ها، پیشرفت، گواهی‌ها، وبلاگ) و هر بخش تراکنش خودش را دارد: کاتالوگ
  * یکجا، بقیه دسته‌به‌دسته، چون پیچیدن هزاران هش وردپرسی چند دقیقه طول می‌کشد و اجرای قطع‌شده باید از
  * همان‌جا ادامه دهد. هر بخش تکرارپذیر است، پس اجرای دوباره چیزی را تکرار نمی‌کند. اگر سایت فروشگاه
  * ووکامرس هم داشته، بعد از این دستور `academy:import-woocommerce` اجرا می‌شود.
@@ -42,15 +43,16 @@ class ImportRocketCommand extends Command
         {--connection= : اتصال دیتابیس مبدأ که در config/database.php تعریف شده}
         {--database= : یا نام دیتابیس مبدأ روی همان سرور دیتابیس سایت (MySQL/MariaDB)}
         {--files= : ریشه‌ی وب سایت قدیمی، پوشه‌ای که store/ داخلش است (برای تصاویر)}
-        {--only= : فقط این بخش‌ها، با ویرگول: catalog,users,orders,sales,progress,certificates}
+        {--only= : فقط این بخش‌ها، با ویرگول: catalog,users,orders,sales,progress,certificates,blog}
         {--skip-accounts= : CSV حساب‌هایی که وارد نمی‌شوند (ستون rocket_id)}
         {--decisions= : CSV تصمیم‌های ادغام حساب (rocket_id,wp_id,decision,merge_into)}
         {--skip-sales= : CSV فروش و سفارش‌های نمونه‌ی نصب Rocket که بایگانی می‌شوند (entity,id؛ entity = sale یا order)}
+        {--source-credits= : CSV ذکر منبع نوشته‌هایی که برگردان مقاله‌ی دیگری‌اند (slug,source_url و اختیاری source_title)}
         {--dry-run : اجرای کامل در تراکنش و برگرداندن در پایان؛ فایلی کپی نمی‌شود}
         {--force : در محیط production بدون پرسش}';
 
     /** @var string */
-    protected $description = 'دوره‌ها، کاربران، سفارش‌ها، ثبت‌نام‌ها، پیشرفت و گواهی‌های Rocket LMS را از دیتابیس مبدأ وارد سایت می‌کند';
+    protected $description = 'دوره‌ها، کاربران، سفارش‌ها، ثبت‌نام‌ها، پیشرفت، گواهی‌ها و وبلاگ Rocket LMS را از دیتابیس مبدأ وارد سایت می‌کند';
 
     /**
      * بخش‌ها به ترتیب اجرا، با جدول‌هایی که در مبدأ لازم دارند.
@@ -67,6 +69,7 @@ class ImportRocketCommand extends Command
         'sales'        => ['sales'],
         'progress'     => ['course_learning'],
         'certificates' => ['certificates'],
+        'blog'         => ['blog', 'blog_translations', 'blog_categories', 'blog_category_translations'],
     ];
 
     /**
@@ -82,6 +85,7 @@ class ImportRocketCommand extends Command
             $root = $this->filesRoot();
             $decisions = AccountDecisions::fromFiles($this->option('skip-accounts'), $this->option('decisions'));
             $demo = $this->demoRows();
+            $credits = $this->sourceCredits();
         } catch (InvalidArgumentException $e) {
             $this->error($e->getMessage());
 
@@ -104,7 +108,7 @@ class ImportRocketCommand extends Command
         $report = new ImportReport();
         $files = new LegacyFiles($root, $dryRun);
 
-        return $this->runImport($report, $dryRun, 'ورود داده از Rocket LMS…', function () use ($sections, $source, $report, $files, $decisions, $demo, $dryRun): void {
+        return $this->runImport($report, $dryRun, 'ورود داده از Rocket LMS…', function () use ($sections, $source, $report, $files, $decisions, $demo, $credits, $dryRun): void {
             foreach ($sections as $section) {
                 match ($section) {
                     'catalog'      => (new CatalogImporter($source, $report, $files))->run(),
@@ -113,6 +117,7 @@ class ImportRocketCommand extends Command
                     'sales'        => (new SaleImporter($source, $report, $demo['sale']))->run(),
                     'progress'     => (new ProgressImporter($source, $report))->run(),
                     'certificates' => (new CertificateImporter($source, $report))->run(),
+                    'blog'         => (new BlogImporter($source, $report, $files, $credits))->run(),
                 };
             }
         });
@@ -159,5 +164,30 @@ class ImportRocketCommand extends Command
         }
 
         return $rows;
+    }
+
+    /**
+     * ذکر منبع نوشته‌ها (`--source-credits`)، با نامک کوچک‌شده تا بزرگی حروف مهم نباشد.
+     *
+     * @return array<string, array{url: string, title: string}>
+     *
+     * @throws InvalidArgumentException
+     */
+    private function sourceCredits(): array
+    {
+        $credits = [];
+        foreach (CsvRows::read($this->option('source-credits'), ['slug', 'source_url']) as $line => $row) {
+            $slug = mb_strtolower(trim($row['slug']));
+            $url = CatalogImporter::url($row['source_url']);
+            if ($slug === '' || $url === null) {
+                throw new InvalidArgumentException("خط {$line} فایل --source-credits: slug خالی است یا source_url آدرس http(s) نیست.");
+            }
+            if (isset($credits[$slug])) {
+                throw new InvalidArgumentException("خط {$line} فایل --source-credits: نامک تکراری است.");
+            }
+            $credits[$slug] = ['url' => $url, 'title' => trim((string) preg_replace('/\s+/u', ' ', $row['source_title'] ?? ''))];
+        }
+
+        return $credits;
     }
 }
