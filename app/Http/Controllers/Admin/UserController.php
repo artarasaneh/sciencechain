@@ -133,13 +133,25 @@ class UserController extends Controller
             'avatar'       => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ], $this->messages());
 
+        // نبودِ فیلد (فراخوان دیگری جز فرم) وضعیت فعلی را نگه می‌دارد، نه اینکه کاربر را فعال کند
+        $isActive = $request->boolean('is_active', $user->is_active ?? true);
+
+        // غیرفعال‌کردن خود یا super-admin یعنی قفل‌شدن پنل — همان دو استثنای destroy()
+        if (! $isActive && ($user->id === auth()->id() || $user->hasRole('super-admin'))) {
+            return back()->withInput()->withErrors([
+                'is_active' => $user->id === auth()->id()
+                    ? 'نمی‌توانید حساب کاربری خودتان را غیرفعال کنید.'
+                    : 'کاربر super-admin قابل غیرفعال‌شدن نیست.',
+            ]);
+        }
+
         $updateData = [
             'name'         => $data['name'],
             'display_name' => $data['display_name'] ?? null,
             'email'        => $data['email'],
             'phone'        => $data['phone'] ?? null,
             'bio'          => $data['bio'] ?? null,
-            'is_active'    => $request->boolean('is_active', true),
+            'is_active'    => $isActive,
         ];
 
         // رمز فقط در صورتی تغییر می‌کند که فیلد پر شده باشد
