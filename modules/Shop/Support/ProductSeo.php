@@ -4,8 +4,10 @@ namespace Modules\Shop\Support;
 
 use App\Models\Setting;
 use App\Support\Money;
+use App\Support\SeoExtension;
 use App\Support\SeoSchema;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Model;
 use Modules\Shop\Models\Product;
 use Modules\Shop\Models\ProductCategory;
 use Throwable;
@@ -250,12 +252,13 @@ class ProductSeo
         // BreadcrumbList (سایت زنده دارد) — اگر ویو نوار عنوان با راهنمای مسیر خودش داشته باشد، بعداً جای این را می‌گیرد
         SeoSchema::breadcrumb(self::crumbs($product));
 
-        $tags = ['description' => self::description($product), 'og:type' => 'product', 'og:image' => self::ogImage($product)];
+        $tags = ['description' => self::description($product), 'og:type' => 'product', 'og:image' => self::ogImage($product),
+            'robots' => self::robots($product)];
         self::pushHead($view, $tags);
     }
 
     /**
-     * اعمال روی فهرست/دسته (view composer «shop::front.shop.index»): فقط meta description دسته.
+     * اعمال روی فهرست/دسته (view composer «shop::front.shop.index»): meta description دسته و robots (noindex) آن.
      *
      * @param  View  $view
      * @return void
@@ -264,8 +267,37 @@ class ProductSeo
     {
         $category = $view->getData()['category'] ?? null;
         if ($category instanceof ProductCategory && self::once('category:' . $category->getKey())) {
-            self::pushHead($view, ['description' => self::categoryDescription($category)]);
+            self::pushHead($view, ['description' => self::categoryDescription($category), 'robots' => self::robots($category)]);
         }
+    }
+
+    /**
+     * مقدار متای robots محصول/دسته از ماژول سئو (`seo_meta.robots_noindex/robots_nofollow`)، یا null = ایندکس عادی.
+     *
+     * صفحه‌های فروشگاه SEOMeta::generate() پکیج را چاپ نمی‌کنند، پس SeoMetaService::applyFrontend() روی آن‌ها اثری
+     * ندارد و robots همین‌جا به stack «head» می‌رود (۲۰۲۶-۱۲-۰۷: دسته‌ی /category/website که در سایت زنده
+     * «noindex, nofollow» است — buysell:import --only=seo-meta آن را از Botble می‌آورد). همان قالب مقدار
+     * SeoMetaService::applyFrontend(). صفحه‌ی noindex canonical نمی‌گیرد (App\Support\CanonicalUrl) و از نقشه‌ی سایت
+     * هم بیرون می‌ماند (SeoOverrides::sitemapExcludedIds). بدون ماژول سئو ⇒ همیشه null.
+     *
+     * @param  Model  $model  Product یا ProductCategory
+     * @return string|null
+     */
+    public static function robots(Model $model): ?string
+    {
+        if (! class_exists(\Modules\Seo\Models\SeoMeta::class) || SeoExtension::get() === null) {
+            return null;
+        }
+        try {
+            $meta = \Modules\Seo\Models\SeoMeta::for($model);
+        } catch (Throwable) {
+            return null;   // جدول seo_meta نیست (ماژول نصب نشده) — صفحه نباید بشکند
+        }
+        if ($meta === null || (! $meta->robots_noindex && ! $meta->robots_nofollow)) {
+            return null;
+        }
+
+        return ($meta->robots_noindex ? 'noindex' : 'index') . ', ' . ($meta->robots_nofollow ? 'nofollow' : 'follow');
     }
 
     /**
@@ -287,7 +319,7 @@ class ProductSeo
      * افزودن تگ‌های meta به stack «head» (همان جایی که لایوت تم توضیح صفحه را از آن می‌خواند).
      *
      * @param  View  $view
-     * @param  array<string, ?string>  $tags  description | og:*
+     * @param  array<string, ?string>  $tags  description | robots | og:*
      * @return void
      */
     private static function pushHead(View $view, array $tags): void

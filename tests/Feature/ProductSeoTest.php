@@ -196,6 +196,38 @@ it('renders the custom SEO title and description of a product category', functio
         ->and(pseoMeta($html, 'description'))->toBe(['دانلود الگوی کیف چرم']);
 });
 
+it('serves noindex, nofollow and leaves the sitemap for a category the SEO module marks noindex', function () {
+    // سایت زنده /category/website را «noindex, nofollow» می‌دهد؛ buysell:import --only=seo-meta آن را به seo_meta می‌آورد
+    pseoOn();
+    Module::updateOrCreate(['slug' => 'seo'], ['name' => 'سئو', 'version' => '1.0.0', 'status' => 'active', 'path' => base_path('modules/Seo')]);
+    if (! Schema::hasTable('seo_meta')) {
+        foreach (glob(base_path('modules/Seo/Database/Migrations/*.php')) as $file) {
+            (require $file)->up();
+        }
+    }
+    Cache::forget('active_modules');
+    app(ModuleManager::class)->loadActive();
+    app()->register(\Modules\Seo\Providers\SeoServiceProvider::class, true);
+    app('router')->getRoutes()->refreshNameLookups();
+
+    $hidden = ProductCategory::create(['name' => 'سایت', 'slug' => 'pseo-website', 'is_active' => true]);
+    ProductCategory::create(['name' => 'فتوشاپ', 'slug' => 'pseo-photoshop', 'is_active' => true]);
+    \Modules\Seo\Models\SeoMeta::create(['seoable_type' => $hidden->getMorphClass(), 'seoable_id' => $hidden->id,
+        'robots_noindex' => true, 'robots_nofollow' => true]);
+
+    $html = $this->get(pseoPath(\App\Support\Permalinks::productCategoryUrl('pseo-website')))->assertOk()->getContent();
+    expect(pseoMeta($html, 'robots'))->toBe(['noindex, nofollow'])
+        ->and($html)->not->toContain('rel="canonical"');   // canonical کنار noindex دو سیگنال متناقض است (CanonicalUrl)
+
+    $open = $this->get(pseoPath(\App\Support\Permalinks::productCategoryUrl('pseo-photoshop')))->assertOk()->getContent();
+    expect(pseoMeta($open, 'robots'))->toBe([])
+        ->and($open)->toContain('rel="canonical"');
+
+    \App\Http\Controllers\Front\SitemapController::flushCache();
+    $xml = $this->get('/sitemap-product-categories.xml')->assertOk()->getContent();
+    expect($xml)->toContain('pseo-photoshop')->not->toContain('pseo-website');
+});
+
 it('also gives the module view (bootstrap-classic) the Product node and the SEO title', function () {
     pseoOn('bootstrap-classic');
     pseoProduct('pseo-classic')->meta()->create(['meta_title' => 'عنوان کلاسیک']);
