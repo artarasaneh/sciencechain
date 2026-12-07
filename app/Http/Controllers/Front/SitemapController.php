@@ -212,7 +212,9 @@ class SitemapController extends Controller
                 ->get(['id', 'slug', 'photo', 'updated_at'])->map(fn ($m) => ['loc' => route('teams.show', $m->slug), 'lastmod' => $iso($m->updated_at),
                     'image' => ($u = $m->photoUrl()) ? (str_starts_with($u, '/') ? url($u) : $u) : null]),
             'products' => module_active('shop') && \Illuminate\Support\Facades\Route::has('shop.show')
-                ? \Modules\Shop\Models\Product::published()->with(['mainImage', 'images'])->limit(self::MAX_URLS)->get(['id', 'slug', 'title', 'updated_at'])
+                ? \Modules\Shop\Models\Product::published()->with(['mainImage', 'images'])
+                    ->when(\App\Support\SeoExtension::get()?->sitemapExcludedIds((new \Modules\Shop\Models\Product)->getMorphClass()), fn ($q, $ids) => $q->whereKeyNot($ids)) // ماژول سئو: noindex
+                    ->limit(self::MAX_URLS)->get(['id', 'slug', 'title', 'updated_at'])
                     ->map(function ($p) use ($iso) {
                         $img = $p->mainImage ?? $p->images->first(); // همان منبع main_image_url محصول (بدون placeholder خارجی)
 
@@ -221,7 +223,10 @@ class SitemapController extends Controller
                     }) : collect(),
             // دسته‌ی محصول route جدا ندارد ⇒ /shop?category={slug} (همان پیوند منو/فیلتر فروشگاه)
             'product-categories' => module_active('shop')
-                ? \Modules\Shop\Models\ProductCategory::active()->limit(self::MAX_URLS)->get(['id', 'slug', 'updated_at'])
+                ? \Modules\Shop\Models\ProductCategory::active()
+                    // ماژول سئو: دسته‌ی noindex (مثل /category/website از Botble) — Modules\Shop\Support\ProductSeo::robots()
+                    ->when(\App\Support\SeoExtension::get()?->sitemapExcludedIds((new \Modules\Shop\Models\ProductCategory)->getMorphClass()), fn ($q, $ids) => $q->whereKeyNot($ids))
+                    ->limit(self::MAX_URLS)->get(['id', 'slug', 'updated_at'])
                     ->map(fn ($c) => ['loc' => route('shop.index', ['category' => $c->slug]), 'lastmod' => $iso($c->updated_at), 'image' => null]) : collect(),
             default => collect(),
         };

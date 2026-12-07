@@ -3,6 +3,7 @@
 namespace Modules\Shop\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Support\AdminListLanguage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -25,7 +26,9 @@ class ProductController extends Controller
     public function index(Request $request): View
     {
         $filters  = $request->only(['search', 'status', 'category_id', 'is_featured']);
-        $products = $this->repo->getAll($filters, 20);
+        // سایت چندزبانه: هر محصول یک ردیف (زبان انتخاب‌شده‌ی فهرست)، نسخه‌های دیگرش در
+        // ستون‌های زبان — بدون ماژول چندزبانگی همان کوئری قبلی
+        $products = AdminListLanguage::run(Product::class, fn () => $this->repo->getAll($filters, 20));
 
         $categories = ProductCategory::flatTree();
         $statuses   = [

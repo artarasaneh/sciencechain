@@ -5,6 +5,19 @@
 
 @section('content')
 
+@php
+    /* ستون‌های زبان (مثل Polylang/Botble): هر محصول یک ردیف به زبان انتخاب‌شده‌ی فهرست
+       (کنترلر با AdminListLanguage محدودش می‌کند) و یک ستون به ازای هر زبان با ✓/✎/+.
+       خانواده‌ها یک‌بار برای کل صفحه خوانده می‌شوند — `familiesFor()` سه کوئری
+       می‌زند، در حالی که `family()` به ازای هر ردیف دو تا. */
+    $trxOn = module_active('translation')
+        && view()->exists('translation::list-head')
+        && \Modules\Translation\Support\Locales::all()->count() > 1;
+    $trxFamilies = $trxOn
+        ? \Modules\Translation\Support\TranslationLinks::familiesFor($products->getCollection())
+        : [];
+@endphp
+
 {{-- نوار ابزار --}}
 <div class="flex items-center justify-between mb-5">
     <form method="GET" class="flex flex-wrap gap-2">
@@ -26,6 +39,11 @@
             @endforeach
         </select>
 
+        {{-- زبان فهرست (ماژول چندزبانگی) با «فیلتر» گم نشود --}}
+        @if($trxOn && request()->filled('lang'))
+            <input type="hidden" name="lang" value="{{ request('lang') }}">
+        @endif
+
         <button type="submit" class="bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm px-4 py-2 rounded-lg transition">
             فیلتر
         </button>
@@ -40,6 +58,14 @@
         محصول جدید
     </a>
 </div>
+
+{{-- زبان فهرست: بیرون از حالت «خالی» تا از زبانی بی‌محصول بشود برگشت --}}
+@if($trxOn && view()->exists('translation::list-locale-tabs'))
+    <div class="flex flex-wrap items-center gap-3 mb-3">
+        <p class="text-sm text-gray-500">مجموع {{ number_format($products->total()) }} محصول</p>
+        @include('translation::list-locale-tabs')
+    </div>
+@endif
 
 {{-- جدول --}}
 <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
@@ -61,6 +87,9 @@
                     <th class="text-right px-4 py-3 font-medium">موجودی</th>
                     <th class="text-right px-4 py-3 font-medium">دسته‌بندی</th>
                     <th class="text-right px-4 py-3 font-medium">وضعیت</th>
+                    @if($trxOn)
+                        @include('translation::list-head')
+                    @endif
                     <th class="text-right px-4 py-3 font-medium w-28">عملیات</th>
                 </tr>
             </thead>
@@ -73,7 +102,7 @@
                                  class="w-10 h-10 rounded-lg object-cover border border-gray-100">
                         </td>
                         <td class="px-4 py-3">
-                            <div class="font-medium text-gray-800">{{ $product->title }}</div>
+                            <div class="font-medium text-gray-800 text-right" dir="auto">{{ $product->title }}</div>
                             <div class="text-xs text-gray-400 mt-0.5 font-mono">{{ $product->sku ?: '—' }}</div>
                         </td>
                         <td class="px-4 py-3">
@@ -108,6 +137,9 @@
                                 <span class="inline-block bg-yellow-50 text-yellow-600 text-xs font-medium px-2 py-0.5 rounded-full mr-1">ویژه</span>
                             @endif
                         </td>
+                        @if($trxOn)
+                            @include('translation::list-cells', ['model' => $product, 'type' => 'product', 'families' => $trxFamilies])
+                        @endif
                         <td class="px-4 py-3">
                             <div class="flex items-center gap-2">
                                 <a href="{{ route('admin.shop.products.edit', $product) }}"

@@ -9,6 +9,7 @@ use App\Models\Category;
 use App\Models\Post;
 use App\Models\Tag;
 use App\Services\PostService;
+use App\Support\AdminListLanguage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -32,7 +33,14 @@ class PostController extends Controller
             : 'created_at';
         $filters['sort_dir'] = $request->get('sort_dir') === 'asc' ? 'asc' : 'desc';
 
-        $posts      = $this->postService->getPostsForAdmin($filters, $request->user());
+        // سایت چندزبانه: هر نوشته یک ردیف (زبان انتخاب‌شده‌ی فهرست)، نسخه‌های دیگرش در
+        // ستون‌های زبان — بدون ماژول چندزبانگی همان کوئری قبلی (AdminListLanguage)
+        $posts = AdminListLanguage::run(
+            Post::class,
+            fn () => $this->postService->getPostsForAdmin($filters, $request->user())
+        );
+        // بدون این، لینک صفحه‌ی ۲ زبان/وضعیت/جستجوی انتخاب‌شده را گم می‌کرد
+        $posts->withQueryString();
         $categories = Category::active()->orderBy('order_column')->get(['id', 'name']);
 
         return view('admin.posts.index', compact('posts', 'categories', 'filters'));

@@ -50,6 +50,7 @@
 | `xhtml:link hreflang` نقشه‌ی سایت | `Support/SitemapAlternates.php` |
 | بنر «پیشنهاد زبان مرورگر» | `Support/LocaleBanner.php` (تزریق در `Http/Middleware/LocalizeHtml.php`) |
 | ورود/خروج CSV ترجمه‌ها | `Http/Controllers/StringTranslationController.php` (`export`/`import`) |
+| فهرست ادمین به تفکیک زبان (هر محتوا یک ردیف + ستون هر زبان؛ فعلاً نوشته‌ها و محصولات) | `Support/AdminListLocale.php` + `Resources/views/list-locale-tabs.blade.php`، `list-head`/`list-cells` |
 
 **جداول:** `translation_languages`, `translation_links`, `translation_strings`.
 
@@ -65,7 +66,8 @@
 
 **نقاط اتصال در هسته (همه بدون ماژول بی‌اثرند):**
 `App\Models\Setting::resolveValueUsing()`، `App\Support\SeoSchema::resolveLanguageUsing()`،
-`App\Http\Controllers\Front\SitemapController::$cacheLocales`، کلید کش `App\Support\PageCache`
+`App\Http\Controllers\Front\SitemapController::$cacheLocales`، `App\Support\AdminListLanguage::scopeUsing()`
+(فهرست ادمین فقط زبان انتخاب‌شده — `?lang=en`/`?lang=all`)، کلید کش `App\Support\PageCache`
 (زبان جزو کلید)، بلوک سایدبار و `@include('translation::metabox')` در فرم‌های محتوا،
 ویجت `language-switcher` (`resources/views/widgets/types/language-switcher.blade.php`).
 
@@ -188,6 +190,9 @@
 منو/ابزارک (دیده‌شدن در همه‌ی زبان‌ها + اختصاص به یک زبان از فرم ادمین)، ترجمه‌ی دسته/برچسب و
 نقشه‌شدن دسته‌ی نوشته‌ی ترجمه‌شده، ویجت سوییچر آرت‌منتور روی رندرر واقعی سایت، و ترجمه‌ی رابط پنل (جایگزینی امن، دست‌نخوردن
 اسکریپت/استایل/محتوای کاربر، اولویت ترجمه‌ی ذخیره‌شده، و جمع‌آوری خودکار رشته‌های تازه).
+`tests/Feature/AdminPostListLanguagesTest.php` — ۶ تست فهرست نوشته‌های ادمین (هر نوشته یک ردیف به زبان
+پیش‌فرض، `?lang=en`/`all`، دکمه‌ی «+» افزودن ترجمه، `lang` نامعتبر و صفحه‌بندی، برداشته‌شدن scope موقت،
+سایت تک‌زبانه بدون تغییر). `tests/Feature/AdminProductListLanguagesTest.php` — ۴ تست همین برای فهرست محصولات.
 `tests/Feature/TranslationOverviewTest.php` — ۸ تست صفحه‌ی «وضعیت ترجمه‌ها» (ستون هر زبان،
 وضعیت ترجمه، نیامدن خودِ نسخه‌ی ترجمه به‌عنوان ردیف، فیلترها داخل کوئری، و نبود N+1).
 `tests/Feature/BarLanguageSwitcherTest.php` — ۶ تست المان نوار (بدون ماژول = نشان ثابت و بدون
