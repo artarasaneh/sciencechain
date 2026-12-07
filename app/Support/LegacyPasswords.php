@@ -2,6 +2,8 @@
 
 namespace App\Support;
 
+use InvalidArgumentException;
+
 /**
  * هش رمزهای منتقل‌شده از وردپرس — ۲۰۲۶-۱۲-۰۷.
  *
@@ -11,7 +13,14 @@ namespace App\Support;
  * چنین کاربری خطای ۵۰۰ می‌داد. این کلاس فقط «می‌سنجد»؛ تبدیل به bcrypt در اولین ورود موفق کار
  * `App\Auth\LegacyAwareUserProvider` است.
  *
- * رفتار همان `wp_check_password()` وردپرس است (شاخه‌ی master، خوانده‌شده ۲۰۲۶-۱۲-۰۷):
+ * سه قالب پذیرفته می‌شود:
+ * - `$P$…` (۳۴ نویسه): phpass وردپرس، عیناً.
+ * - `$wp$…`: وردپرس ۶.۸ به بعد، bcrypt روی base64 از HMAC-SHA384.
+ * - `$wpb$…` (۷۷ نویسه): ساخت خود ArtaCMS، نه وردپرس. همان هش `$P$` که موقع انتقال داخل bcrypt
+ *   پیچیده شده (`wrap()`): ۱۲ نویسه‌ی تنظیم phpass (شناسه، تکرار، نمک) + bcrypt(کل هش phpass). کاربر
+ *   همان رمز قبلی را می‌زند، ولی چکیده‌ی MD5 دیگر در دیتابیس نیست و هر حدس هزینه‌ی bcrypt دارد.
+ *
+ * رفتار سنجش همان `wp_check_password()` وردپرس است (شاخه‌ی master، خوانده‌شده ۲۰۲۶-۱۲-۰۷):
  * - رمز پیش از سنجش trim می‌شود، چون `wp_authenticate()` و `wp_hash_password()` هر دو trim می‌کنند.
  * - رمز بلندتر از ۴۰۹۶ بایت رد می‌شود (سقف خود وردپرس؛ جلوی حلقه‌ی MD5 روی ورودی بزرگ را هم می‌گیرد).
  * - MD5 خام (۳۲ نویسه) و `$H$` (phpBB) عمداً پذیرفته نمی‌شوند: در داده‌ی واقعی نبودند و پذیرفتن هر
@@ -22,11 +31,17 @@ namespace App\Support;
  */
 final class LegacyPasswords
 {
-    /** الفبای base64 مخصوص phpass (ترتیبش با base64 استاندارد فرق دارد) */
-    private const ITOA64 = './0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
+    /** پیشوند هش phpass پیچیده‌شده در bcrypt؛ قالب خود ArtaCMS */
+    public const WRAPPED_PREFIX = '$wpb$';
 
     /** سقف طول رمز؛ همان عدد `wp_check_password()` */
     public const MAX_PASSWORD_BYTES = 4096;
+
+    /** الفبای base64 مخصوص phpass (ترتیبش با base64 استاندارد فرق دارد) */
+    private const ITOA64 = './0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
+
+    /** خروجی phpass روی تنظیم نامعتبر؛ با هیچ هشی برابر نمی‌شود */
+    private const FAILURE = '*0';
 
     /**
      * آیا هش از خانواده‌ی وردپرس است، سالم یا خراب؟
@@ -38,11 +53,15 @@ final class LegacyPasswords
      */
     public static function isLegacy(?string $hash): bool
     {
-        return $hash !== null && (str_starts_with($hash, '$P$') || str_starts_with($hash, '$wp$'));
+        return $hash !== null && (
+            str_starts_with($hash, '$P$')
+            || str_starts_with($hash, '$wp$')
+            || str_starts_with($hash, self::WRAPPED_PREFIX)
+        );
     }
 
     /**
-     * رمز را با هش وردپرسی می‌سنجد.
+     * رمز را با هش وردپرسی (یا هش پیچیده‌شده‌اش) می‌سنجد.
      *
      * @param  string  $password  رمز همان‌طور که کاربر وارد کرده
      * @param  string  $hash      هش ذخیره‌شده
@@ -60,6 +79,14 @@ final class LegacyPasswords
             return hash_equals($hash, self::phpass($password, $hash));
         }
 
+        if (str_starts_with($hash, self::WRAPPED_PREFIX)) {
+            // اول همان هش phpass را از رمز می‌سازیم، بعد آن را با لایه‌ی bcrypt می‌سنجیم
+            $offset = strlen(self::WRAPPED_PREFIX);
+            $inner = self::phpass($password, substr($hash, $offset, 12));
+
+            return $inner !== self::FAILURE && password_verify($inner, substr($hash, $offset + 12));
+        }
+
         if (str_starts_with($hash, '$wp$')) {
             // وردپرس ۶.۸+: bcrypt روی base64(HMAC-SHA384) تا رمز بلندتر از ۷۲ بایت هم کامل حساب شود
             $prehashed = base64_encode(hash_hmac('sha384', $password, 'wp-sha384', true));
@@ -68,6 +95,33 @@ final class LegacyPasswords
         }
 
         return false;
+    }
+
+    /**
+     * هش phpass را داخل bcrypt می‌پیچد تا چکیده‌ی ضعیف MD5 در دیتابیس نماند؛ برای واردکننده‌ها.
+     *
+     * رمز کاربر عوض نمی‌شود و نیازی به دانستنش نیست. خروجی را فقط خام در `users.password` بنویس
+     * (هشدار بالای کلاس).
+     *
+     * @param  string  $phpassHash  هش `$P$` وردپرس، عیناً
+     * @param  int     $cost        هزینه‌ی bcrypt؛ معمولاً `config('hashing.bcrypt.rounds')`
+     * @return string
+     *
+     * @throws \InvalidArgumentException وقتی ورودی هش phpass معتبر وردپرس نباشد
+     */
+    public static function wrap(string $phpassHash, int $cost = 12): string
+    {
+        if (strlen($phpassHash) !== 34
+            || ! str_starts_with($phpassHash, '$P$')
+            || strspn($phpassHash, self::ITOA64, 3) !== 31
+            || ! self::isValidSetting($phpassHash)
+        ) {
+            throw new InvalidArgumentException('Not a WordPress phpass ($P$) hash.');
+        }
+
+        return self::WRAPPED_PREFIX
+            . substr($phpassHash, 0, 12)
+            . password_hash($phpassHash, PASSWORD_BCRYPT, ['cost' => $cost]);
     }
 
     /**
@@ -87,27 +141,20 @@ final class LegacyPasswords
     /**
      * `crypt_private()` کلاس PasswordHash (wp-includes/class-phpass.php) برای هش `$P$`.
      *
-     * روی هش نامعتبر `*0` برمی‌گرداند که با هیچ هش ذخیره‌شده‌ای برابر نمی‌شود.
+     * فقط ۱۲ نویسه‌ی اول `$setting` خوانده می‌شود، پس هم هش کامل می‌پذیرد هم تنظیمِ تنهای
+     * داخل هش پیچیده‌شده. روی تنظیم نامعتبر `*0` برمی‌گرداند.
      *
      * @param  string  $password
-     * @param  string  $setting  هش ذخیره‌شده؛ ۱۲ نویسه‌ی اولش شناسه، تعداد تکرار و نمک است
+     * @param  string  $setting  ۱۲ نویسه‌ی اول: شناسه `$P$`، نویسه‌ی تکرار، ۸ نویسه نمک
      * @return string
      */
     private static function phpass(#[\SensitiveParameter] string $password, string $setting): string
     {
-        $failure = '*0';
-
-        if (strlen($setting) !== 34) {
-            return $failure;
+        if (! self::isValidSetting($setting)) {
+            return self::FAILURE;
         }
 
-        // نویسه‌ی چهارم = لگاریتم دوی تعداد تکرار ('B' یعنی ۲ به توان ۱۳)؛ بازه‌ی مجاز phpass ۷ تا ۳۰
-        $countLog2 = strpos(self::ITOA64, $setting[3]);
-        if ($countLog2 === false || $countLog2 < 7 || $countLog2 > 30) {
-            return $failure;
-        }
-
-        $count = 1 << $countLog2;
+        $count = 1 << strpos(self::ITOA64, $setting[3]);
         $salt = substr($setting, 4, 8);
 
         $hash = md5($salt . $password, true);
@@ -116,6 +163,24 @@ final class LegacyPasswords
         } while (--$count);
 
         return substr($setting, 0, 12) . self::encode64($hash, 16);
+    }
+
+    /**
+     * آیا ۱۲ نویسه‌ی اول، تنظیم معتبر phpass است: شناسه‌ی `$P$`، نویسه‌ی تکرار در بازه، ۸ نویسه نمک؟
+     *
+     * @param  string  $setting
+     * @return bool
+     */
+    private static function isValidSetting(string $setting): bool
+    {
+        if (strlen($setting) < 12 || ! str_starts_with($setting, '$P$')) {
+            return false;
+        }
+
+        // نویسه‌ی چهارم = لگاریتم دوی تعداد تکرار ('B' یعنی ۲ به توان ۱۳)؛ بازه‌ی مجاز phpass ۷ تا ۳۰
+        $countLog2 = strpos(self::ITOA64, $setting[3]);
+
+        return $countLog2 !== false && $countLog2 >= 7 && $countLog2 <= 30;
     }
 
     /**

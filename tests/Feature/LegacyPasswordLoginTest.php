@@ -146,3 +146,46 @@ test('password confirmation accepts a WordPress hash', function () {
         ->assertRedirect()
         ->assertSessionHasNoErrors();
 });
+
+test('wrapping keeps the password but removes the weak MD5 digest', function () {
+    $wrapped = LegacyPasswords::wrap(lpwPhpassHash(), 4);
+
+    expect($wrapped)->toStartWith(LegacyPasswords::WRAPPED_PREFIX . substr(lpwPhpassHash(), 0, 12))
+        ->and(strlen($wrapped))->toBe(77)
+        // چکیده‌ی ۲۲ نویسه‌ای phpass (بخشی که با آن رمز حدس زده می‌شود) نباید در هش تازه بماند
+        ->and($wrapped)->not->toContain(substr(lpwPhpassHash(), 12))
+        ->and(LegacyPasswords::isLegacy($wrapped))->toBeTrue()
+        ->and(LegacyPasswords::check(lpwPassword(), $wrapped))->toBeTrue()
+        ->and(LegacyPasswords::check(' ' . lpwPassword() . ' ', $wrapped))->toBeTrue()
+        ->and(LegacyPasswords::check('Ch@in-pass2024', $wrapped))->toBeFalse()
+        ->and(LegacyPasswords::check('test12345', LegacyPasswords::wrap('$P$9IQRaTwmfeRo7ud9Fh4E2PdI0S3r.L0', 4)))->toBeTrue();
+});
+
+test('wrap refuses anything but a WordPress phpass hash', function (string $notPhpass) {
+    expect(fn () => LegacyPasswords::wrap($notPhpass, 4))->toThrow(InvalidArgumentException::class);
+})->with([
+    'bcrypt' => ['$2y$04$abcdefghijklmnopqrstuuZ6nC5DMFsJ0g5yGk7d0Ce3mS2C0Wq6.'],
+    'already wrapped' => ['$wpb$$P$BSc1enceC$2y$04$abcdefghijklmnopqrstuu'],
+    'count out of range' => ['$P$Z' . str_repeat('a', 30)],
+    'not in the alphabet' => ['$P$B' . str_repeat('a', 29) . '!'],
+    'too short' => ['$P$BSc1enceC'],
+]);
+
+test('malformed wrapped hashes fail closed without throwing', function () {
+    expect(LegacyPasswords::check('x', LegacyPasswords::WRAPPED_PREFIX))->toBeFalse()
+        ->and(LegacyPasswords::check('x', LegacyPasswords::WRAPPED_PREFIX . '$P$BSc1enceC' . 'not-bcrypt'))->toBeFalse()
+        // لایه‌ی داخلی باید phpass باشد، نه چیز دیگری
+        ->and(LegacyPasswords::check('x', LegacyPasswords::WRAPPED_PREFIX . '$2y$04$abcdefg' . password_hash('x', PASSWORD_BCRYPT, ['cost' => 4])))->toBeFalse();
+});
+
+test('a user with a wrapped hash logs in and is upgraded to plain bcrypt', function () {
+    $user = lpwUser(LegacyPasswords::wrap(lpwPhpassHash(), 4));
+
+    $this->post('/login', ['email' => $user->email, 'password' => lpwPassword()])
+        ->assertRedirect('/');
+
+    $this->assertAuthenticatedAs($user);
+    $stored = DB::table('users')->where('id', $user->id)->value('password');
+    expect($stored)->toStartWith('$2y$')
+        ->and(Hash::check(lpwPassword(), $stored))->toBeTrue();
+});
