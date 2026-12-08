@@ -8,8 +8,8 @@
     $product = $group->representative;
     $title   = $product->canonicalProduct->title ?? $product->title;
     $image   = $product->canonicalProduct->representative_image_url ?? $product->image_url;
-    $placeholders = ['product-1-245x245.jpg','product-2-245x245.jpg','product-3-245x245.jpg','product-4-245x245.jpg','product-5-245x245.jpg','product-6-245x245.jpg'];
-    $fallback = theme_asset('images/products/' . $placeholders[$product->id % 6]);
+    // جای‌نگهدار خنثی و طراحی خودمان (تصاویر نمونه‌ی قالب RedParts از هسته حذف شدند — ۲۰۲۶-۱۲-۰۸)
+    $fallback = asset('images/placeholders/product.svg');
     $imgSrc   = $image ?: $fallback;
 @endphp
 <div class="products-list__item">

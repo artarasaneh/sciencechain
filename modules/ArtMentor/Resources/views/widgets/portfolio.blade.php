@@ -1,18 +1,19 @@
 {{--
-    ویجت «نمونه کار» (portfolio) — بازسازی ویجت Portfolio المنتور پرو، رندرر PHP سایت (قانون ۴.۷).
+    ویجت «نمونه کار» (portfolio) — رندرر PHP سایت (قانون ۴.۷).
     همین فایل هم سایت منتشرشده را می‌سازد (pbRenderWidget ‹ case 'portfolio') هم پیش‌نمایش کانواس
     (PageBuilderController::portfolioPreview) ⇒ صفر واگرایی کانواس/سایت.
-    runtime (فیلتر متحرک، Masonry، fit-height تصویر): public/js/artmentor/portfolio.js
+    runtime (فیلتر متحرک، مَیسونری): public/js/artmentor/portfolio.js
     پنل: partials/widget-settings/portfolio.blade.php (محتوا) و portfolio-style.blade.php (استایل)
 
-    مارک‌آپ و کلاس‌ها عیناً همان خروجی المنتور است (elementor-portfolio*، elementor-post*، elementor-filter-{id})
-    تا رفتار runtime و CSS پایه یک‌به‌یک منتقل شوند. CSS پایه = قوانین portfolio فایل رسمی
-    widget-posts.min.css نسخه‌ی 3.32 + چند قاعده‌ی پایه‌ی .elementor (box-sizing، لینک بدون خط زیر، img).
+    ۲۰۲۶-۱۲-۰۸ — مارک‌آپ، CSS و JS از صفر با کد خودمان نوشته شد (کلاس‌های BEM ‏pb-portfolio__*).
+    نسخه‌ی قبلی کلاس‌ها و CSS پایه‌ی ویجت Portfolio المنتور پرو (GPLv3) را عیناً داشت که با فروش
+    محصول با مجوز غیر GPL نمی‌خواند. ظاهر و رفتار همان است: قاب با «نسبت آیتم» (aspect-ratio +
+    object-fit به‌جای جابه‌جایی دستی تصویر)، روکش با عنوان وسط، نوار فیلتر، و مَیسونری.
 
     کوئری: همان pbLoopGridQuery() شبکه حلقه/«نوشته‌ها» (content شکلش مثل selected.loopGrid است).
-    «تاکسونومی» نوار فیلتر مثل المنتور همه‌ی تاکسونومی‌ها را پیشنهاد می‌دهد؛ اگر به منبع انتخاب‌شده تعلق
-    نداشته باشد یا هیچ آیتمی ترمی از آن نداشته باشد، نوار فیلتر رندر نمی‌شود (رفتار خودِ المنتور).
-    برگه‌ها تاکسونومی ندارند (Honest Gap، قانون ۴.۵).
+    «تاکسونومی» نوار فیلتر همه‌ی تاکسونومی‌ها را پیشنهاد می‌دهد؛ اگر به منبع انتخاب‌شده تعلق نداشته
+    باشد، اولین طبقه‌بندیِ همان نوع جایش می‌نشیند؛ اگر هیچ آیتمی ترمی از آن نداشته باشد نوار رندر
+    نمی‌شود. برگه‌ها تاکسونومی ندارند (Honest Gap، قانون ۴.۵).
 --}}
 @php
     if (!function_exists('pbPortfolioSize')) {
@@ -51,7 +52,7 @@
         }
     }
     if (!function_exists('pbPortfolioRadius')) {
-        /** «حاشیه گرد» — DIMENSIONS المنتور {top,right,bottom,left,unit} ⇒ «border-radius:..»؛ همه خالی ⇒ null. */
+        /** «حاشیه گرد» — کنترل چهارضلعی {top,right,bottom,left,unit} ⇒ «border-radius:..»؛ همه خالی ⇒ null. */
         function pbPortfolioRadius($r): ?string {
             if (!is_array($r)) return null;
             $vals = [];
@@ -125,14 +126,14 @@
     $sel = '#' . $uid;
     $isPreview = !empty($preview);
 
-    // ── طرح‌بندی (Content ‹ Layout) — پیش‌فرض ستون‌ها مثل المنتور: ۳ / تبلت ۲ / موبایل ۱ ──
+    // ── طرح‌بندی (محتوا ‹ طرح‌بندی) — پیش‌فرض ستون‌ها: ۳ / تبلت ۲ / موبایل ۱ ──
     $colsOf = fn ($v, $d) => (is_numeric($v) && (int) $v >= 1) ? min(6, (int) $v) : $d;
     $cols  = $colsOf($c['columns'] ?? null, 3);
     $colsT = $colsOf($c['columns_tablet'] ?? null, null);
     $colsM = $colsOf($c['columns_mobile'] ?? null, null);
     $perPage   = max(1, min(100, (int) ($c['postsPerPage'] ?? 6)));
-    // مثل المنتور: «نسبت آیتم» فقط وقتی Masonry خاموش است اعمال می‌شود؛ خودِ Masonry را runtime
-    // فقط وقتی ستون‌های دستگاه فعلی ≥ ۲ باشد اجرا می‌کند (hasMasonry = masonry && colsCount >= 2).
+    // «نسبت آیتم» فقط وقتی مَیسونری خاموش است اعمال می‌شود؛ خودِ مَیسونری را runtime فقط وقتی
+    // ستون‌های دستگاه فعلی ≥ ۲ باشد می‌چیند (تک‌ستون = جریان عادی).
     $masonry   = !empty($c['masonry']);
     $ratio     = is_numeric($c['itemRatio'] ?? null) ? max(0.1, min(2, (float) $c['itemRatio'])) : 0.66;
     $showTitle = ($c['showTitle'] ?? true) !== false;
@@ -170,7 +171,7 @@
             'terms' => array_keys($terms),
         ];
     }
-    // المنتور: usort با strcmp روی نام ترم‌ها
+    // ترتیب دکمه‌ها: الفبایی بر اساس نام ترم (مقایسه‌ی بایتی)
     uasort($filterTerms, fn ($a, $b) => strcmp($a, $b));
     $showFilter = !empty($c['showFilterBar']) && $tax && !empty($filterTerms);
 
@@ -179,44 +180,41 @@
            . '(max-width:' . PB_BREAKPOINT_TABLET . 'px) ' . round(100 / ($colsT ?? 2)) . 'vw, '
            . round(100 / $cols) . 'vw';
 
-    // ── CSS اختصاصی همین نمونه (معادل selectorهای کنترل‌های المنتور) ──
-    $css = [];
+    // ── CSS اختصاصی همین نمونه (هر کنترل پنل ⇒ یک قاعده با شناسه‌ی همین ویجت) ──
     $bp  = [[], [], []]; // desktop / tablet / mobile
     $gridDecl = function ($n, $colGap, $rowGap) {
         $d = [];
-        if ($n !== null) $d[] = 'grid-template-columns:repeat(' . $n . ',1fr)';
+        if ($n !== null) $d[] = 'grid-template-columns:repeat(' . $n . ',minmax(0,1fr))';
         if ($colGap !== null) $d[] = 'column-gap:' . $colGap;
         if ($rowGap !== null) $d[] = 'row-gap:' . $rowGap;
         return $d;
     };
-    $bp[0][] = [$sel . ' .elementor-portfolio', $gridDecl($cols, pbPortfolioSize($ps['columnGap'] ?? null), pbPortfolioSize($ps['rowGap'] ?? null))];
-    $bp[1][] = [$sel . ' .elementor-portfolio', $gridDecl($colsT ?? 2, null, null)];
-    $bp[2][] = [$sel . ' .elementor-portfolio', $gridDecl($colsM ?? 1, null, null)];
+    $bp[0][] = [$sel . ' .pb-portfolio__grid', $gridDecl($cols, pbPortfolioSize($ps['columnGap'] ?? null), pbPortfolioSize($ps['rowGap'] ?? null))];
+    $bp[1][] = [$sel . ' .pb-portfolio__grid', $gridDecl($colsT ?? 2, null, null)];
+    $bp[2][] = [$sel . ' .pb-portfolio__grid', $gridDecl($colsM ?? 1, null, null)];
     if (!$masonry) {
-        $bp[0][] = [$sel . ' .elementor-post__thumbnail__link', ['padding-bottom:calc(' . $ratio . ' * 100%)']];
+        // «نسبت آیتم» = ارتفاع قاب ÷ عرض آن
+        $bp[0][] = [$sel . ' .pb-portfolio__media', ['aspect-ratio:1/' . $ratio]];
     }
     $radius = pbPortfolioRadius($ps['borderRadius'] ?? null);
     if ($radius !== null) {
-        $bp[0][] = [$sel . ' .elementor-portfolio-item__img,' . $sel . ' .elementor-portfolio-item__overlay', [$radius]];
+        $bp[0][] = [$sel . ' .pb-portfolio__media,' . $sel . ' .pb-portfolio__overlay', [$radius]];
     }
-    if ($v = pbPortfolioColor($ps['overlayBg'] ?? null)) $bp[0][] = [$sel . ' a .elementor-portfolio-item__overlay', ['background-color:' . $v]];
-    if ($v = pbPortfolioColor($ps['titleColor'] ?? null)) $bp[0][] = [$sel . ' a .elementor-portfolio-item__title', ['color:' . $v]];
+    if ($v = pbPortfolioColor($ps['overlayBg'] ?? null)) $bp[0][] = [$sel . ' .pb-portfolio__overlay', ['background-color:' . $v]];
+    if ($v = pbPortfolioColor($ps['titleColor'] ?? null)) $bp[0][] = [$sel . ' .pb-portfolio__title', ['color:' . $v]];
     foreach (pbPortfolioTypo($ps['titleTypography'] ?? null) as $i => $decls) {
-        if ($decls) $bp[$i][] = [$sel . ' .elementor-portfolio-item__title', $decls];
+        if ($decls) $bp[$i][] = [$sel . ' .pb-portfolio__title', $decls];
     }
-    // نوار فیلتر (عکس 08) — مثل المنتور: «فاصله بینابینی» نصف‌نصف دو طرف هر دکمه، «فاصله» زیر نوار.
-    if ($v = pbPortfolioColor($ps['filterColor'] ?? null)) $bp[0][] = [$sel . ' .elementor-portfolio__filter', ['color:' . $v]];
-    if ($v = pbPortfolioColor($ps['filterActiveColor'] ?? null)) $bp[0][] = [$sel . ' .elementor-portfolio__filter.elementor-active', ['color:' . $v]];
+    // نوار فیلتر (عکس 08): «فاصله بینابینی» بین دکمه‌ها (gap)، «فاصله» زیر نوار.
+    if ($v = pbPortfolioColor($ps['filterColor'] ?? null)) $bp[0][] = [$sel . ' .pb-portfolio__filter', ['color:' . $v]];
+    if ($v = pbPortfolioColor($ps['filterActiveColor'] ?? null)) $bp[0][] = [$sel . ' .pb-portfolio__filter.is-active', ['color:' . $v]];
     foreach (pbPortfolioTypo($ps['filterTypography'] ?? null) as $i => $decls) {
-        if ($decls) $bp[$i][] = [$sel . ' .elementor-portfolio__filter', $decls];
+        if ($decls) $bp[$i][] = [$sel . ' .pb-portfolio__filter', $decls];
     }
-    $sp = pbPortfolioSize($ps['filterItemSpacing'] ?? ['value' => 10, 'unit' => 'px']);
-    if ($sp !== null) {
-        $bp[0][] = [$sel . ' .elementor-portfolio__filter:not(:last-child)', ['margin-inline-end:calc(' . $sp . '/2)']];
-        $bp[0][] = [$sel . ' .elementor-portfolio__filter:not(:first-child)', ['margin-inline-start:calc(' . $sp . '/2)']];
-    }
-    $fs = pbPortfolioSize($ps['filterSpacing'] ?? ['value' => 10, 'unit' => 'px']);
-    if ($fs !== null) $bp[0][] = [$sel . ' .elementor-portfolio__filters', ['margin-bottom:' . $fs]];
+    $filterDecls = [];
+    if (($sp = pbPortfolioSize($ps['filterItemSpacing'] ?? ['value' => 10, 'unit' => 'px'])) !== null) $filterDecls[] = 'column-gap:' . $sp;
+    if (($fs = pbPortfolioSize($ps['filterSpacing'] ?? ['value' => 10, 'unit' => 'px'])) !== null) $filterDecls[] = 'margin-bottom:' . $fs;
+    if ($filterDecls) $bp[0][] = [$sel . ' .pb-portfolio__filters', $filterDecls];
 
     $emit = function (array $rules): string {
         $s = '';
@@ -228,16 +226,15 @@
     $scopedCss = $emit($bp[0]);
     // کانواس ویرایشگر iframe نیست و فقط عرض خودش را تنگ می‌کند ⇒ @media آنجا به عرض پنجره‌ی
     // مرورگر جواب می‌دهد نه دستگاه انتخاب‌شده. پس در پیش‌نمایش، قواعد دستگاه فعال بدون @media می‌آیند.
-    // کانواس: .pb-widget-preview عمداً pointer-events:none دارد (اولویت با انتخاب ویجت). در ویرایشگر
-    // المنتور فیلتر قابل کلیک است ⇒ فقط دکمه‌های فیلتر دوباره کلیک‌پذیر می‌شوند (کلیک همچنان تا wrapper
-    // بالا می‌رود و ویجت را هم انتخاب می‌کند). روی سایت این قاعده لازم نیست و نمی‌آید.
+    // کانواس: .pb-widget-preview عمداً pointer-events:none دارد (اولویت با انتخاب ویجت). دکمه‌های
+    // فیلتر دوباره کلیک‌پذیر می‌شوند (کلیک همچنان تا wrapper بالا می‌رود و ویجت را هم انتخاب می‌کند).
     // همین محدودیت :hover آیتم‌ها را هم می‌کشت ⇒ «پوشش مورد» و عنوان در کانواس هیچ‌وقت ظاهر نمی‌شدند
     // (گزارش کاربر ۲۰۲۶-۱۲-۰۸). خودِ article هدف موس می‌شود ولی لینک داخلش نه ⇒ هاور کار می‌کند و کلیک
-    // ویرایشگر را به آدرس آیتم نمی‌برد (مثل ویرایشگر المنتور که لینک‌ها را باز نمی‌کند).
+    // ویرایشگر را به آدرس آیتم نمی‌برد. روی سایت هیچ‌کدام از این قاعده‌ها نمی‌آید.
     if ($isPreview) {
-        $scopedCss .= $sel . ' .elementor-portfolio__filter{pointer-events:auto}'
-                    . $sel . ' .elementor-portfolio-item{pointer-events:auto}'
-                    . $sel . ' .elementor-portfolio-item a{pointer-events:none}';
+        $scopedCss .= $sel . ' .pb-portfolio__filter{pointer-events:auto}'
+                    . $sel . ' .pb-portfolio__item{pointer-events:auto}'
+                    . $sel . ' .pb-portfolio__link{pointer-events:none}';
     }
     $device = $isPreview ? (string) ($device ?? 'desktop') : '';
     if ($device === 'tablet' || $device === 'mobile') {
@@ -254,56 +251,49 @@
     @endif
 @else
 <style>
-.pb-portfolio,.pb-portfolio *,.pb-portfolio :after,.pb-portfolio :before{box-sizing:border-box}
-.pb-portfolio a{box-shadow:none;text-decoration:none}
-.pb-portfolio img{border:none;border-radius:0;box-shadow:none;height:auto;max-width:100%}
-.pb-portfolio .elementor-grid{display:grid}
-.pb-portfolio .elementor-posts-container:not(.elementor-posts-masonry){align-items:stretch}
-.pb-portfolio .elementor-posts-container.elementor-posts-masonry{align-items:flex-start}
-.pb-portfolio .elementor-posts-container .elementor-post{margin:0;padding:0}
-.pb-portfolio .elementor-posts-container .elementor-post__thumbnail{overflow:hidden}
-.pb-portfolio .elementor-posts-container .elementor-post__thumbnail img{display:block;max-height:none;max-width:none;transition:filter .3s;width:100%}
-.pb-portfolio .elementor-posts-container .elementor-post__thumbnail__link{display:block;position:relative;width:100%}
-.pb-portfolio .elementor-posts-container.elementor-has-item-ratio .elementor-post__thumbnail{inset:0}
-.pb-portfolio .elementor-posts-container.elementor-has-item-ratio .elementor-post__thumbnail img{height:auto;left:calc(50% + 1px);position:absolute;top:calc(50% + 1px);transform:scale(1.01) translate(-50%,-50%)}
-.pb-portfolio .elementor-posts-container.elementor-has-item-ratio .elementor-post__thumbnail.elementor-fit-height img{height:100%;width:auto}
-.pb-portfolio .elementor-portfolio__filters{display:flex;flex-wrap:wrap;justify-content:center;list-style:none;margin:0;padding:0}
-.pb-portfolio .elementor-portfolio__filter{cursor:pointer;margin:0;padding:8px;list-style-type:none}
-.pb-portfolio .elementor-portfolio__filter:focus-visible{outline:1px auto -webkit-focus-ring-color}
-.pb-portfolio .elementor-portfolio-item{align-self:flex-start;margin:0;overflow:hidden;position:relative;transform-style:preserve-3d;transition-property:transform,opacity;transition-timing-function:ease-in-out}
-.pb-portfolio .elementor-portfolio-item__title{color:#fff;font-size:18px;line-height:1;margin:0;padding:0}
-.pb-portfolio .elementor-portfolio-item__overlay{background-color:hsla(213,9%,45%,.8);display:flex;flex-direction:column;inset:0;justify-content:center;opacity:0;overflow:hidden;padding:15px;position:absolute;text-align:center;transition:opacity 1s}
-.pb-portfolio .elementor-portfolio-item:focus-within .elementor-portfolio-item__overlay,.pb-portfolio .elementor-portfolio-item:hover .elementor-portfolio-item__overlay{opacity:1;transition:opacity .5s}
-.pb-portfolio .elementor-portfolio.elementor-has-item-ratio{transition:height .5s}
-.pb-portfolio .elementor-portfolio.elementor-has-item-ratio .elementor-post__thumbnail{background-color:rgba(0,0,0,.1);position:absolute}
+.pb-portfolio,.pb-portfolio *,.pb-portfolio ::before,.pb-portfolio ::after{box-sizing:border-box}
+.pb-portfolio__filters{display:flex;flex-wrap:wrap;justify-content:center;margin:0;padding:0;list-style:none}
+.pb-portfolio__filter{margin:0;padding:8px;list-style:none;cursor:pointer}
+.pb-portfolio__filter:focus-visible{outline:1px solid currentColor;outline-offset:-1px}
+.pb-portfolio__grid{display:grid;align-items:start;position:relative}
+.pb-portfolio__item{position:relative;margin:0;padding:0;overflow:hidden}
+.pb-portfolio__item.is-hidden{display:none}
+.pb-portfolio__grid.is-masonry .pb-portfolio__item{position:absolute;top:0}
+.pb-portfolio__link{display:block;position:relative;text-decoration:none;box-shadow:none}
+.pb-portfolio__media{overflow:hidden}
+.pb-portfolio__img{display:block;width:100%;height:auto;max-width:none;max-height:none;margin:0;border:0;border-radius:0;box-shadow:none}
+.pb-portfolio__grid--ratio .pb-portfolio__media{background-color:rgba(0,0,0,.1)}
+.pb-portfolio__grid--ratio .pb-portfolio__img{height:100%;object-fit:cover;object-position:center}
+.pb-portfolio__overlay{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:15px;overflow:hidden;text-align:center;background-color:rgba(104,114,125,.8);opacity:0;transition:opacity 1s}
+.pb-portfolio__item:hover .pb-portfolio__overlay,.pb-portfolio__item:focus-within .pb-portfolio__overlay{opacity:1;transition-duration:.5s}
+.pb-portfolio__title{margin:0;padding:0;color:#fff;font-size:18px;line-height:1}
 {!! $scopedCss !!}
 </style>
-<div class="pb-portfolio" id="{{ $uid }}" data-pb-portfolio data-masonry="{{ $masonry ? '1' : '0' }}" @unless($masonry) data-ratio="{{ $ratio }}" @endunless>
+<div class="pb-portfolio" id="{{ $uid }}" data-pb-portfolio data-masonry="{{ $masonry ? '1' : '0' }}">
     @if ($isPreview && !empty($c['showFilterBar']) && !$showFilter)
-        {{-- فقط کانواس: چرا نوار روشن است ولی دیده نمی‌شود (روی سایت هیچ خروجی ندارد، مثل المنتور) --}}
+        {{-- فقط کانواس: چرا نوار روشن است ولی دیده نمی‌شود (روی سایت هیچ خروجی ندارد) --}}
         <div style="text-align:center;padding:6px 10px;margin-bottom:10px;font-size:12px;color:#94a3b8;border:1px dashed #cbd5e1;border-radius:4px">{{ $tax ? 'نوار فیلتر: آیتم‌های نمایش‌داده‌شده هیچ ' . ($tax[1] === 'tags' ? 'برچسبی' : ($tax[1] === 'brand' ? 'برندی' : 'دسته‌ای')) . ' ندارند' : 'نوار فیلتر: برگه‌ها دسته یا برچسب ندارند' }}</div>
     @endif
     @if ($showFilter)
-        <ul class="elementor-portfolio__filters">
-            <li class="elementor-portfolio__filter elementor-active" data-filter="__all" tabindex="0" role="button" aria-pressed="true">همه</li>
+        <ul class="pb-portfolio__filters">
+            <li class="pb-portfolio__filter is-active" data-filter="__all" tabindex="0" role="button" aria-pressed="true">همه</li>
             @foreach ($filterTerms as $termId => $termName)
-                <li class="elementor-portfolio__filter" data-filter="{{ $termId }}" tabindex="0" role="button" aria-pressed="false">{{ $termName }}</li>
+                <li class="pb-portfolio__filter" data-filter="{{ $termId }}" tabindex="0" role="button" aria-pressed="false">{{ $termName }}</li>
             @endforeach
         </ul>
     @endif
-    <div class="elementor-portfolio elementor-grid elementor-posts-container{{ $masonry ? '' : ' elementor-has-item-ratio' }}">
+    <div class="pb-portfolio__grid{{ $masonry ? '' : ' pb-portfolio__grid--ratio' }}">
         @foreach ($rows as $row)
-            @php($filterClasses = implode(' ', array_map(fn ($id) => 'elementor-filter-' . $id, $showFilter ? $row['terms'] : [])))
-            <article class="elementor-portfolio-item elementor-post{{ $filterClasses !== '' ? ' ' . $filterClasses : '' }}">
-                <a class="elementor-post__thumbnail__link" href="{{ $row['link'] }}">
-                    <div class="elementor-portfolio-item__img elementor-post__thumbnail">
+            <article class="pb-portfolio__item"@if ($showFilter && $row['terms']) data-terms="{{ implode(' ', $row['terms']) }}"@endif>
+                <a class="pb-portfolio__link" href="{{ $row['link'] }}">
+                    <div class="pb-portfolio__media">
                         @if ($row['image'] !== '')
-                            <img src="{{ pbPortfolioImageSrc($row['image'], $imageRes) }}" alt="{{ $row['title'] }}" loading="lazy" decoding="async"{!! pbImageSizeAttrs($row['image'], $sizes) !!}>
+                            <img class="pb-portfolio__img" src="{{ pbPortfolioImageSrc($row['image'], $imageRes) }}" alt="{{ $row['title'] }}" loading="lazy" decoding="async"{!! pbImageSizeAttrs($row['image'], $sizes) !!}>
                         @endif
                     </div>
-                    <div class="elementor-portfolio-item__overlay">
+                    <div class="pb-portfolio__overlay">
                         @if ($showTitle)
-                            <{{ $titleTag }} class="elementor-portfolio-item__title">{{ $row['title'] }}</{{ $titleTag }}>
+                            <{{ $titleTag }} class="pb-portfolio__title">{{ $row['title'] }}</{{ $titleTag }}>
                         @endif
                     </div>
                 </a>

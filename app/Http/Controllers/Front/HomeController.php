@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Front;
 
 use App\Http\Controllers\Controller;
-use App\Models\Setting;
 use App\Repositories\Contracts\CategoryRepositoryInterface;
 use App\Repositories\Contracts\PostRepositoryInterface;
 use Illuminate\View\View;
@@ -37,50 +36,15 @@ class HomeController extends Controller
         $activeFlashSale    = $this->getActiveFlashSale();
         $topRatedProducts   = $this->getTopRatedProducts();
 
-        // چیدمان صفحه‌ی اول: از پنل سفارشی‌سازی قالب (admin/themes/customize)
-        // «home-1» همان view اصلی frontend.home است (پیش‌فرض تاریخی، بدون
-        // پسوند)؛ هر چیدمان دیگر یک view مجزا به‌همین نام (frontend.home-2 و...) دارد.
-        $homeVariant = Setting::get('theme_home_variant', 'home-1');
-        $homeView    = ($homeVariant !== 'home-1' && view()->exists("frontend.{$homeVariant}"))
-            ? "frontend.{$homeVariant}"
-            : 'frontend.home';
-
+        // «چیدمان صفحه‌ی اول ۲» (frontend.home-2) و انتخابگرش در کاستومایزر RedShop با خود قالب
+        // RedParts حذف شدند (۲۰۲۶-۱۲-۰۸) ⇒ همیشه frontend.home (از قالب پایه/فعال).
         $data = compact(
             'latestPosts', 'popularPosts', 'topCategories', 'shopCategories',
             'bestSellingProducts', 'mostViewedProducts', 'onSaleProducts',
             'activeFlashSale', 'newsCategories', 'topRatedProducts'
         );
 
-        // فقط چیدمان دوم به این دیتای اضافه نیاز دارد (زون‌های دسته‌بندی)
-        if ($homeView === 'frontend.home-2') {
-            $data['zoneCategories'] = $this->getZoneCategories($shopCategories);
-        }
-
-        return view($homeView, $data);
-    }
-
-    /**
-     * ۳ دسته‌بندی برتر فروشگاه به‌همراه چند محصول واقعی همان دسته — برای
-     * بخش‌های «زون» چیدمان دوم صفحه‌ی اول (هر زون: یک دسته + محصولات همان دسته)
-     */
-    private function getZoneCategories($shopCategories): \Illuminate\Support\Collection
-    {
-        try {
-            return collect($shopCategories)->take(3)->map(function (ProductCategory $category) {
-                $category->setRelation(
-                    'zoneProducts',
-                    Product::with(['mainImage'])
-                        ->published()
-                        ->whereHas('categories', fn ($q) => $q->where('product_categories.id', $category->id))
-                        ->limit(6)
-                        ->get()
-                );
-
-                return $category;
-            })->values();
-        } catch (\Throwable) {
-            return collect();
-        }
+        return view('frontend.home', $data);
     }
 
     /** سه گروه محصول ویژه برای تب‌های صفحه اصلی */

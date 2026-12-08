@@ -1,0 +1,25 @@
+TinyMCE 8.8.2
+Copyright (c) 2025 Ephox Corporation DBA Tiny Technologies, Inc.
+
+The files in this folder are the unmodified TinyMCE 8.8.2 distribution
+(npm package "tinymce@8.8.2"). ArtaCMS uses TinyMCE under the GNU General
+Public License, version 2 or (at your option) any later version, and enables
+it with license_key: 'gpl'.
+
+License texts shipped with ArtaCMS:
+  licenses/tinymce.txt          (TinyMCE license notice)
+  licenses/GPL-2.0.txt          (GNU GPL version 2)
+  licenses/GPL-3.0.txt          (GNU GPL version 3)
+  licenses/tinymce-third-party-notices.txt
+                                (DOMPurify, Prism and prism-themes used inside TinyMCE)
+
+Corresponding source code
+  TinyMCE 8.8.2 source:   https://github.com/tinymce/tinymce/tree/8.8.2
+  Same release on npm:    https://www.npmjs.com/package/tinymce/v/8.8.2
+  If either location stops being available, write to the ArtaCMS author
+  through the support channel of the marketplace where you obtained ArtaCMS
+  and a copy of the corresponding source will be provided at no charge.
+
+You may use, study, change and redistribute TinyMCE under the GPL. The
+ArtaCMS licence does not restrict any of the rights the GPL gives you for
+the files in this folder.

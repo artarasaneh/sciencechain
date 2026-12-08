@@ -390,9 +390,9 @@ it('دوره‌های من: ثبت‌نام‌ها با پیشرفت و وضعی
 
     $this->get(route('academy.account.courses'))->assertRedirect(route('login'));
 
-    // منوی پیش‌فرض ماژول فروشگاه (بدون قالب)
+    // منوی حساب (از ۲۰۲۶-۱۲-۰۸ همیشه نسخه‌ی قالب پایه؛ منوی جدای ماژول فروشگاه حذف شد — ترتیبش در تست بعدی)
     $html = $this->actingAs($user)->get(route('academy.account.courses'))->assertOk()
-        ->assertSee('<a href="' . route('academy.account.courses') . '">دوره‌های من</a>', false)
+        ->assertSee('href="' . route('academy.account.courses') . '"', false)->assertSee('دوره‌های من')
         ->assertSee('دوره‌ی فعال')->assertSee('40٪ پیشرفت')->assertSee('دوره‌ی لغوشده')->assertSee('لغو شده')
         ->assertDontSee('دوره‌ی دیگران')->assertSee('<code>17</code>', false)
         ->assertSee('noindex, nofollow', false)->getContent();
