@@ -142,6 +142,51 @@ class Order extends Model
         return \Modules\Shop\Support\VirtualProducts::claimsAll($productIds);
     }
 
+    /**
+     * مبلغی که مشتری برای هر قلم پرداخته: جمع قلم منهای سهمش از تخفیف کوپن سفارش.
+     *
+     * جمع اقلام (`total`) پیش از کوپن است و تخفیف کوپن فقط روی سفارش ثبت می‌شود (`coupon_discount`). کوپن
+     * روی جمع کل سبد حساب می‌شود (`Cart::couponDiscount()`)، پس سهم هر قلم به نسبت مبلغ آن است. سهم‌ها
+     * عدد صحیح‌اند و باقی‌مانده‌ی گردکردن به قلم‌هایی با بیشترین کسر می‌رسد (برابر ⇐ قلم زودتر)، تا جمع
+     * سهم‌ها دقیقاً همان تخفیف باشد. کوپن ۱۰۰٪ ⇐ همه صفر؛ هیچ قلمی منفی نمی‌شود. مبلغ‌های آن‌قدر بزرگ که
+     * ضربشان از عدد صحیح ۶۴ بیتی بیرون بزند با اعشار گرد می‌شوند و جمعشان ممکن است چند واحد جابه‌جا شود.
+     *
+     * @return array<int, int> شناسه‌ی قلم ⇒ مبلغ پرداختی
+     */
+    public function paidAmountsByItem(): array
+    {
+        $items = $this->relationLoaded('items') ? $this->items : $this->items()->get();
+        $totals = $items->mapWithKeys(fn (OrderItem $item) => [(int) $item->getKey() => max(0, (int) $item->total)])->all();
+        $base = array_sum($totals);
+        $discount = min(max(0, (int) $this->coupon_discount), $base);
+        if ($discount === 0 || $discount === $base) {
+            return array_map(fn (int $total) => $discount === 0 ? $total : 0, $totals);
+        }
+
+        $shares = [];
+        $remainders = [];
+        foreach ($totals as $id => $total) {
+            if ($total > 0 && $discount > intdiv(PHP_INT_MAX, $total)) {
+                $shares[$id] = min($total, (int) round($total / $base * $discount));
+                $remainders[$id] = -1; // بی سهم از باقی‌مانده
+            } else {
+                $shares[$id] = intdiv($discount * $total, $base);
+                $remainders[$id] = $discount * $total % $base;
+            }
+        }
+        uksort($remainders, fn (int $a, int $b) => [$remainders[$b], $a] <=> [$remainders[$a], $b]);
+        foreach (array_slice(array_keys($remainders), 0, max(0, $discount - array_sum($shares))) as $id) {
+            $shares[$id]++;
+        }
+
+        $paid = [];
+        foreach ($totals as $id => $total) {
+            $paid[$id] = max(0, $total - $shares[$id]);
+        }
+
+        return $paid;
+    }
+
     public function isPending(): bool    { return $this->status === self::STATUS_PENDING; }
     public function isCancelled(): bool  { return $this->status === self::STATUS_CANCELLED; }
     public function isCompleted(): bool  { return $this->status === self::STATUS_COMPLETED; }

@@ -130,6 +130,8 @@ class ShopEnrollmentSync
             return;
         }
         $courses = Course::query()->whereIn('product_id', $productIds)->get()->keyBy('product_id');
+        // مبلغ واقعی هر دوره بعد از سهمش از کوپن سفارش (کوپن ۱۰۰٪ ⇐ صفر)؛ جمع قلم پیش از کوپن است
+        $paid = $order->paidAmountsByItem();
 
         foreach ($order->items as $item) {
             $course = $courses->get($item->product_id);
@@ -138,7 +140,7 @@ class ShopEnrollmentSync
             }
             $this->enrollments->enroll((int) $order->user_id, $course, CourseEnrollment::SOURCE_PURCHASE, [
                 'order_id'    => (int) $order->getKey(),
-                'amount_paid' => (int) $item->total,
+                'amount_paid' => $paid[(int) $item->getKey()] ?? (int) $item->total,
             ]);
         }
 
