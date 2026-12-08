@@ -4415,9 +4415,9 @@
                                                 <div class="pb-field">
                                                     <div class="pb-row" style="justify-content:space-between;align-items:center">
                                                         <label class="pb-label" style="margin:0">شامل بر اساس</label>
-                                                        <div class="pb-btn-group">
-                                                            <button type="button" :class="{active: selected.content.includeExclude==='exclude'}" @click="selected.content.includeExclude='exclude'">محروم کردن</button>
-                                                            <button type="button" :class="{active: (selected.content.includeExclude||'include')==='include'}" @click="selected.content.includeExclude='include'">مشمول</button>
+                                                        <div class="pb-btn-group" style="width:150px">
+                                                            <button type="button" title="محروم کردن" style="min-width:0" :class="{active: selected.content.includeExclude==='exclude'}" @click="selected.content.includeExclude='exclude'"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;display:block">محروم کردن</span></button>
+                                                            <button type="button" title="مشمول" style="min-width:0" :class="{active: (selected.content.includeExclude||'include')==='include'}" @click="selected.content.includeExclude='include'"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;display:block">مشمول</span></button>
                                                         </div>
                                                     </div>
                                                 </div>
