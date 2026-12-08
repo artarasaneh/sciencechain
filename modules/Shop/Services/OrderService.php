@@ -184,14 +184,29 @@ class OrderService
     }
 
     /**
-     * ثبت کد رهگیری ارسال
+     * ذخیره‌ی کد رهگیری و شرکت حمل، بی تغییر وضعیت (۲۰۲۶-۱۲-۰۸؛ فرم تغییر وضعیت پنل از آن استفاده می‌کند).
+     *
+     * @param  Order   $order
+     * @param  string  $trackingCode
+     * @param  string  $carrier
+     * @return void
      */
-    public function addTracking(Order $order, string $trackingCode, string $carrier = ''): void
+    public function saveTracking(Order $order, string $trackingCode, string $carrier = ''): void
     {
         $order->update([
             'tracking_code' => $trackingCode,
             'carrier'       => $carrier,
         ]);
+    }
+
+    /**
+     * ثبت کد رهگیری ارسال، و سفارشِ «در حال پردازش» را «ارسال شده» می‌کند
+     *
+     * @throws RuntimeException
+     */
+    public function addTracking(Order $order, string $trackingCode, string $carrier = ''): void
+    {
+        $this->saveTracking($order, $trackingCode, $carrier);
 
         if ($order->status === Order::STATUS_PROCESSING) {
             $this->changeStatus($order, Order::STATUS_SHIPPED, "کد رهگیری: {$trackingCode}");
