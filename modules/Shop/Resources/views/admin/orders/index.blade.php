@@ -99,7 +99,7 @@
                         </td>
                         <td class="px-4 py-3">
                             <span class="text-xs {{ $order->payment_status === 'paid' ? 'text-green-600' : 'text-red-500' }}">
-                                {{ $order->payment_status === 'paid' ? 'پرداخت‌شده' : 'پرداخت‌نشده' }}
+                                {{ \Modules\Shop\Models\Order::paymentStatusLabel($order->payment_status) }}
                             </span>
                         </td>
                         <td class="px-4 py-3 text-gray-500 text-xs">

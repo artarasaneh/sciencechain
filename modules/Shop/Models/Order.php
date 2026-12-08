@@ -59,6 +59,23 @@ class Order extends Model
         };
     }
 
+    /**
+     * برچسب فارسی وضعیت پرداخت (۲۰۲۶-۱۲-۰۸). پیش از این پنل هر چیزی جز «پرداخت‌شده» را «پرداخت‌نشده» نشان
+     * می‌داد، حتی سفارشی که پولش برگشته بود. «مرجوع» همان برچسب فیلتر فهرست سفارش‌های پنل است.
+     *
+     * @param  string|null  $status
+     * @return string
+     */
+    public static function paymentStatusLabel(?string $status): string
+    {
+        return match ($status) {
+            self::PAYMENT_PAID           => 'پرداخت‌شده',
+            self::PAYMENT_REFUNDED       => 'مرجوع',
+            self::PAYMENT_PARTIAL_REFUND => 'مرجوع جزئی',
+            default                      => 'پرداخت‌نشده',
+        };
+    }
+
     /** رنگ badge وضعیت */
     public static function statusColor(string $status): string
     {

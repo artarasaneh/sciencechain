@@ -113,6 +113,10 @@ class OrderService
     /**
      * تغییر وضعیت سفارش با اعتبارسنجی state machine
      *
+     * «مرجوع شده» یعنی پول برگشته، پس وضعیت پرداختِ «پرداخت‌شده» یا «مرجوع جزئی» هم «مرجوع» می‌شود (۲۰۲۶-۱۲-۰۸)،
+     * همان کاری که استرداد درگاه (`UpdateOrderStatus::handleRefunded`) می‌کند؛ وگرنه گزارش‌های فروش (`payment_status`
+     * پرداخت‌شده) پول برگشته را درآمد می‌شمردند.
+     *
      * @throws RuntimeException
      */
     public function changeStatus(
@@ -133,7 +137,12 @@ class OrderService
             default                 => [],
         };
 
-        $order->update(array_merge(['status' => $newStatus], $timestamps));
+        $payment = $newStatus === Order::STATUS_REFUNDED
+            && in_array($order->payment_status, [Order::PAYMENT_PAID, Order::PAYMENT_PARTIAL_REFUND], true)
+                ? ['payment_status' => Order::PAYMENT_REFUNDED]
+                : [];
+
+        $order->update(array_merge(['status' => $newStatus], $timestamps, $payment));
 
         OrderStatusHistory::create([
             'order_id'             => $order->id,
