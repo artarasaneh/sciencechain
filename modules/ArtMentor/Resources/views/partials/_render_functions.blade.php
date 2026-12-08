@@ -5661,6 +5661,12 @@ if (!function_exists('pbRenderWidget')) {
                 $html .= view('artmentor::widgets.price-table', ['content' => $content, 'widget' => $widget])->render();
                 break;
 
+            case 'portfolio':
+                // «نمونه کار» (Portfolio المنتور پرو) — فایل مستقل (قانون ۴.۷)؛ همان view
+                // پیش‌نمایش کانواس (PageBuilderController::portfolioPreview) را هم می‌سازد.
+                $html .= view('artmentor::widgets.portfolio', ['content' => $content, 'widget' => $widget])->render();
+                break;
+
             // ویجت‌های «جلوه‌های تعاملی» (۲۰۲۶-۱۱-۰۷) — هر کدام فایل مستقل (قانون ۴.۷).
             case 'scroll-sequence':
             case 'gallery-3d':

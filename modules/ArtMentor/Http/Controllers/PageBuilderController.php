@@ -635,6 +635,33 @@ class PageBuilderController extends Controller
     }
 
     /**
+     * canvas-live-parity: پیش‌نمایش زنده‌ی ویجت «نمونه کار» (portfolio، Portfolio المنتور پرو).
+     * همان view سایت منتشرشده (artmentor::widgets.portfolio) ⇒ کانواس و سایت واگرا نمی‌شوند.
+     *
+     * @param  Request  $request
+     * @return JsonResponse
+     */
+    public function portfolioPreview(Request $request): JsonResponse
+    {
+        $request->validate([
+            'content'  => 'required|array',
+            'widgetId' => 'nullable|string',
+            'device'   => 'nullable|in:desktop,tablet,mobile',
+        ]);
+
+        view('artmentor::partials._render_functions')->render();
+
+        $html = view('artmentor::widgets.portfolio', [
+            'content' => (array) $request->input('content', []),
+            'widget'  => ['id' => (string) $request->input('widgetId', 'preview')],
+            'preview' => true,
+            'device'  => (string) $request->input('device', 'desktop'),
+        ])->render();
+
+        return response()->json(['html' => $html]);
+    }
+
+    /**
      * ادامه ۲۰۲۶-۱۰-۲۰ — صفحه‌بندی AJAX واقعیِ ویجت «نوشته‌ها» روی سایت
      * منتشرشده (عمومی، بدون نیاز به لاگین — دقیقاً همون الگوی
      * productsWidgetPage()/loopGridWidgetPage() بالا): حالت‌های شماره‌دار

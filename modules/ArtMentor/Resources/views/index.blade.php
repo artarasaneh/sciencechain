@@ -13,6 +13,8 @@
     </script>
     {!! \App\Support\CustomFonts::headHtml() !!}
     @vite(['modules/ArtMentor/Resources/js/pagebuilder.js', 'resources/css/app.css', 'resources/js/app.js'])
+    {{-- ۲۰۲۶-۱۲-۰۸ — runtime ویجت «نمونه کار» (همان فایل سایت) تا فیلتر/Masonry در کانواس هم کار کند --}}
+    <script defer src="{{ \App\Support\BuilderRuntime::asset('js/artmentor/portfolio.js') }}"></script>
     <link rel="stylesheet" href="{{ asset('css/builder-animations.css') }}">
     {{-- TinyMCE self-hosted (المان ویرایشگر متن پیشرفته) --}}
     <script src="{{ asset('tinymce/tinymce.min.js') }}"></script>
@@ -1844,6 +1846,11 @@
                      دست‌نخورده می‌مونن). --}}
                 <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="posts">
                     <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-news" aria-hidden="true"></i></span><span>نوشته‌ها</span>
+                </div>
+                {{-- ۲۰۲۶-۱۲-۰۸ — «نمونه کار»: بازسازی ویجت Portfolio المنتور پرو (همان ترتیب پنل المنتور:
+                     Posts ← Portfolio). رندر: widgets/portfolio.blade.php؛ runtime: public/js/artmentor/portfolio.js --}}
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="portfolio">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-layout-grid" aria-hidden="true"></i></span><span>نمونه کار</span>
                 </div>
                 <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="toc">
                     <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-list-check" aria-hidden="true"></i></span><span>فهرست مطالب</span>
@@ -7802,6 +7809,9 @@
                                      مستقل منتقل شده (اولین اجرای واقعی این قانون). --}}
                                 @include('artmentor::partials.widget-settings.price-table')
 
+                                <!-- ══ PORTFOLIO (نمونه کار) ══ — فایل مستقل (قانون ۴.۷) -->
+                                @include('artmentor::partials.widget-settings.portfolio')
+
                                 {{-- ویجت‌های «جلوه‌های تعاملی» — هر کدام فایل مستقل (قانون ۴.۷) --}}
                                 @include('artmentor::partials.widget-settings.scroll-sequence')
                                 @include('artmentor::partials.widget-settings.gallery-3d')
@@ -9429,6 +9439,8 @@
                                      مستقل منتقل شده (جدا از price-table.blade.php که فقط
                                      تب محتواست). --}}
                                 @include('artmentor::partials.widget-settings.price-table-style')
+                                {{-- «نمونه کار» — تب استایل، فایل مستقل (قانون ۴.۷) --}}
+                                @include('artmentor::partials.widget-settings.portfolio-style')
 
                                 <!-- Form — اولین آکاردئون «فرم» (۲۰۲۶-۰۹-۲۷). آیکون‌های
                                      «افزودن برچسب پویا» کنار باکس‌های رنگ عمداً بدون
@@ -17974,8 +17986,9 @@
                                      (رجوع کن به کامنت مشابه بالای exclusion «روکش پس‌زمینه»).
                                      ۲۰۲۶-۰۹-۲۷ — ویجت «فرم» هم اضافه شد (طبق درخواست صریح کاربر).
                                      ۲۰۲۶-۱۰-۰۳ — «جدول قیمت» هم اضافه شد (طبق درخواست صریح کاربر؛
-                                     این ویجت الان تب استایل کاملاً اختصاصی خودش رو داره). -->
-                                <template x-if="!(selected.type === 'widget' && (selected.widget === 'video' || selected.widget === 'spacer' || selected.widget === 'google-map' || selected.widget === 'posts-list' || selected.widget === 'toc' || selected.widget === 'nav-menu' || selected.widget === 'html' || selected.widget === 'products-pro' || selected.widget === 'product-categories' || selected.widget === 'add-to-cart' || selected.widget === 'slides' || selected.widget === 'shop-pages' || selected.widget === 'form' || selected.widget === 'price-table'))">
+                                     این ویجت الان تب استایل کاملاً اختصاصی خودش رو داره).
+                                     ۲۰۲۶-۱۲-۰۸ — «نمونه کار» (portfolio) هم اضافه شد (درخواست صریح کاربر). -->
+                                <template x-if="!(selected.type === 'widget' && (selected.widget === 'video' || selected.widget === 'spacer' || selected.widget === 'google-map' || selected.widget === 'posts-list' || selected.widget === 'toc' || selected.widget === 'nav-menu' || selected.widget === 'html' || selected.widget === 'products-pro' || selected.widget === 'product-categories' || selected.widget === 'add-to-cart' || selected.widget === 'slides' || selected.widget === 'shop-pages' || selected.widget === 'form' || selected.widget === 'price-table' || selected.widget === 'portfolio'))">
                                 <div>
 
                                 <!-- Global Colors / Kit (Part C — file 03) — ۲۰۲۶-۰۹-۲۰: «اسلاید»
