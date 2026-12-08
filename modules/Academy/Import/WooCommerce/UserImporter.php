@@ -12,6 +12,7 @@ use Modules\Academy\Import\ImportReport;
 use Modules\Academy\Import\LegacyTime;
 use Modules\Academy\Import\PhoneNumber;
 use Modules\Academy\Import\Rocket\CatalogImporter;
+use Modules\Academy\Import\SiteEmails;
 use Modules\Academy\Models\LegacyMap;
 use Modules\Academy\Models\LegacyRecord;
 use Spatie\Permission\Models\Role;
@@ -135,9 +136,7 @@ final class UserImporter
     private function load(): void
     {
         $this->mapped = LegacyMap::allFor(self::SOURCE, self::ENTITY);
-        foreach (DB::table('users')->get(['id', 'email']) as $user) {
-            $this->emails[mb_strtolower(trim((string) $user->email))] = (int) $user->id;
-        }
+        $this->emails = SiteEmails::map();
         $merged = LegacyRecord::query()->where('source', CatalogImporter::SOURCE)->where('entity', self::ENTITY)
             ->where('reason', LegacyRecord::REASON_MERGED)->whereNotNull('merged_into')->get(['payload', 'merged_into']);
         foreach ($merged as $record) {
