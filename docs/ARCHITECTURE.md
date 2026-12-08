@@ -162,6 +162,28 @@ layouts.app  (master — full HTML, header, footer)
 ⚠️ `.pb-ci` هر کانتینر `z-index:2` inline دارد (stacking context)؛ المان `position:fixed` داخل محتوای صفحه (مثل نوار پیشرفت مطالعه)
 زیر سربرگ می‌ماند مگر `z-index:auto!important` روی `.pb-ci` والد.
 
+## آرت‌منتور ‹ کانواس نسخه‌ی ۲: iframe از صفحه‌ی منتشرشده (۲۰۲۶-۱۲-۰۸، پشت سوییچ)
+
+قاعده‌ی کاربر: کانواس و صفحه‌ی منتشرشده هیچ فرقی جز ابزار ویرایشگر ندارند ⇒ کانواس نسخه‌ی ۲ **خودِ صفحه‌ی سایت**
+است و هر بخش را **همان رندرر PHP** می‌سازد؛ رندرر JS (`renderWidgetHTML` + `container-node`) در این حالت اصلاً اجرا نمی‌شود.
+
+| موضوع | فایل‌ها |
+|---|---|
+| رندر یک صفحه (مشترک سایت و کانواس) | `modules/ArtMentor/Support/PageRenderer.php` (`boot`/`css`/`section`) ← `render.blade.php`؛ کانواس داخل `PageRenderer::asVisitor()` (گارد پیش‌فرض موقتاً بی‌کاربر ⇒ `@auth`/ویجت «ورود» مثل مهمان) |
+| صفحه‌ی iframe | `GET /builder/{page}/canvas-frame` (`builder.canvas-frame`) = `artmentor::render` با `$pbCanvasFrame=true`: بخش‌ها و CSS خالی، `<template id="pb-canvas-anchor">` + `_canvas_frame_head`/`_canvas_frame_scripts`؛ در `InjectAdminToolbar::EXCLUDED_ROUTE_NAMES` |
+| رندر بخش‌ها از config ذخیره‌نشده | `POST /api/builder/{page}/canvas-render` (`builder.canvas-render`) ⇒ `{responsiveCss, customCss, sections:{id:html}, ms}`؛ CSS همیشه برای کل صفحه، HTML فقط برای idهای خواسته‌شده |
+| عامل داخل iframe | `modules/ArtMentor/Resources/js/canvas-frame.js` (`window.pbCanvasAgent`): درج بخش بین دو کامنت (بدون wrapper)، اجرای دوباره‌ی `<script>`ها + `pbInitScope`، overlay در shadow DOM (`<pb-canvas-overlay>` روی `<html>`)، کلیک/راست‌کلیک/submit/کیبورد در capture |
+| سمت ویرایشگر | `modules/ArtMentor/Resources/js/canvas-v2.js` (mixin داخل `pageBuilder`): diff بخش‌به‌بخش config، یک درخواست در پرواز، عرض iframe = breakpoint، `window.pbCanvasBridge` |
+| سوییچ | `?canvas=v2` یا دکمه‌ی «کانواس جدید» نوار بالا (`localStorage.pbCanvasMode`)؛ پیش‌فرض هنوز نسخه‌ی ۱ |
+| تست برابری | `e2e/artmentor-canvas-parity.spec.mjs` (`PARITY_CANVAS=v1|v2`) + فهرست اختلاف شناخته‌شده‌ی هر کانواس `e2e/artmentor-canvas-parity.known.{v1,v2}.json`؛ Pest `tests/Feature/ArtMentorCanvasRenderParityTest.php` |
+
+⚠️ هر چیزی که فقط در کانواس دیده شود باید در overlay (shadow DOM) باشد، نه در HTML بخش‌ها؛ تنها استثنا دو attribute
+`data-pb-canvas-empty` (min-height برای کانتینر خالی/ویجت بی‌ارتفاع) و `data-pb-canvas-empty-page` است.
+⚠️ CSS «مخفی در دستگاه» (`pbHideCssOnce`) در رندر per-section فقط یک‌بار در هر درخواست چاپ می‌شود ⇒ در iframe به‌صورت
+ثابت در `_canvas_frame_head` آمده است.
+⚠️ کلیک روی لینک/دکمه/فرم در کانواس انتخاب می‌کند، نه ناوبری/ارسال؛ دکمه‌های سبد خرید (`SIDE_EFFECTS` در
+`canvas-frame.js`) کاملاً مسدودند تا ویرایش سبد واقعی را عوض نکند.
+
 ## باگ‌های حل‌شده (Arta Builder)
 
 

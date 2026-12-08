@@ -1,0 +1,595 @@
+// ═══ کانواس آرت‌منتور (نسخه‌ی ۲) — اسکریپت داخل iframe ════════════════════════
+// قاعده‌ی کاربر (۲۰۲۶-۱۲-۰۸): «هیچ تفاوتی بین صفحه‌ی ویرایشگر و صفحه‌ی منتشرشده نباید
+// باشد؛ تنها فرق، خودِ ابزار ویرایشگر است.»
+//
+// این iframe خودِ صفحه‌ی منتشرشده است (artmentor::render با همان layout/CSS/JS قالب).
+// HTML هر بخش را سرور با همان PageRenderer سایت می‌سازد (PageBuilderController::
+// canvasRender) و این اسکریپت فقط:
+//   ۱. بخش‌ها را بدون هیچ wrapper اضافه جای نشانگر #pb-canvas-anchor می‌گذارد/عوض می‌کند،
+//      اسکریپت‌های داخل HTML را مثل بار اول صفحه اجرا می‌کند و runtime سایت را با
+//      pbInitScope روی همان بخش راه می‌اندازد (اسلایدر/تب/شمارنده/… دقیقاً مثل سایت)؛
+//   ۲. ابزار ویرایشگر (outline هاور/انتخاب، دکمه‌های کوچک) را روی یک لایه‌ی جدا
+//      (shadow DOM، position:fixed، بیرون از <body>) می‌کشد — هیچ جایی در چیدمان نمی‌گیرد
+//      و هاور/کلیک محتوا را نمی‌کشد (برخلاف pointer-events:none کانواس قدیمی)؛
+//   ۳. کلیک را در فاز capture می‌گیرد: المان انتخاب می‌شود، رفتار خودِ صفحه (تب، آکاردئون،
+//      اسلایدر، پخش ویدیو) مثل سایت اجرا می‌شود، اما ناوبری لینک، ارسال فرم و اکشن‌های
+//      سمت سرور (افزودن به سبد) اجرا نمی‌شوند — تفاوت ناگزیر و اعلام‌شده.
+//
+// وضعیت (config، انتخاب، تاریخچه) فقط در ویرایشگر (پنجره‌ی والد، Alpine) است؛ این فایل
+// از طریق window.parent.pbCanvasBridge با آن حرف می‌زند و API خودش را در
+// window.pbCanvasAgent می‌گذارد.
+
+(function () {
+    const editor = (window.parent && window.parent !== window) ? window.parent : null;
+    const anchor = document.getElementById('pb-canvas-anchor');
+    if (!editor || !anchor) return;
+
+    /** @returns {object|null} پل ویرایشگر (pagebuilder.js ‹ canvasBridge) */
+    const bridge = () => editor.pbCanvasBridge || null;
+
+    // ── ۱. ناحیه‌ی بخش‌ها ─────────────────────────────────────────────────
+    // نشانگر با یک کامنت عوض می‌شود: کامنت روی هیچ selector CSS (:first-child، +، ~)
+    // اثر ندارد، پس ساختار DOM برای CSS دقیقاً مثل سایت است.
+    const host = anchor.parentNode;
+    const tail = document.createComment('pb-canvas-end');
+    host.replaceChild(tail, anchor);
+
+    /** @type {Map<string, {start: Comment, end: Comment}>} */
+    const sections = new Map();
+    /** @type {WeakSet<Element>} المان‌های ریشه‌ی هر بخش */
+    const sectionRoots = new WeakSet();
+
+    /**
+     * گره‌های بین دو کامنت مرز یک بخش.
+     * @param {{start: Comment, end: Comment}} sec
+     * @returns {Node[]}
+     */
+    function nodesOf(sec) {
+        const out = [];
+        for (let n = sec.start.nextSibling; n && n !== sec.end; n = n.nextSibling) out.push(n);
+        return out;
+    }
+
+    /**
+     * اسکریپت‌های HTML تزریق‌شده اجرا نمی‌شوند (innerHTML)؛ روی سایت اجرا می‌شوند ⇒
+     * هر <script> با یک نسخه‌ی تازه عوض می‌شود تا دقیقاً مثل بار اول صفحه اجرا شود.
+     * @param {Element} root
+     */
+    function activateScripts(root) {
+        const list = root.tagName === 'SCRIPT' ? [root] : Array.from(root.querySelectorAll('script'));
+        list.forEach((old) => {
+            const s = document.createElement('script');
+            for (const a of old.attributes) s.setAttribute(a.name, a.value);
+            s.async = false;
+            s.textContent = old.textContent;
+            old.replaceWith(s);
+        });
+    }
+
+    /**
+     * جایگزینی (یا افزودن) HTML یک بخش.
+     * @param {string} id
+     * @param {string} html
+     */
+    function putSection(id, html) {
+        const tpl = document.createElement('template');
+        tpl.innerHTML = html;
+        const frag = tpl.content;
+        const roots = Array.from(frag.children);
+
+        let sec = sections.get(id);
+        if (!sec) {
+            sec = { start: document.createComment('pb-s:' + id), end: document.createComment('/pb-s:' + id) };
+            host.insertBefore(sec.start, tail);
+            host.insertBefore(sec.end, tail);
+            sections.set(id, sec);
+        } else {
+            nodesOf(sec).forEach((n) => n.remove());
+        }
+        host.insertBefore(frag, sec.end);
+
+        roots.forEach((el) => {
+            sectionRoots.add(el);
+            if (el.tagName === 'SCRIPT') activateScripts(el);
+        });
+        roots.forEach((el) => { if (el.tagName !== 'SCRIPT') activateScripts(el); });
+        roots.forEach((el) => {
+            if (el.tagName !== 'SCRIPT' && el.tagName !== 'STYLE' && typeof window.pbInitScope === 'function') {
+                try { window.pbInitScope(el); } catch (e) { console.error('[pb-canvas] runtime init', e); }
+            }
+        });
+    }
+
+    /**
+     * حذف کامل یک بخش.
+     * @param {string} id
+     */
+    function removeSection(id) {
+        const sec = sections.get(id);
+        if (!sec) return;
+        nodesOf(sec).forEach((n) => n.remove());
+        sec.start.remove();
+        sec.end.remove();
+        sections.delete(id);
+    }
+
+    /**
+     * چیدن بخش‌ها به ترتیب config و حذف بخش‌های حذف‌شده.
+     * @param {string[]} order
+     */
+    function applyOrder(order) {
+        const keep = new Set(order);
+        Array.from(sections.keys()).forEach((id) => { if (!keep.has(id)) removeSection(id); });
+        order.forEach((id) => {
+            const sec = sections.get(id);
+            if (!sec) return;
+            const nodes = [sec.start, ...nodesOf(sec), sec.end];
+            nodes.forEach((n) => host.insertBefore(n, tail));
+        });
+    }
+
+    /**
+     * آیا المان داخل یکی از بخش‌های این برگه است (نه سربرگ/پاورقی قالب)؟
+     * @param {Element} el
+     * @returns {boolean}
+     */
+    function inSections(el) {
+        let top = el;
+        while (top && top.parentNode !== host) top = top.parentNode;
+        return !!top && sectionRoots.has(top);
+    }
+
+    /**
+     * نزدیک‌ترین گره‌ی config (کانتینر/ویجت) به یک المان. آیتم‌های شبکه‌ی حلقه شناسه‌ی
+     * گره‌های الگو را دارند که در این برگه نیستند ⇒ تا اولین جدِ موجود بالا می‌رود.
+     * @param {EventTarget|null} target
+     * @returns {Element|null}
+     */
+    function nodeFrom(target) {
+        let el = target instanceof Element ? target : (target && target.parentElement) || null;
+        const b = bridge();
+        while (el) {
+            el = el.closest('[data-container-id]');
+            if (!el) return null;
+            if (inSections(el) && b && b.has(el.getAttribute('data-container-id'))) return el;
+            el = el.parentElement;
+        }
+        return null;
+    }
+
+    /**
+     * المان یک گره در بخش‌ها.
+     * @param {string|null} id
+     * @returns {Element|null}
+     */
+    function elementOf(id) {
+        if (!id) return null;
+        const list = host.querySelectorAll('[data-container-id="' + CSS.escape(id) + '"]');
+        for (const el of list) if (inSections(el)) return el;
+        return null;
+    }
+
+    // ── ۲. لایه‌ی ابزار ویرایشگر ─────────────────────────────────────────
+    // تگ سفارشی + shadow DOM ⇒ هیچ CSS قالب رویش اثر ندارد و هیچ CSS آن به صفحه نشت
+    // نمی‌کند. بیرون از <body> (فرزند <html>) ⇒ selectorهای body > * دست نمی‌خورند.
+    const ovHost = document.createElement('pb-canvas-overlay');
+    ovHost.style.cssText = 'all:initial;position:fixed;inset:0;pointer-events:none;z-index:2147483646;display:block';
+    document.documentElement.appendChild(ovHost);
+    const shadow = ovHost.attachShadow({ mode: 'open' });
+    // رنگ‌ها/اندازه‌ها عیناً همان کانواس قدیمی (index.blade.php: .pb-container-overlay،
+    // .pb-corner-settings، .pb-widget-edit-btn) و CLAUDE.md «UI / رنگ‌بندی».
+    shadow.innerHTML = `
+<style>
+  :host { all: initial; }
+  .box { position: absolute; box-sizing: border-box; pointer-events: none; display: none; }
+  .box.sec { outline: 2px solid #3b82f6; outline-offset: -2px; }
+  .box.inner { outline: 1px dashed #e0004f; outline-offset: -1px; }
+  .box.widget { outline: 1px dashed #6e6e6e; outline-offset: -1px; }
+  .chip { position: absolute; display: none; height: 24px; align-items: stretch; border-radius: 6px; overflow: hidden;
+          background: #64748b; direction: ltr; pointer-events: auto; transform: translateX(-50%); white-space: nowrap;
+          font: 500 11px/24px Vazirmatn, Tahoma, sans-serif; }
+  .chip button, .chip .handle { width: 24px; height: 24px; border: 0; padding: 0; margin: 0; cursor: pointer; color: #fff;
+          background: rgba(255,255,255,0.1); display: flex; align-items: center; justify-content: center; font-size: 12px; }
+  .chip .handle { width: auto; padding: 0 8px; background: transparent; cursor: move; }
+  .chip button:hover { background: rgba(255,255,255,0.25); }
+  .chip button.danger:hover { background: rgba(239,68,68,0.6); }
+  .chip .sep { width: 1px; background: rgba(255,255,255,0.3); margin: 3px 0; }
+  .corner { position: absolute; display: none; width: 18px; height: 18px; background: #e0004f; border: 0; padding: 0;
+          cursor: pointer; pointer-events: auto; }
+  .pencil { position: absolute; display: none; width: 18px; height: 18px; background: #6e6e6e; border: 0; padding: 0;
+          color: #fff; cursor: pointer; pointer-events: auto; align-items: center; justify-content: center; }
+  .pencil:hover { background: #555; }
+  .pencil svg { width: 10px; height: 10px; fill: currentColor; }
+  .empty { position: absolute; display: none; box-sizing: border-box; border: 1px dashed #B0B8C1; pointer-events: none;
+          align-items: center; justify-content: center; }
+  .empty button { pointer-events: auto; width: 28px; height: 28px; border-radius: 50%; border: 0; background: #1967d2;
+          color: #fff; font-size: 16px; line-height: 28px; cursor: pointer; }
+  .placeholder { position: absolute; box-sizing: border-box; border: 1px dashed #cbd5e1; background: #f1f5f9; color: #94a3b8;
+          display: flex; align-items: center; justify-content: center; pointer-events: none;
+          font: 12px/1.4 Vazirmatn, Tahoma, sans-serif; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .drop { position: absolute; display: none; background: #1967d2; pointer-events: none; border-radius: 2px; }
+  .structure { position: absolute; box-sizing: border-box; outline: 1px dashed #B0B8C1; outline-offset: -1px; pointer-events: none; }
+</style>
+<div class="layer" id="structure"></div>
+<div class="layer" id="empties"></div>
+<div class="drop" id="drop"></div>
+<div class="box" id="hover"></div>
+<div class="box" id="sel"></div>
+<div class="chip" id="chip">
+  <button type="button" data-act="add-before" title="افزودن کانتینر قبل">+</button><span class="sep"></span>
+  <span class="handle" data-act="settings" title="ویرایش">&#x2725;</span><span class="sep"></span>
+  <button type="button" class="danger" data-act="delete" title="حذف">&#10005;</button>
+</div>
+<button type="button" class="corner" id="corner" data-act="settings" title="ویرایش"></button>
+<button type="button" class="pencil" id="pencil" data-act="select" title="ویرایش"><svg viewBox="0 0 512 512"><path d="M362.7 19.3 314.3 67.7l130 130 48.4-48.4c25-25 25-65.5 0-90.5L453.3 19.3c-25-25-65.5-25-90.5 0zM291.7 90.3 58.6 323.5c-10.4 10.4-18 23.3-22.2 37.4L1 481.2c-2.5 8.5-.2 17.6 6 23.8s15.3 8.5 23.7 6.1l120.3-35.4c14.1-4.2 27-11.8 37.4-22.2L421.7 220.3z"/></svg></button>
+`;
+    const $ = (id) => shadow.getElementById(id);
+    const ui = { hover: $('hover'), sel: $('sel'), chip: $('chip'), corner: $('corner'), pencil: $('pencil'), structure: $('structure'), empties: $('empties'), drop: $('drop') };
+
+    let hoverId = null;
+    let selectedId = null;
+    let chromeOff = false;
+
+    /**
+     * نوع گره برای رنگ outline: بخش (عمق ۰) / کانتینر داخلی / ویجت.
+     * @param {string} id
+     * @returns {'sec'|'inner'|'widget'|null}
+     */
+    function kindOf(id) {
+        const info = bridge() ? bridge().info(id) : null;
+        if (!info) return null;
+        if (info.type === 'widget') return 'widget';
+        return info.depth === 0 ? 'sec' : 'inner';
+    }
+
+    /**
+     * @param {HTMLElement} box
+     * @param {DOMRect} r
+     */
+    function place(box, r) {
+        box.style.left = r.left + 'px';
+        box.style.top = r.top + 'px';
+        box.style.width = r.width + 'px';
+        box.style.height = r.height + 'px';
+    }
+
+    let currentChipFor = null;
+
+    /**
+     * @param {HTMLElement} el
+     * @param {boolean} on
+     */
+    function show(el, on) {
+        el.style.display = on ? (el.classList.contains('chip') || el.classList.contains('pencil') ? 'flex' : 'block') : 'none';
+    }
+
+    /**
+     * رسم outline هاور/انتخاب و دکمه‌های کوچک — هر فریم (ارزان: چند getBoundingClientRect)،
+     * تا با اسلایدر/انیمیشن/اسکرول همیشه روی المان بماند.
+     */
+    function drawFocus() {
+        const outline = (box, id) => {
+            const el = id && !chromeOff ? elementOf(id) : null;
+            if (!el) { show(box, false); return; }
+            box.className = 'box ' + (kindOf(id) || 'widget');
+            place(box, el.getBoundingClientRect());
+            show(box, true);
+        };
+        outline(ui.hover, hoverId !== selectedId ? hoverId : null);
+        outline(ui.sel, selectedId);
+
+        // دکمه‌ها مثل کانواس قدیمی: برای گره‌ی زیر موس، وگرنه گره‌ی انتخاب‌شده
+        const target = chromeOff ? null : (hoverId || selectedId);
+        const el = target ? elementOf(target) : null;
+        const kind = el ? kindOf(target) : null;
+        currentChipFor = el ? target : null;
+        show(ui.chip, kind === 'sec');
+        show(ui.corner, kind === 'inner');
+        show(ui.pencil, kind === 'widget');
+        if (!el) return;
+        const r = el.getBoundingClientRect();
+        if (kind === 'sec') {
+            ui.chip.style.left = (r.left + r.width / 2) + 'px';
+            ui.chip.style.top = Math.max(0, r.top - 24) + 'px';
+        } else if (kind === 'inner') {
+            ui.corner.style.left = (r.right - 18) + 'px';
+            ui.corner.style.top = r.top + 'px';
+        } else if (kind === 'widget') {
+            ui.pencil.style.left = r.left + 'px';
+            ui.pencil.style.top = r.top + 'px';
+        }
+    }
+
+    /**
+     * خط‌چین ثابت کانتینرهای داخلی + جای خالی کانتینرهای بدون فرزند (همان رفتار کانواس
+     * قدیمی). کانتینر خالی روی سایت ارتفاع صفر دارد؛ در ویرایشگر باید جای افزودن داشته
+     * باشد ⇒ این تنها جایی است که ویرایشگر روی چیدمان اثر می‌گذارد (min-height روی
+     * .pb-ci همان کانتینر، با data-pb-canvas-empty) — تفاوت ناگزیر و اعلام‌شده.
+     */
+    function drawStructure() {
+        ui.structure.textContent = '';
+        ui.empties.textContent = '';
+        host.toggleAttribute('data-pb-canvas-empty-page', !chromeOff && sections.size === 0);
+        if (chromeOff) return;
+        const b = bridge();
+        if (!b) return;
+        if (sections.size === 0) {
+            // برگه‌ی خالی: جای «افزودن ساختار» (همان انتخاب‌گر سراسری نوار بالا)
+            const hr = host.getBoundingClientRect();
+            const e = document.createElement('div');
+            e.className = 'empty';
+            e.style.display = 'flex';
+            place(e, { left: hr.left + 24, top: hr.top + 24, width: Math.max(0, hr.width - 48), height: 152 });
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.textContent = '+';
+            btn.title = 'افزودن ساختار';
+            btn.addEventListener('click', (ev) => { ev.stopPropagation(); bridge()?.addSection(); });
+            e.appendChild(btn);
+            ui.empties.appendChild(e);
+            return;
+        }
+        sections.forEach((sec) => {
+            nodesOf(sec).forEach((root) => {
+                if (!(root instanceof Element)) return;
+                const all = [root, ...root.querySelectorAll('[data-container-id]')];
+                all.forEach((el) => {
+                    const id = el.getAttribute('data-container-id');
+                    if (!id) return;
+                    const info = b.info(id);
+                    if (!info) return;
+                    const r = el.getBoundingClientRect();
+                    if (r.bottom < 0 || r.top > window.innerHeight || r.width === 0) return;
+                    if (info.type === 'widget') {
+                        if (el.hasAttribute('data-pb-canvas-empty')) {
+                            const ph = document.createElement('div');
+                            ph.className = 'placeholder';
+                            ph.textContent = info.label || '';
+                            place(ph, r);
+                            ui.empties.appendChild(ph);
+                        }
+                        return;
+                    }
+                    if (info.depth > 0) {
+                        const box = document.createElement('div');
+                        box.className = 'structure';
+                        place(box, r);
+                        ui.structure.appendChild(box);
+                    }
+                    if (info.empty) {
+                        const ci = el.querySelector(':scope > .pb-ci') || el;
+                        const cr = ci.getBoundingClientRect();
+                        const e = document.createElement('div');
+                        e.className = 'empty';
+                        e.style.display = 'flex';
+                        place(e, cr);
+                        const btn = document.createElement('button');
+                        btn.type = 'button';
+                        btn.textContent = '+';
+                        btn.title = 'افزودن المان';
+                        btn.addEventListener('click', (ev) => { ev.stopPropagation(); bridge()?.addWidgetTo(id); });
+                        e.appendChild(btn);
+                        ui.empties.appendChild(e);
+                    }
+                });
+            });
+        });
+    }
+
+    /**
+     * علامت‌گذاری گره‌های «بی‌اندازه» برای جای خالی ویرایشگر: کانتینر بدون فرزند، و ویجتی
+     * که روی سایت هیچ چیزی نشان نمی‌دهد (مثلاً «تصویر» بدون فایل، «لنگر»، HTML خالی) —
+     * وگرنه در کانواس نامرئی و غیرقابل‌انتخاب می‌شد. اندازه بدون علامت‌ها سنجیده می‌شود.
+     */
+    function markEmpties() {
+        const b = bridge();
+        host.querySelectorAll('[data-pb-canvas-empty]').forEach((el) => el.removeAttribute('data-pb-canvas-empty'));
+        if (!b || chromeOff) return;
+        const marks = [];
+        sections.forEach((sec) => nodesOf(sec).forEach((root) => {
+            if (!(root instanceof Element)) return;
+            [root, ...root.querySelectorAll('[data-container-id]')].forEach((el) => {
+                const info = b.info(el.getAttribute('data-container-id'));
+                if (!info) return;
+                if (info.type !== 'widget' ? info.empty : (el.offsetHeight === 0 && getComputedStyle(el).display !== 'none')) marks.push(el);
+            });
+        }));
+        marks.forEach((el) => el.setAttribute('data-pb-canvas-empty', ''));
+    }
+
+    let structureDirty = true;
+    /** حلقه‌ی رسم: outline کانونی هر فریم، ساختار فقط وقتی چیزی جابه‌جا شده. */
+    function frame() {
+        drawFocus();
+        if (structureDirty) { structureDirty = false; drawStructure(); }
+        requestAnimationFrame(frame);
+    }
+    const markStructure = () => { structureDirty = true; };
+    // تصویر/فونتی که دیرتر می‌رسد اندازه‌ی گره را عوض می‌کند ⇒ «بی‌اندازه»ها دوباره سنجیده شوند
+    let marksTimer = null;
+    const scheduleMarks = () => { clearTimeout(marksTimer); marksTimer = setTimeout(() => { markEmpties(); markStructure(); }, 120); };
+    document.addEventListener('load', (e) => { if (e.target && e.target.tagName === 'IMG') scheduleMarks(); }, true);
+    if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', scheduleMarks);
+    window.addEventListener('scroll', markStructure, { passive: true, capture: true });
+    window.addEventListener('resize', markStructure);
+    new ResizeObserver(markStructure).observe(document.body);
+
+    shadow.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-act]');
+        if (!btn || !currentChipFor) return;
+        e.stopPropagation();
+        const b = bridge();
+        if (!b) return;
+        const act = btn.getAttribute('data-act');
+        if (act === 'delete') b.remove(currentChipFor);
+        else if (act === 'add-before') b.addBefore(currentChipFor);
+        else if (act === 'settings') b.settings(currentChipFor);
+        else b.select(currentChipFor);
+    });
+
+    // ── ۳. رویدادهای محتوا ────────────────────────────────────────────────
+    // اکشن‌هایی که روی سایت چیزی را سمت سرور عوض می‌کنند (سبد خرید) در ویرایشگر
+    // هرگز اجرا نمی‌شوند.
+    const SIDE_EFFECTS = '.pb-cart-add-btn, .pb-add-to-cart button, [data-pb-cart-remove], .pb-cart-menu-remove';
+
+    document.addEventListener('click', (e) => {
+        const t = e.target instanceof Element ? e.target : null;
+        const link = t && t.closest('a[href]');
+        if (link) {
+            const href = link.getAttribute('href') || '';
+            // فقط لنگرهای همان صفحه (#…) مثل سایت رفتار می‌کنند؛ هر ناوبری دیگری نه.
+            if (!href.startsWith('#') || link.target === '_blank') e.preventDefault();
+        }
+        if (t && t.closest(SIDE_EFFECTS)) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+        const node = nodeFrom(t);
+        bridge()?.select(node ? node.getAttribute('data-container-id') : null);
+    }, true);
+
+    document.addEventListener('submit', (e) => { e.preventDefault(); e.stopPropagation(); }, true);
+
+    document.addEventListener('contextmenu', (e) => {
+        const node = nodeFrom(e.target);
+        if (!node) return;
+        e.preventDefault();
+        e.stopPropagation();
+        bridge()?.contextMenu(node.getAttribute('data-container-id'), e.clientX, e.clientY);
+    }, true);
+
+    document.addEventListener('mouseover', (e) => {
+        // موس روی دکمه‌های لایه‌ی ویرایشگر ⇒ گره‌ی فعلی حفظ شود (وگرنه دکمه زیر موس محو می‌شود)
+        if (e.target === ovHost) return;
+        const node = nodeFrom(e.target);
+        hoverId = node ? node.getAttribute('data-container-id') : null;
+    }, true);
+    document.documentElement.addEventListener('mouseleave', () => { hoverId = null; });
+
+    // میان‌برهای صفحه‌کلید ویرایشگر (Ctrl+Z، Delete، …) روی سند والد گوش می‌دهند؛
+    // وقتی فوکوس داخل iframe است همان رویداد به والد فرستاده می‌شود.
+    document.addEventListener('keydown', (e) => {
+        const a = document.activeElement;
+        if (a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.tagName === 'SELECT' || a.isContentEditable)) return;
+        if (bridge()?.keydown(e)) e.preventDefault();
+    }, true);
+
+    // ── رها کردن المان از پنل «المان‌ها» (پنجره‌ی والد) روی iframe ─────────────
+    // پنل همان dragstart قبلی را دارد (dataTransfer «text/widget»)؛ اینجا فقط محل رها
+    // شدن روی HTML واقعی صفحه حساب می‌شود — همان الگوریتم computeDropPosition کانواس
+    // قدیمی (pagebuilder.js ‹ initElementPanelDrag)، روی فرزندان .pb-ci هر کانتینر.
+
+    /**
+     * @param {number} x
+     * @param {number} y
+     * @param {EventTarget} target
+     * @returns {{parentId: string|null, index: number|null, line: object|null}|null}
+     */
+    function computeDrop(x, y, target) {
+        const b = bridge();
+        if (!b) return null;
+        const node = nodeFrom(target);
+        if (!node) return { parentId: null, index: null, line: null };
+        const id = node.getAttribute('data-container-id');
+        const info = b.info(id);
+        const parentId = info.type === 'widget' ? info.parent : id;
+        const parentEl = elementOf(parentId);
+        if (!parentEl) return null;
+        const area = parentEl.querySelector(':scope > .pb-ci') || parentEl;
+        const kids = Array.from(area.children).filter((el) => {
+            const i = b.info(el.getAttribute('data-container-id'));
+            return i && i.parent === parentId;
+        });
+        if (!kids.length) {
+            const r = area.getBoundingClientRect();
+            return { parentId, index: 0, line: { vertical: false, y: r.top + r.height / 2, left: r.left, right: r.right } };
+        }
+        const dir = getComputedStyle(area).flexDirection;
+        const isRow = dir === 'row' || dir === 'row-reverse';
+        let rtl = true;
+        if (isRow && kids.length > 1) {
+            const a = kids[0].getBoundingClientRect();
+            const z = kids[kids.length - 1].getBoundingClientRect();
+            rtl = ((a.left + a.right) / 2) > ((z.left + z.right) / 2);
+        }
+        for (let i = 0; i < kids.length; i++) {
+            const r = kids[i].getBoundingClientRect();
+            if (isRow) {
+                const mid = (r.left + r.right) / 2;
+                if (rtl ? (x > mid) : (x < mid)) return { parentId, index: i, line: { vertical: true, x: rtl ? r.right : r.left, top: r.top, bottom: r.bottom } };
+            } else if (y < (r.top + r.bottom) / 2) {
+                return { parentId, index: i, line: { vertical: false, y: r.top, left: r.left, right: r.right } };
+            }
+        }
+        const last = kids[kids.length - 1].getBoundingClientRect();
+        return isRow
+            ? { parentId, index: kids.length, line: { vertical: true, x: rtl ? last.left : last.right, top: last.top, bottom: last.bottom } }
+            : { parentId, index: kids.length, line: { vertical: false, y: last.bottom, left: last.left, right: last.right } };
+    }
+
+    /** @param {object|null} line */
+    function drawDropLine(line) {
+        if (!line) { ui.drop.style.display = 'none'; return; }
+        if (line.vertical) place(ui.drop, { left: line.x - 2, top: line.top, width: 4, height: line.bottom - line.top });
+        else place(ui.drop, { left: line.left, top: line.y - 2, width: line.right - line.left, height: 4 });
+        ui.drop.style.display = 'block';
+    }
+
+    const isWidgetDrag = (e) => !!(e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('text/widget'));
+    document.addEventListener('dragover', (e) => {
+        if (!isWidgetDrag(e)) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'copy';
+        const d = computeDrop(e.clientX, e.clientY, e.target);
+        drawDropLine(d && d.line);
+    }, true);
+    document.addEventListener('dragleave', (e) => { if (!e.relatedTarget) drawDropLine(null); }, true);
+    document.addEventListener('drop', (e) => {
+        if (!isWidgetDrag(e)) return;
+        e.preventDefault();
+        e.stopPropagation();
+        drawDropLine(null);
+        const d = computeDrop(e.clientX, e.clientY, e.target);
+        if (d) bridge()?.dropWidget(e.dataTransfer.getData('text/widget'), d.parentId, d.index);
+    }, true);
+
+    // ── API برای ویرایشگر ─────────────────────────────────────────────────
+    window.pbCanvasAgent = {
+        /**
+         * اعمال نتیجه‌ی canvasRender.
+         * @param {{responsiveCss: string, customCss: string, sections: Object<string,string>}} res
+         * @param {string[]} order
+         */
+        apply(res, order) {
+            document.getElementById('pb-canvas-responsive-css').textContent = res.responsiveCss || '';
+            document.getElementById('pb-canvas-custom-css').textContent = res.customCss || '';
+            Object.keys(res.sections || {}).forEach((id) => putSection(id, res.sections[id]));
+            applyOrder(order);
+            markEmpties();
+            markStructure();
+        },
+        /** @param {string[]} order */
+        order(order) { applyOrder(order); markEmpties(); markStructure(); },
+        /** @param {string|null} id */
+        select(id) {
+            selectedId = id;
+            const el = elementOf(id);
+            if (el) {
+                const r = el.getBoundingClientRect();
+                if (r.bottom < 0 || r.top > window.innerHeight) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+            }
+        },
+        /** ابزار ویرایشگر خاموش/روشن (تست برابری: فقط محتوا مقایسه شود). */
+        chrome(on) {
+            chromeOff = !on;
+            document.documentElement.classList.toggle('pb-canvas-chrome-off', chromeOff);
+            markEmpties();
+            markStructure();
+        },
+        /** @returns {number} تعداد بخش‌های رندرشده */
+        count() { return sections.size; },
+    };
+
+    requestAnimationFrame(frame);
+    bridge()?.ready();
+})();

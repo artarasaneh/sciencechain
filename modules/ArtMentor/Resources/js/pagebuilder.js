@@ -54,6 +54,8 @@ import * as LanguageSwitcherWidget from './widgets/language-switcher.js';
 import * as PostMetaWidget from './widgets/post-meta.js';
 // ویجت «نمونه کار» (Portfolio المنتور پرو، ۲۰۲۶-۱۲-۰۸) — ماژول مستقل (قانون ۴.۷).
 import * as PortfolioWidget from './widgets/portfolio.js';
+// کانواس نسخه‌ی ۲ (iframe + رندر واحد PHP، ۲۰۲۶-۱۲-۰۸) — ماژول مستقل (قانون ۴.۷).
+import { canvasV2Mixin } from './canvas-v2.js';
 const EFFECT_WIDGETS = { 'post-content': PostContentWidget, 'reading-progress': ReadingProgressWidget, 'scroll-sequence': ScrollSequenceWidget, 'gallery-3d': Gallery3dWidget, 'stacked-cards': StackedCardsWidget, 'dot-globe': DotGlobeWidget, 'back-to-top': BackToTopWidget, 'comments': CommentsWidget, 'aparat-video': AparatVideoWidget, 'breadcrumb': BreadcrumbWidget, 'post-meta': PostMetaWidget, 'language-switcher': LanguageSwitcherWidget };
 import { tsParticles } from 'tsparticles-engine';
 import { loadFull } from 'tsparticles';
@@ -897,6 +899,7 @@ window.addEventListener('resize', window.pbResyncLoopCarousels);
 
 function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl, initialUpdatedAt, currentPagePath, returnUrl, isLoopItemTemplate, siteName, siteEmail) {
     return {
+        ...canvasV2Mixin(),
         config: initialConfig || { version: '1.0', containers: [] },
         csrf: csrfToken,
         // ادامه ۱۷۲ — فقط وقتی این نشست از طریق «ایجاد الگو»/«ویرایش این
@@ -1494,6 +1497,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                 this.initResize();
                 this.initElementPanelDrag();
                 this.saveHistory('آغاز به ویرایش');
+                if (this.canvasV2) this._initCanvasV2();
                 this.initEntranceAnimations();
                 this.initScrollParallax();
                 this.initMouseTrack();
@@ -2192,7 +2196,9 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                 window.__pbSortableInstances.push(el._sortable);
             };
 
-            setup(document.getElementById('pb-canvas'));
+            // کانواس نسخه‌ی ۲ (iframe) #pb-canvas ندارد ⇒ Sortable با null خطا می‌داد و بقیه‌ی init را می‌کشت
+            const canvasEl = document.getElementById('pb-canvas');
+            if (canvasEl) setup(canvasEl);
             document.querySelectorAll('.pb-children-area').forEach(setup);
         },
 
