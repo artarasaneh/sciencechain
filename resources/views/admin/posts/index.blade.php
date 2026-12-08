@@ -5,10 +5,26 @@
 
 @section('content')
 
+@php
+    /* ستون‌های زبان (مثل Polylang/Botble): هر نوشته یک ردیف به زبان انتخاب‌شده‌ی فهرست
+       (کنترلر با AdminListLanguage محدودش می‌کند) و یک ستون به ازای هر زبان: ✓ / ✎ ویرایش
+       نسخه‌ی موجود / + افزودن ترجمه. خانواده‌ها یک‌بار برای کل صفحه خوانده می‌شوند
+       (`familiesFor()` سه کوئری، نه دو کوئری به ازای هر ردیف). */
+    $trxOn = module_active('translation')
+        && view()->exists('translation::list-head')
+        && \Modules\Translation\Support\Locales::all()->count() > 1;
+    $trxFamilies = $trxOn
+        ? \Modules\Translation\Support\TranslationLinks::familiesFor($posts->getCollection())
+        : [];
+@endphp
+
 {{-- Header bar --}}
 <div class="flex items-center justify-between mb-5">
-    <div>
+    <div class="flex flex-wrap items-center gap-3">
         <p class="text-sm text-gray-500">مجموع {{ $posts->total() }} پست</p>
+        @if($trxOn && view()->exists('translation::list-locale-tabs'))
+            @include('translation::list-locale-tabs')
+        @endif
     </div>
     <a href="{{ route('admin.posts.create') }}"
        class="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition">
@@ -48,6 +64,10 @@
     <form method="GET" action="{{ route('admin.posts.index') }}" class="flex flex-wrap gap-3 p-4">
         @if(!empty($filters['status']))
             <input type="hidden" name="status" value="{{ $filters['status'] }}">
+        @endif
+        {{-- زبان فهرست (ماژول چندزبانگی) با «فیلتر» گم نشود --}}
+        @if($trxOn && request()->filled('lang'))
+            <input type="hidden" name="lang" value="{{ request('lang') }}">
         @endif
 
         <input type="text" name="search" value="{{ $filters['search'] ?? '' }}"
@@ -128,14 +148,19 @@
                             عنوان
                         </a>
                     </th>
-                    <th class="px-4 py-3 hidden md:table-cell">نویسنده</th>
-                    <th class="px-4 py-3 hidden lg:table-cell">دسته</th>
-                    <th class="px-4 py-3">وضعیت</th>
-                    <th class="px-4 py-3 hidden xl:table-cell">
+                    {{-- table-fixed: ستون بی‌عرض سهم مساوی می‌گیرد؛ با افزودن ستون‌های زبان عنوان
+                         خیلی باریک می‌شد ⇒ بقیه عرض ثابت دارند و باقی‌مانده مال عنوان است --}}
+                    <th class="px-4 py-3 hidden md:table-cell w-32">نویسنده</th>
+                    <th class="px-4 py-3 hidden lg:table-cell w-28">دسته</th>
+                    <th class="px-4 py-3 w-24">وضعیت</th>
+                    <th class="px-4 py-3 hidden xl:table-cell w-20">
                         <a href="{{ request()->fullUrlWithQuery(['sort_by' => 'view_count', 'sort_dir' => ($filters['sort_dir'] ?? 'asc') === 'asc' ? 'desc' : 'asc']) }}"
                            class="hover:text-blue-600">بازدید</a>
                     </th>
-                    <th class="px-4 py-3 hidden xl:table-cell">تاریخ</th>
+                    <th class="px-4 py-3 hidden xl:table-cell w-24">تاریخ</th>
+                    @if($trxOn)
+                        @include('translation::list-head')
+                    @endif
                     @if(module_active('seo'))<th class="px-4 py-3 w-16" title="امتیاز سئو">سئو</th>@endif
                 <th class="px-4 py-3 w-20">عملیات</th>
                 </tr>
@@ -164,8 +189,8 @@
                             @endif
                         </td>
                         <td class="px-4 py-3">
-                            <a href="{{ route('admin.posts.edit', $post) }}"
-                               class="font-medium text-gray-800 hover:text-blue-600 line-clamp-1">
+                            <a href="{{ route('admin.posts.edit', $post) }}" dir="auto"
+                               class="font-medium text-gray-800 hover:text-blue-600 line-clamp-1 text-right">
                                 {{ $post->title }}
                             </a>
                             @if($post->is_featured)
@@ -198,6 +223,9 @@
                         <td class="px-4 py-3 hidden xl:table-cell text-gray-500 text-xs">
                             {{ $post->created_at->format('Y/m/d') }}
                         </td>
+                        @if($trxOn)
+                            @include('translation::list-cells', ['model' => $post, 'type' => 'post', 'families' => $trxFamilies])
+                        @endif
                         @if(module_active('seo'))<td class="px-4 py-3">@include('seo::score-badge', ['score' => $seoScores[$post->id] ?? null])</td>@endif
                         <td class="px-4 py-3">
                             <div class="flex items-center gap-1">
@@ -231,7 +259,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="10" class="px-4 py-12 text-center text-gray-400">
+                        <td colspan="20" class="px-4 py-12 text-center text-gray-400">
                             <svg class="w-12 h-12 mx-auto mb-3 text-gray-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
                             </svg>

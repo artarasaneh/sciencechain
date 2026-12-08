@@ -2,6 +2,7 @@
 
 namespace Modules\ShopAnalytics\Providers;
 
+use App\Support\UserMerge\UserReferences;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
 use Modules\ShopAnalytics\Console\Commands\SnapshotCommand;
@@ -32,6 +33,12 @@ class ShopAnalyticsServiceProvider extends ServiceProvider
         $this->loadRoutesFrom(module_path('shop-analytics', 'Routes/web.php'));
         $this->loadViewsFrom(module_path('shop-analytics', 'Resources/views'), 'shop-analytics');
         $this->loadMigrationsFrom(module_path('shop-analytics', 'Database/Migrations'));
+
+        // بازدید محصول و سبد رهاشده در ادغام حساب‌های یک نفر (`users:merge` هسته) به حساب ماندنی می‌روند
+        if (class_exists(UserReferences::class)) {
+            UserReferences::move('product_views', 'user_id', 'بازدید محصول');
+            UserReferences::move('abandoned_carts', 'user_id', 'سبد رهاشده');
+        }
 
         if ($this->app->runningInConsole()) {
             $this->commands([SnapshotCommand::class]);

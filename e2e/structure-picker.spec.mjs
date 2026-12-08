@@ -1,7 +1,7 @@
 import { test, expect } from './_fixtures.mjs';
 
 const PAGE_ID = 6;
-const BUILDER_URL = `/builder/${PAGE_ID}`;
+const BUILDER_URL = `/builder/${PAGE_ID}?canvas=v1`;
 
 // Waits for Alpine to have finished its initial hydration of `config` from
 // the server-rendered page data — the real signal that it's now safe to

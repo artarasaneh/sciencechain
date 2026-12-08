@@ -14,7 +14,7 @@ class UserSeeder extends Seeder
             [
                 'name'         => 'sara.moradi',
                 'display_name' => 'سارا مرادی',
-                'email'        => 'sara@techblog.ir',
+                'email'        => 'sara@example.com',
                 'password'     => Hash::make('password'),
                 'bio'          => 'توسعه‌دهنده فرانت‌اند با ۵ سال تجربه در React و Vue.js. علاقه‌مند به UI/UX و طراحی سیستم.',
                 'is_active'    => true,
@@ -23,7 +23,7 @@ class UserSeeder extends Seeder
             [
                 'name'         => 'ali.hosseini',
                 'display_name' => 'علی حسینی',
-                'email'        => 'ali@techblog.ir',
+                'email'        => 'ali@example.com',
                 'password'     => Hash::make('password'),
                 'bio'          => 'توسعه‌دهنده بک‌اند با تخصص در PHP و Laravel. علاقه‌مند به معماری نرم‌افزار و بهینه‌سازی.',
                 'is_active'    => true,
@@ -32,7 +32,7 @@ class UserSeeder extends Seeder
             [
                 'name'         => 'mina.karimi',
                 'display_name' => 'مینا کریمی',
-                'email'        => 'mina@techblog.ir',
+                'email'        => 'mina@example.com',
                 'password'     => Hash::make('password'),
                 'bio'          => 'محقق هوش مصنوعی و یادگیری ماشین. دانش‌آموخته مهندسی کامپیوتر.',
                 'is_active'    => true,

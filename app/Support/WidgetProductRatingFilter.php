@@ -32,7 +32,7 @@ class WidgetProductRatingFilter
         // می‌پیچن و SQLite روی having بدون GROUP BY اونجا خطا می‌ده —
         // دقیقاً همون کلاس باگی که توی ShopController::index() هم پیدا
         // و با whereRaw رفع شد؛ اینجا با fetch یک‌باره کاملاً دور زده می‌شه.
-        $products = Product::where('status', 'published')
+        $products = Product::published()
             ->whereNotNull('published_at')
             ->withAvg(['reviews as rating_avg' => fn ($q) => $q->where('status', 'approved')], 'rating')
             ->get();

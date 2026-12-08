@@ -12,7 +12,10 @@ return [
     'greeting'    => 'Hello :name,',
     'customer'    => 'valued customer',
     'auto_footer' => 'This e-mail was sent automatically.',
+    // legacy key, no longer used by core views (unit label comes from Currency::label()); kept for site overrides
     'currency'    => 'IRR',
+    'currency_irt' => 'Toman',
+    'currency_irr' => 'Rial',
 
     'placed' => [
         'subject'    => 'Your order is placed — :number',

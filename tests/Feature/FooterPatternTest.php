@@ -108,8 +108,17 @@ test('a page used as the site header/footer is noindex and left out of the sitem
 test('pattern settings do not noindex anything when another theme is active', function () {
     $footer = fpPage('FPOTHER');
     fpSet('footer', 'page:' . $footer->id, 'page:' . $footer->id);
-    \App\Models\Theme::query()->update(['is_active' => false]); // قالب دیگه‌ای فعاله
-    app(\App\Services\ThemeService::class)->clearCache();
+    // قالب دیگه‌ای فعاله — باید پوشه‌ی ویو داشته باشه، وگرنه ThemeService به قالب پایه برمی‌گرده
+    // (از ۲۰۲۶-۱۲-۰۸؛ قبلاً «هیچ قالب فعالی» یعنی قالب RedParts ریشه که حذف شد)
+    $slug = 'fp-other-' . uniqid();
+    \Illuminate\Support\Facades\File::ensureDirectoryExists(resource_path("themes/{$slug}/views"));
+    try {
+        \App\Models\Theme::query()->update(['is_active' => false]);
+        \App\Models\Theme::create(['name' => 'Other', 'slug' => $slug, 'is_active' => true, 'version' => '1.0.0']);
+        app(\App\Services\ThemeService::class)->clearCache();
 
-    expect(\App\Support\PatternPage::sitePartIds())->toBe([]);
+        expect(\App\Support\PatternPage::sitePartIds())->toBe([]);
+    } finally {
+        \Illuminate\Support\Facades\File::deleteDirectory(resource_path("themes/{$slug}"));
+    }
 });

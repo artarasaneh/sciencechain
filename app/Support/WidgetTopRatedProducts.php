@@ -29,7 +29,7 @@ class WidgetTopRatedProducts
         $hasShowRoute = Route::has('shop.show');
         $approved = fn ($q) => $q->where('status', 'approved');
 
-        return Product::where('status', 'published')
+        return Product::published()
             ->whereNotNull('published_at')
             ->whereHas('reviews', $approved)
             ->withAvg(['reviews as rating_avg' => $approved], 'rating')

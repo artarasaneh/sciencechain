@@ -22,7 +22,8 @@ class SendPaymentNotification implements ShouldQueue
         $payment = $event->payment;
         $user    = $payment->user;
 
-        if (! $user?->email) {
+        // سفارش رایگان (۰ تومان) پرداختی نداشته؛ ایمیل «سفارش ثبت شد» کافی است
+        if (! $user?->email || (int) $payment->amount <= 0) {
             return;
         }
 

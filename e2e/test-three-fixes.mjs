@@ -23,7 +23,7 @@ function check(label, condition) {
     });
 
     // Reset test page to empty
-    await page.goto(`${BASE}/builder/6`);
+    await page.goto(`${BASE}/builder/6?canvas=v1`);
     await page.waitForSelector('#pb-canvas', { timeout: 10000 });
     await page.waitForTimeout(800);
 

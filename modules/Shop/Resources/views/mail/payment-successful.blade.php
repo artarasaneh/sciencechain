@@ -10,7 +10,7 @@
         <p>{{ __('shop::mail.payment_ok.intro') }}</p>
 
         <div class="row"><span class="label">{{ __('shop::mail.payment_ok.ref') }}</span><span class="value" style="direction:ltr">{{ $payment->ref_id ?: $payment->transaction_id }}</span></div>
-        <div class="row"><span class="label">{{ __('shop::mail.payment_ok.amount') }}</span><span class="value">{{ number_format($payment->amount) }} {{ __('shop::mail.currency') }}</span></div>
+        <div class="row"><span class="label">{{ __('shop::mail.payment_ok.amount') }}</span><span class="value">{{ number_format($payment->amount) }} {{ \Modules\Shop\Support\Currency::label() }}</span></div>
         <div class="row"><span class="label">{{ __('shop::mail.payment_ok.gateway') }}</span><span class="value">{{ ucfirst($payment->gateway) }}</span></div>
         <div class="row"><span class="label">{{ __('shop::mail.payment_ok.time') }}</span><span class="value">{{ $payment->paid_at?->format('Y/m/d H:i') }}</span></div>
     </div>

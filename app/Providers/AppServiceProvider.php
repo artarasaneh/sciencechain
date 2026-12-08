@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Auth\LegacyAwareUserProvider;
 use App\Models\Page;
 use App\Models\Post;
 use App\Models\Setting;
@@ -19,6 +20,7 @@ use App\Services\WidgetManager;
 use App\View\Composers\AdminComposer;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
@@ -68,10 +70,18 @@ class AppServiceProvider extends ServiceProvider
     {
         Gate::policy(Post::class, PostPolicy::class);
 
+        // ورود کاربران منتقل‌شده از وردپرس با هش قبلی‌شان (۲۰۲۶-۱۲-۰۷) — App\Auth\LegacyAwareUserProvider.
+        // جای درایور داخلی `eloquent` می‌نشیند تا config/auth.php هیچ سایتی دست نخورد.
+        Auth::provider('eloquent', fn ($app, array $config) => new LegacyAwareUserProvider($app['hash'], $config['model']));
+
         self::forceHttpsUrls();
 
-        // سئو فاز ۲ (۲۰۲۶-۱۱-۰۹): کش نقشه‌ی سایت با هر تغییر محتوا/تنظیمات پاک می‌شود — Front\SitemapController
-        foreach ([\App\Models\Post::class, \App\Models\Page::class, \App\Models\Category::class, \App\Models\Tag::class, \App\Models\TeamMember::class, \App\Models\Setting::class] as $sitemapModel) {
+        // قالب پایه (bootstrap-classic) پشتوانه‌ی همه‌ی ویوهاست، حتی بیرون از درخواست وب — ThemeService
+        $this->app->make(ThemeService::class)->registerBaseFallback();
+
+        // سئو فاز ۲ (۲۰۲۶-۱۱-۰۹): کش نقشه‌ی سایت با هر تغییر محتوا/تنظیمات پاک می‌شود — Front\SitemapController.
+        // پروژه، دسته و برچسب پروژه از ۲۰۲۶-۱۲-۰۸ (نقشه‌شان را دارند ولی کش را پاک نمی‌کردند)؛ محصول در ShopServiceProvider.
+        foreach ([\App\Models\Post::class, \App\Models\Page::class, \App\Models\Category::class, \App\Models\Tag::class, \App\Models\TeamMember::class, \App\Models\Setting::class, \App\Models\Project::class, \App\Models\ProjectCategory::class, \App\Models\ProjectTag::class] as $sitemapModel) {
             $sitemapModel::saved(fn () => \App\Http\Controllers\Front\SitemapController::flushCache());
             $sitemapModel::deleted(fn () => \App\Http\Controllers\Front\SitemapController::flushCache());
         }
@@ -88,6 +98,11 @@ class AppServiceProvider extends ServiceProvider
 
         // «Cache Widgets»: تغییر محتوای بیرونیِ ابزارک‌ها (نوشته/برگه/منو/دسته) ⇒ باطل شدن کش
         \App\Support\WidgetCache::registerInvalidation();
+
+        // canonical خودارجاع برای صفحه‌ای که خودش نداده (۲۰۲۶-۱۲-۰۷) — App\Support\CanonicalUrl. ته گروه web، یعنی
+        // درونی‌تر از CacheGuestPages (HTML کش‌شده canonical را دارد) و از HandleSearchRequests (که canonical صفحه‌ی
+        // جستجو را برمی‌دارد).
+        self::registerCanonicalMiddleware($this->app);
 
         View::composer('admin.layouts.app', AdminComposer::class);
 
@@ -141,6 +156,27 @@ class AppServiceProvider extends ServiceProvider
                 'aparat'        => null,
                 'youtube'       => null,
             ]);
+        }
+    }
+
+    /**
+     * InjectCanonicalTag ته گروه web.
+     *
+     * از کرنل HTTP، نه مستقیم از router: کرنل هر بار که resolve یا تغییر می‌کند گروه‌هایش را روی router می‌نویسد
+     * (syncMiddlewareToRouter). در وب کرنل قبل از boot ساخته شده؛ در تست بعد از آن ⇒ هر دو حالت.
+     *
+     * @param  \Illuminate\Contracts\Foundation\Application  $app
+     * @return void
+     */
+    private static function registerCanonicalMiddleware($app): void
+    {
+        $add = fn ($kernel) => method_exists($kernel, 'appendMiddlewareToGroup')
+            ? $kernel->appendMiddlewareToGroup('web', \App\Http\Middleware\InjectCanonicalTag::class)
+            : null;
+        if ($app->resolved(\Illuminate\Contracts\Http\Kernel::class)) {
+            $add($app->make(\Illuminate\Contracts\Http\Kernel::class));
+        } else {
+            $app->afterResolving(\Illuminate\Contracts\Http\Kernel::class, $add);
         }
     }
 

@@ -82,7 +82,7 @@ test('loop-grid pagination: numbers/prev-next with real labels, load-more + infi
     page.on('pageerror', (e) => pageErrors.push(e.message));
 
     // الگوی آیتم واقعی
-    await page.goto(`/builder/${templateId}`);
+    await page.goto(`/builder/${templateId}?canvas=v1`);
     await page.waitForSelector('#pb-canvas', { timeout: 15000 });
     await waitForAlpineReady(page);
     await page.evaluate(() => {
@@ -99,7 +99,7 @@ test('loop-grid pagination: numbers/prev-next with real labels, load-more + infi
     await page.waitForTimeout(500);
 
     // صفحه‌ی اصلی + شبکه حلقه
-    await page.goto(`/builder/${pageId}`);
+    await page.goto(`/builder/${pageId}?canvas=v1`);
     await page.waitForSelector('#pb-canvas', { timeout: 15000 });
     await waitForAlpineReady(page);
     const loopGridId = await page.evaluate(({ templateId, userId }) => {
@@ -233,7 +233,7 @@ test('loop-grid pagination: numbers/prev-next with real labels, load-more + infi
     expect(afterLoadMore).toContain('E2ELP-06-' + RUN);
 
     // ۶) اسکرول بی‌نهایت — همون صفحه، این‌بار با publish مجدد.
-    await page.goto(`/builder/${pageId}`);
+    await page.goto(`/builder/${pageId}?canvas=v1`);
     await page.waitForSelector('#pb-canvas', { timeout: 15000 });
     await waitForAlpineReady(page);
     await page.evaluate((loopGridId) => {

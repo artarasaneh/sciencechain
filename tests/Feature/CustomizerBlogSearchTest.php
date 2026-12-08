@@ -165,11 +165,16 @@ test('post_types is a documented Honest Gap with zero effect on search results',
     bsrActingAdmin($this);
     bsrCreatePublishedPosts(3);
 
+    // مُهر ضداسپم `time()` را با دقت ثانیه دارد (و `travel()` جابه‌جایش نمی‌کند)؛ دو رندر که از مرز یک
+    // ثانیه رد شوند فقط در همین meta فرق دارند، پس پیش از مقایسه برداشته می‌شود
+    $render = fn () => preg_replace('/<meta name="spam-ts" content="[^"]*">/', '',
+        $this->get('/search?q=' . urlencode('جستجو'))->assertOk()->getContent());
+
     Setting::set('bootstrap_theme_blog_search_post_types', '');
-    $without = $this->get('/search?q=' . urlencode('جستجو'))->assertOk()->getContent();
+    $without = $render();
 
     Setting::set('bootstrap_theme_blog_search_post_types', 'page,product');
-    $with = $this->get('/search?q=' . urlencode('جستجو'))->assertOk()->getContent();
+    $with = $render();
 
     expect($with)->toBe($without);
     expect(BlogSearchSettings::postTypes())->toBe('page,product');

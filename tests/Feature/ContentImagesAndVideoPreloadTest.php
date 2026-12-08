@@ -117,6 +117,23 @@ test('the post page runs content images through the optimizer', function () {
         ->toContain('width="1280" height="720"');
 });
 
+test('post and page content sit in ar-content, whose CSS shrinks wide images to the screen', function () {
+    \App\Models\Post::create([
+        'user_id' => \App\Models\User::factory()->create()->id,
+        'title' => 'نوشته با تصویر پهن', 'slug' => 'wide-image-post',
+        'content' => '<img src="https://cdn.example.test/wide.jpg" width="1600" height="900" alt="پهن">',
+        'status' => 'published', 'published_at' => now()->subDay(),
+    ]);
+    \App\Models\Page::create(['title' => 'برگه', 'slug' => 'wide-image-page', 'content' => '<p>متن برگه</p>', 'status' => 'published']);
+
+    $this->get('/wide-image-post')->assertOk()->assertSee('class="fs-6 lh-lg ar-content"', false);
+    $this->get('/wide-image-page')->assertOk()->assertSee('class="fs-6 lh-lg ar-content"', false);
+
+    // استایل ساخته‌شده در تست بارگذاری نمی‌شود: خود قاعده در منبع
+    expect(file_get_contents(resource_path('css/frontend.css')))
+        ->toMatch('/\.ar-content img,\s*\.pb-post-content img\s*\{\s*max-width: 100%;\s*height: auto;/');
+});
+
 // ───────────────────────── preload ویدیو ─────────────────────────
 
 test('the ArtMentor video widget asks the browser not to preload the file', function () {

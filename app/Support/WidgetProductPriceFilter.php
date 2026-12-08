@@ -14,8 +14,7 @@ use Modules\Shop\Models\Product;
  *
  * تفسیر گزارش‌شده، نه حدس: ووکامرس پیش‌فرض یک اسلایدر گرافیکی
  * (noUiSlider) نشون می‌ده، ولی پوشه‌ی vendor تمِ فعالِ این پروژه
- * (bootstrap-classic) فاقد کتابخانه‌ی اسلایدره (فقط تمِ default-shop
- * داره — مستندشده در CLAUDE.md، باگ‌های باز #۳؛ اضافه‌کردنش خارج از
+ * (bootstrap-classic) فاقد کتابخانه‌ی اسلایدره (اضافه‌کردنش خارج از
  * scope همین ابزارکه). به‌جای یک اسلایدر جعلی/شکسته، همون شکل واقعیِ
  * fallback خودِ ووکامرس (و دقیقاً همون چیزی که ماژول Aggregator این
  * پروژه برای مفهوم مشابه از قبل داره — فرم min/max با همین نام
@@ -33,8 +32,8 @@ class WidgetProductPriceFilter
      */
     public static function build(): ?array
     {
-        $realMin = Product::where('status', 'published')->whereNotNull('published_at')->min('price');
-        $realMax = Product::where('status', 'published')->whereNotNull('published_at')->max('price');
+        $realMin = Product::published()->whereNotNull('published_at')->min('price');
+        $realMax = Product::published()->whereNotNull('published_at')->max('price');
 
         if ($realMin === null || $realMax === null) {
             return null;

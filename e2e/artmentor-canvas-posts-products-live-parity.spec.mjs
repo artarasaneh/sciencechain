@@ -76,7 +76,7 @@ test('canvas shows real post/product titles for posts-grid/posts-list/products-g
     const pageErrors = [];
     page.on('pageerror', (e) => pageErrors.push(e.message));
 
-    await page.goto(`/builder/${pageId}`);
+    await page.goto(`/builder/${pageId}?canvas=v1`);
     await page.waitForSelector('#pb-canvas', { timeout: 15000 });
     await waitForAlpineReady(page);
 

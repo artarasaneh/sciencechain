@@ -35,11 +35,55 @@ class LocaleScope implements Scope
      */
     public function apply(Builder $builder, Model $model): void
     {
-        if (! Locales::multilingual()) {
+        if (! Locales::multilingual() || self::offForCurrentRequest()) {
             return;
         }
 
-        $locale = Locales::currentCode();
+        self::constrain($builder, Locales::currentCode(), $this->fallbackToUnlinked);
+    }
+
+    /**
+     * آیا این درخواست یک **پنل مدیریتی** است؟
+     *
+     * پنل‌ها باید همه‌ی زبان‌ها را ببینند، نه فقط زبان آدرس. `TranslationServiceProvider`
+     * هم همین را موقع boot چک می‌کند و اصلاً scope را اضافه نمی‌کند؛ این‌جا دوباره
+     * چک می‌شود چون اگر مدل **پیش از** رسیدن درخواست boot شده باشد (تست‌ها،
+     * ثبت دوباره‌ی provider، کارگر صف) آن چک با درخواست اشتباهی اجرا شده است.
+     *
+     * دام واقعی ۲۰۲۶-۱۲-۰۶ (اول در بای‌سل دیده شد): بدون `vendor/*`، فرم ویرایش
+     * نسخه‌ی انگلیسی در پنل فروشنده ۴۰۴ می‌داد (route model binding هم از همین scope
+     * رد می‌شود).
+     *
+     * @return bool
+     */
+    public static function offForCurrentRequest(): bool
+    {
+        if (! app()->bound('request')) {
+            return false;
+        }
+
+        $request = app('request');
+
+        return $request->is('admin', 'admin/*')
+            || $request->is('vendor', 'vendor/*')
+            || $request->is('api/*');
+    }
+
+    /**
+     * محدودکردن یک کوئری به یک زبان **مشخص** (مستقل از زبان درخواست).
+     *
+     * جدا از `apply()` درآمد تا جای دیگری هم بتواند همین قاعده را بی‌کپی‌کردن استفاده
+     * کند — فهرست‌های ادمین به تفکیک زبان (`AdminListLocale`) دقیقاً همان رکوردهایی را
+     * نشان می‌دهند که سمت سایت در آن زبان دیده می‌شوند.
+     *
+     * @param  Builder<Model>  $builder
+     * @param  string  $locale  کد زبان
+     * @param  bool  $includeUnlinked  رکورد بدون هیچ پیوندی هم دیده شود (منو/ابزارک)
+     * @return void
+     */
+    public static function constrain(Builder $builder, string $locale, bool $includeUnlinked = false): void
+    {
+        $model = $builder->getModel();
         $isDefault = $locale === Locales::defaultCode();
         $type = $model->getMorphClass();
         $keyColumn = $model->getTable() . '.' . $model->getKeyName();
@@ -59,10 +103,10 @@ class LocaleScope implements Scope
                 ->where('translation_links.translatable_type', $type);
         };
 
-        $builder->where(function (Builder $q) use ($exists, $anyLink, $isDefault): void {
+        $builder->where(function (Builder $q) use ($exists, $anyLink, $isDefault, $includeUnlinked): void {
             $q->whereExists($exists);
 
-            if ($isDefault || $this->fallbackToUnlinked) {
+            if ($isDefault || $includeUnlinked) {
                 // زبان پیش‌فرض: محتوای بدون هیچ پیوندی هم مال خودش است.
                 // منو/ابزارک: رکورد بدون زبان در هر زبانی دیده می‌شود (تا با افزودن زبان دوم،
                 // منوی فعلی سایت از صفحه‌های آن زبان ناپدید نشود).

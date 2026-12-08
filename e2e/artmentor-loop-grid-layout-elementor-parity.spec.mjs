@@ -77,7 +77,7 @@ async function waitForAlpineReady(page) {
 }
 
 async function buildHeadingTemplate(page, templateId, { dynamicSource, staticText } = {}) {
-    await page.goto(`/builder/${templateId}`);
+    await page.goto(`/builder/${templateId}?canvas=v1`);
     await page.waitForSelector('#pb-canvas', { timeout: 15000 });
     await waitForAlpineReady(page);
     await page.evaluate(({ dynamicSource, staticText }) => {
@@ -105,7 +105,7 @@ test('loop-grid layout: masonry CSS, equal-height align-items, alternate templat
     await buildHeadingTemplate(page, templateId, { dynamicSource: 'title' });
     await buildHeadingTemplate(page, altTemplateId, { staticText: ALT_MARKER });
 
-    await page.goto(`/builder/${pageId}`);
+    await page.goto(`/builder/${pageId}?canvas=v1`);
     await page.waitForSelector('#pb-canvas', { timeout: 15000 });
     await waitForAlpineReady(page);
 

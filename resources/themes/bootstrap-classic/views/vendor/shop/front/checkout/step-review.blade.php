@@ -9,6 +9,8 @@
 
     <h1 class="h5 mb-4">مرور نهایی سفارش</h1>
 
+    {{-- سبد مجازی (دوره، فایل) آدرس و روش ارسال ندارد (۲۰۲۶-۱۲-۰۸) --}}
+    @if($address)
     <div class="card mb-3">
         <div class="card-header fw-bold d-flex justify-content-between align-items-center">
             آدرس تحویل
@@ -21,7 +23,9 @@
             <div>{{ $address->phone }}</div>
         </div>
     </div>
+    @endif
 
+    @if($needsShipping ?? true)
     <div class="card mb-3">
         <div class="card-header fw-bold d-flex justify-content-between align-items-center">
             روش ارسال
@@ -29,6 +33,7 @@
         </div>
         <div class="card-body small">{{ session('checkout.shipping_method', 'ارسال معمولی') }}</div>
     </div>
+    @endif
 
     <div class="card mb-3">
         <div class="card-header fw-bold">اقلام سفارش</div>
@@ -57,10 +62,12 @@
                     <span>- {{ number_format($summary['discount']) }} تومان</span>
                 </div>
             @endif
+            @if($needsShipping ?? true)
             <div class="d-flex justify-content-between mb-2">
                 <span class="text-muted">هزینه ارسال</span>
                 <span>{{ number_format($summary['shipping']) }} تومان</span>
             </div>
+            @endif
             @if($summary['tax'] > 0)
                 <div class="d-flex justify-content-between mb-2">
                     <span class="text-muted">مالیات</span>

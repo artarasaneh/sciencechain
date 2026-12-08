@@ -27,6 +27,19 @@ class OrderStateMachine
     ];
 
     /**
+     * انتقال‌های اضافه برای سفارشی که همه‌ی اقلامش را ماژولی تحویل می‌دهد (`Order::fulfilledByModules()`)
+     * — ۲۰۲۶-۱۲-۰۸. چنین سفارشی ارسال ندارد: ماژول بعد از تحویل (دادن دسترسی دوره) آن را از «در حال
+     * پردازش» به «تکمیل شده» می‌برد، و چون تکمیل‌شده برای سفارش فیزیکی پایانی است، «مرجوع شده» تنها راه
+     * پنل برای پس‌گرفتن چیزی است که ماژول داده (شنونده‌ی ماژول روی `OrderStatusChanged` آن را می‌بندد).
+     *
+     * @var array<string, string[]>
+     */
+    private array $moduleFulfilled = [
+        Order::STATUS_PROCESSING => [Order::STATUS_COMPLETED],
+        Order::STATUS_COMPLETED  => [Order::STATUS_REFUNDED],
+    ];
+
+    /**
      * بررسی مجاز بودن انتقال
      */
     public function canTransition(string $from, string $to): bool
@@ -43,7 +56,7 @@ class OrderStateMachine
     {
         $from = $order->status;
 
-        if (! $this->canTransition($from, $to)) {
+        if (! $this->canTransition($from, $to) && ! $this->moduleAllows($order, $to)) {
             $fromLabel = Order::statusLabel($from);
             $toLabel   = Order::statusLabel($to);
             throw new RuntimeException(
@@ -60,5 +73,32 @@ class OrderStateMachine
     public function allowedFrom(string $status): array
     {
         return $this->transitions[$status] ?? [];
+    }
+
+    /**
+     * انتقال‌های مجاز همین سفارش: `allowedFrom()` به‌اضافه‌ی انتقال‌های سفارشِ تحویل‌شده با ماژول.
+     *
+     * @return string[]
+     */
+    public function allowedFor(Order $order): array
+    {
+        $allowed = $this->allowedFrom($order->status);
+
+        foreach ($this->moduleFulfilled[$order->status] ?? [] as $to) {
+            if (! in_array($to, $allowed, true) && $this->moduleAllows($order, $to)) {
+                $allowed[] = $to;
+            }
+        }
+
+        return $allowed;
+    }
+
+    /**
+     * انتقال فقط برای سفارشِ تحویل‌شده با ماژول مجاز است؟ پرس‌وجوی اقلام فقط وقتی که لازم شود.
+     */
+    private function moduleAllows(Order $order, string $to): bool
+    {
+        return in_array($to, $this->moduleFulfilled[$order->status] ?? [], true)
+            && $order->fulfilledByModules();
     }
 }

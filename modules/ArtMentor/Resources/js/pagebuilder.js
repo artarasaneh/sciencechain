@@ -1,9 +1,9 @@
 import Sortable from 'sortablejs';
 import '@mdi/font/css/materialdesignicons.min.css';
-// نمونه‌ی تستی — Tabler Icons (لایسنس MIT، کاملاً رایگان، خودمیزبان) وزن
-// ۲۰۰ (نازک‌ترین وزن موجود، برخلاف MDI که فقط یک وزن ثابت داره). فعلاً
-// فقط برای یک آیکون نمونه (جداکننده) استفاده می‌شه، منتظر تأیید نهایی
-// کاربر برای گسترش به بقیه‌ی پنل.
+// Tabler Icons (لایسنس MIT، کاملاً رایگان، خودمیزبان) وزن ۲۰۰ (نازک‌ترین
+// وزن موجود، برخلاف MDI که فقط یک وزن ثابت داره). از ۲۰۲۶-۱۲-۰۸ همه‌ی
+// آیکون‌های تب «المان‌ها» با همین وزن رندر می‌شن — override اسکوپ‌شده‌ی
+// `.pb-el-icon i.ti` در index.blade.php (نه global؛ `.ti` سراسری ۴۰۰ می‌مونه).
 // ادامه ۱۶۵ — وزن ۳۰۰ (کمی ضخیم‌تر از ۲۰۰) هم import شد، فقط برای فونت
 // (نه CSS کامل .ti-* که پیش‌فرض رو global عوض می‌کنه) — قبل از وزن ۲۰۰
 // import شد تا وزن ۲۰۰ همچنان روی قانون سراسری `.ti` غالب بمونه (آخرین
@@ -52,6 +52,10 @@ import * as AparatVideoWidget from './widgets/aparat-video.js';
 import * as BreadcrumbWidget from './widgets/breadcrumb.js';
 import * as LanguageSwitcherWidget from './widgets/language-switcher.js';
 import * as PostMetaWidget from './widgets/post-meta.js';
+// ویجت «نمونه کار» (Portfolio المنتور پرو، ۲۰۲۶-۱۲-۰۸) — ماژول مستقل (قانون ۴.۷).
+import * as PortfolioWidget from './widgets/portfolio.js';
+// کانواس نسخه‌ی ۲ (iframe + رندر واحد PHP، ۲۰۲۶-۱۲-۰۸) — ماژول مستقل (قانون ۴.۷).
+import { canvasV2Mixin } from './canvas-v2.js';
 const EFFECT_WIDGETS = { 'post-content': PostContentWidget, 'reading-progress': ReadingProgressWidget, 'scroll-sequence': ScrollSequenceWidget, 'gallery-3d': Gallery3dWidget, 'stacked-cards': StackedCardsWidget, 'dot-globe': DotGlobeWidget, 'back-to-top': BackToTopWidget, 'comments': CommentsWidget, 'aparat-video': AparatVideoWidget, 'breadcrumb': BreadcrumbWidget, 'post-meta': PostMetaWidget, 'language-switcher': LanguageSwitcherWidget };
 import { tsParticles } from 'tsparticles-engine';
 import { loadFull } from 'tsparticles';
@@ -895,6 +899,7 @@ window.addEventListener('resize', window.pbResyncLoopCarousels);
 
 function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl, initialUpdatedAt, currentPagePath, returnUrl, isLoopItemTemplate, siteName, siteEmail) {
     return {
+        ...canvasV2Mixin(),
         config: initialConfig || { version: '1.0', containers: [] },
         csrf: csrfToken,
         // ادامه ۱۷۲ — فقط وقتی این نشست از طریق «ایجاد الگو»/«ویرایش این
@@ -1028,6 +1033,8 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
         postsGridPreviewHtml: {},
         postsListPreviewHtml: {},
         postsPreviewHtml: {},
+        // ۲۰۲۶-۱۲-۰۸ — ویجت «نمونه کار» (portfolio)، همان canvas-live-parity.
+        portfolioPreviewHtml: {},
         productsGridWidgetPreviewHtml: {},
         // ادامه ۱۴۷ (فالوآپ) — «قابل جمع شدن» toc باید توی خودِ کانواس هم
         // واقعاً کلیک‌پذیر باشه، طبق قانون دائمی canvas-live-parity (نه
@@ -1093,6 +1100,8 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             // (بر اساس پوسته) در تسک‌های پوسته، «کوئری»/«صفحه‌بندی» در
             // تسک‌های جدا پر می‌شن.
             postsLayout: true, postsQuery: false, postsPagination: false,
+            // ۲۰۲۶-۱۲-۰۸ — ویجت «نمونه کار» (portfolio): ۳ آکاردئون تب محتوا + ۳ تب استایل (نوار فیلتر فقط وقتی روشن است).
+            pfLayout: true, pfQuery: false, pfFilter: false, pfStyleItems: false, pfStyleOverlay: false, pfStyleFilter: false,
             postsStyleLayout: false, postsStyleBox: false, postsStyleImage: false, postsStyleContent: false, postsStylePagination: false,
             // ۷ آکاردئونِ تب محتوای ویجت «فرم» (form) — ۲۰۲۶-۰۹-۲۷، قدم اول:
             // فقط شِل (هدرها)، طبق عکس مرجع کاربر؛ محتوای هرکدوم در قدم‌های
@@ -1184,6 +1193,8 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             // با ۵ آکاردئونِ تب استایل (طرح‌بندی/باکس/تصویر/محتوا/صفحه‌گذاری)
             // هم‌گروه شدن.
             ['postsLayout', 'postsQuery', 'postsPagination', 'postsStyleLayout', 'postsStyleBox', 'postsStyleImage', 'postsStyleContent', 'postsStylePagination'],
+            // ۲۰۲۶-۱۲-۰۸ — «نمونه کار»: تب محتوا + تب استایل در یک گروه (قانون ۳.۱، سراسری در کل پنل).
+            ['pfLayout', 'pfQuery', 'pfFilter', 'pfStyleItems', 'pfStyleOverlay', 'pfStyleFilter'],
             ['slidesStyleSlides', 'slidesStyleTitle', 'slidesStyleDescription', 'slidesStyleButton', 'slidesStyleNavigation'],
             // ۲۰۲۶-۰۹-۲۷ — تب محتوای ویجت «فرم» (form)، هر ۷ آکاردئون طبق عکس مرجع.
             // ⚠️ قانون «فقط یک آکاردئونی در کل پنل» سراسریه، نه فقط داخل یک
@@ -1381,6 +1392,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             // ۲۰۲۶-۱۰-۲۰ — همون قانون، این‌بار برای هر ویجت «نوشته‌ها»
             // (posts) که از قبل روی صفحه هست.
             this._scanAndFetchPostsPreviews(this.config.containers);
+            this._scanAndFetchPortfolioPreviews(this.config.containers);
             this.$nextTick(() => {
                 // ── حفظ موقعیت اسکرول کانواس (Elementor-parity) ──────────
                 // گزارش کاربر (2026-09-09): «وقتی صفحه رو رفرش می‌کنم، از
@@ -1485,24 +1497,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                 this.initResize();
                 this.initElementPanelDrag();
                 this.saveHistory('آغاز به ویرایش');
-                // ⚠️ تشخیصی موقت و بنیادی‌ترین سطح ممکن (۲۰۲۶-۰۸-۲۶، ادامه
-                // ۱۱۲) — بعد از این‌که toast «درگ شروع شد» با هیچ‌کدوم از
-                // دو تست قبلی کاربر ظاهر نشد (یعنی onStart خودِ SortableJS
-                // هیچ‌وقت فایر نمی‌شه)، این یک لایه‌ی حتی پایین‌تره: مستقیم
-                // روی خودِ رویداد خام mousedown مرورگر (نه SortableJS، نه
-                // Alpine) — دقیقاً نشون می‌ده مرورگر چه عنصری رو واقعاً
-                // هدف گرفته و آیا اون عنصر با .pb-drag-handle مچ می‌شه یا
-                // نه. اگه این‌بار هم چیزی که انتظار می‌ره نشون نده، یعنی
-                // ریشه‌ی مشکل حتی قبل از SortableJS، توی خودِ hit-testing
-                // مرورگره (یک عنصر دیگه روی دستگیره افتاده).
-                document.getElementById('pb-canvas')?.addEventListener('mousedown', (e) => {
-                    const handleEl = e.target.closest('.pb-drag-handle');
-                    this.showToast(
-                        '🖱️ mousedown روی: ' + (e.target.className || e.target.tagName) +
-                        ' | .pb-drag-handle پیدا شد: ' + (handleEl ? 'بله' : 'نه'),
-                        'success'
-                    );
-                }, true);
+                if (this.canvasV2) this._initCanvasV2();
                 this.initEntranceAnimations();
                 this.initScrollParallax();
                 this.initMouseTrack();
@@ -1694,6 +1689,10 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                     clearTimeout(this._postsPreviewTimer);
                     this._postsPreviewTimer = setTimeout(() => this.fetchPostsPreview(this.selected), 500);
                 }
+                if (this.selected && this.selected.type === 'widget' && this.selected.widget === 'portfolio') {
+                    clearTimeout(this._portfolioPreviewTimer);
+                    this._portfolioPreviewTimer = setTimeout(() => this.fetchPortfolioPreview(this.selected), 500);
+                }
                 if (this.selected && this.selected.type === 'widget' && this.selected.widget === 'products-grid') {
                     clearTimeout(this._productsGridWidgetPreviewTimer);
                     this._productsGridWidgetPreviewTimer = setTimeout(() => this.fetchProductsGridWidgetPreview(this.selected), 500);
@@ -1800,6 +1799,11 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                 if (val === 'layout' && this.selected && this.selected.widget === 'html') {
                     setTimeout(() => this._pbInitCodeMirror(), 80);
                 }
+            });
+            // ۲۰۲۶-۱۲-۰۸ — «نمونه کار»: پیش‌نمایشش HTML سروری است و قواعد تبلت/موبایل را بدون @media
+            // فقط برای دستگاهِ ارسال‌شده می‌سازد (کانواس iframe نیست) ⇒ با عوض شدن دستگاه دوباره بگیر.
+            this.$watch('activeBreakpoint', () => {
+                this._scanAndFetchPortfolioPreviews(this.config.containers);
             });
             // BUG-01: @click.outside on the context menu never fired because
             // .pb-container-wrapper/.pb-widget-wrapper call @click.stop,
@@ -2192,7 +2196,9 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                 window.__pbSortableInstances.push(el._sortable);
             };
 
-            setup(document.getElementById('pb-canvas'));
+            // کانواس نسخه‌ی ۲ (iframe) #pb-canvas ندارد ⇒ Sortable با null خطا می‌داد و بقیه‌ی init را می‌کشت
+            const canvasEl = document.getElementById('pb-canvas');
+            if (canvasEl) setup(canvasEl);
             document.querySelectorAll('.pb-children-area').forEach(setup);
         },
 
@@ -4571,6 +4577,47 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             }
         },
 
+        // ۲۰۲۶-۱۲-۰۸ — ویجت «نمونه کار» (portfolio): همان canvas-live-parity ویجت «نوشته‌ها»،
+        // به‌اضافه‌ی دستگاه فعال (کانواس iframe نیست و @media به عرض پنجره جواب می‌دهد، پس سرور
+        // قواعد تبلت/موبایل را برای پیش‌نمایش بدون @media می‌فرستد) و راه‌اندازی runtime خودِ سایت
+        // (public/js/artmentor/portfolio.js) روی HTML تازه تا فیلتر/Masonry در کانواس هم کار کند.
+        _portfolioFetchSeq: {},
+        /** گزینه‌های «طبقه‌بندی» نوار فیلتر «نمونه کار» برای منبع فعلی. */
+        portfolioTaxonomyOptions(content) {
+            return PortfolioWidget.taxonomyOptions(content);
+        },
+        /** طبقه‌بندی نامعتبر/خالی را به پیش‌فرض نوع آیتم برمی‌گرداند (روشن کردن «نمایش»، عوض کردن منبع). */
+        portfolioSyncTaxonomy(content) {
+            PortfolioWidget.syncTaxonomy(content);
+        },
+        async fetchPortfolioPreview(widget) {
+            if (!widget) return;
+            this._portfolioFetchSeq[widget.id] = (this._portfolioFetchSeq[widget.id] || 0) + 1;
+            const mySeq = this._portfolioFetchSeq[widget.id];
+            try {
+                const res = await fetch('/api/builder/portfolio-preview', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': this.csrf },
+                    body: JSON.stringify({ content: widget.content, widgetId: widget.id, device: this.activeBreakpoint }),
+                });
+                const data = await res.json();
+                if (this._portfolioFetchSeq[widget.id] === mySeq) {
+                    this.portfolioPreviewHtml[widget.id] = data.html || '';
+                    this.$nextTick(() => { if (typeof window.pbPortfolioInit === 'function') window.pbPortfolioInit(document.getElementById('pb-canvas') || document); });
+                }
+            } catch (e) {
+                console.error('[portfolio-preview] fetch failed', e);
+            }
+        },
+        _scanAndFetchPortfolioPreviews(containers) {
+            for (const c of containers || []) {
+                if (c.type === 'widget' && c.widget === 'portfolio') {
+                    this.fetchPortfolioPreview(c);
+                }
+                if (c.children && c.children.length) this._scanAndFetchPortfolioPreviews(c.children);
+            }
+        },
+
         // ۲۰۲۶-۱۰-۱۸ — عیناً همون canvas-live-parity، این‌بار برای ویجت
         // مستقل «شبکه محصولات» (products-grid).
         _productsGridWidgetFetchSeq: {},
@@ -5513,6 +5560,9 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             // فقط شکل جدیدِ تک‌کارتی رو تضمین می‌کنه.
             if (widget.widget === 'price-table') {
                 PriceTableWidget.backfillContent(widget.content);
+            }
+            if (widget.widget === 'portfolio') {
+                PortfolioWidget.backfill(widget);
             }
             if (EFFECT_WIDGETS[widget.widget]) {
                 EFFECT_WIDGETS[widget.widget].backfillContent(widget.content);
@@ -8415,6 +8465,9 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             if (widgetType === 'posts') {
                 this.fetchPostsPreview(widget);
             }
+            if (widgetType === 'portfolio') {
+                this.fetchPortfolioPreview(widget);
+            }
             if (widgetType === 'products-grid') {
                 this.fetchProductsGridWidgetPreview(widget);
             }
@@ -9291,6 +9344,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                 // طبق قانون ۴.۷ RULES.md — دیتای پیش‌فرض این ویجت به
                 // modules/ArtMentor/Resources/js/widgets/price-table.js منتقل شده.
                 'price-table': PriceTableWidget.defaultContent(),
+                'portfolio': PortfolioWidget.defaultContent(),
                 'scroll-sequence': ScrollSequenceWidget.defaultContent(),
                 'gallery-3d': Gallery3dWidget.defaultContent(),
                 'stacked-cards': StackedCardsWidget.defaultContent(),
@@ -9708,7 +9762,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                 'google-map':'نقشه', gallery:'گالری', tabs:'تب‌بندی', accordion:'آکاردئون',
                 countdown:'شمارش معکوس', 'image-gallery':'گالری تصاویر',
                 'image-carousel':'کاروسل تصویر', slides:'اسلاید', toggle:'تغییر وضعیت', 'read-more':'بیشتر بخوانید',
-                'posts-grid':'شبکه مطالب', 'posts-list':'لیست مطالب', posts:'نوشته‌ها',
+                'posts-grid':'شبکه مطالب', 'posts-list':'لیست مطالب', posts:'نوشته‌ها', portfolio:'نمونه کار',
                 'products-grid':'شبکه محصولات', 'product-categories':'دسته‌های محصولات', 'add-to-cart':'افزودن به سبد خرید',
                 'cart-menu':'سبد خرید منو', 'shop-pages':'صفحه‌های فروشگاه',
                 products:'محصولات', 'products-pro':'محصولات حرفه‌ای',

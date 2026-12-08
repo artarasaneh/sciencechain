@@ -56,6 +56,10 @@ class PageCacheInvalidationProvider extends ServiceProvider
         \Modules\Slideshow\Models\Slide::class,
         \Modules\FlashSale\Models\FlashSale::class,
         \Modules\FlashSale\Models\FlashSaleItem::class,
+        \Modules\Academy\Models\Course::class,
+        \Modules\Academy\Models\CourseCategory::class,
+        \Modules\Academy\Models\CourseSection::class,
+        \Modules\Academy\Models\CourseLesson::class,
     ];
 
     public function boot(): void

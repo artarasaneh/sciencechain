@@ -5,6 +5,13 @@
 
 ## زنجیره لایه‌ها (نهایی — تغییر نده)
 
+> ⚠️ **۲۰۲۶-۱۲-۰۸ — قالب RedParts از هسته حذف شد.** نسخه‌ی ریشه‌ی `layouts/app`، `frontend/home`،
+> `frontend/partials/_footer`/`_header`، `components/theme/header(s)`، `frontend/posts/*`، `errors/404`
+> و ۲۷ ویوی `shop::front.*` ماژول دیگر وجود ندارند؛ همه از `resources/themes/bootstrap-classic/views`
+> (قالب پایه، `ThemeService::BASE_THEME`) خوانده می‌شوند. زنجیره‌ی جستجو: قالب فعال ← قالب پایه ←
+> `resources/views`/ماژول. نام ویوها (`layouts.app`، `frontend.layouts.app`، …) و قوانین زیر همان است؛
+> فقط فایل واقعی‌شان حالا داخل قالب پایه است. ردیف‌ها/CSS fixهای `default-shop` پایین‌تر تاریخی‌اند.
+
 ```
 layouts.app  (master — full HTML, header, footer)
     ├── frontend.layouts.app  (extends layouts.app — SEO stack + Alpine.js + @yield('page-content'))
@@ -161,6 +168,35 @@ layouts.app  (master — full HTML, header, footer)
 (سکانس/گالری/کارت‌ها) را می‌شکند ⇒ همیشه `overflow-x:clip`.
 ⚠️ `.pb-ci` هر کانتینر `z-index:2` inline دارد (stacking context)؛ المان `position:fixed` داخل محتوای صفحه (مثل نوار پیشرفت مطالعه)
 زیر سربرگ می‌ماند مگر `z-index:auto!important` روی `.pb-ci` والد.
+
+## آرت‌منتور ‹ کانواس نسخه‌ی ۲: iframe از صفحه‌ی منتشرشده (۲۰۲۶-۱۲-۰۸، پیش‌فرض برگه‌ها)
+
+قاعده‌ی کاربر: کانواس و صفحه‌ی منتشرشده هیچ فرقی جز ابزار ویرایشگر ندارند ⇒ کانواس نسخه‌ی ۲ **خودِ صفحه‌ی سایت**
+است و هر بخش را **همان رندرر PHP** می‌سازد؛ رندرر JS (`renderWidgetHTML` + `container-node`) در این حالت اصلاً اجرا نمی‌شود.
+
+| موضوع | فایل‌ها |
+|---|---|
+| رندر یک صفحه (مشترک سایت و کانواس) | `modules/ArtMentor/Support/PageRenderer.php` (`boot`/`css`/`section`) ← `render.blade.php`؛ کانواس داخل `PageRenderer::asVisitor()` (گارد پیش‌فرض موقتاً بی‌کاربر ⇒ `@auth`/ویجت «ورود» مثل مهمان) |
+| صفحه‌ی iframe | `GET /builder/{page}/canvas-frame` (`builder.canvas-frame`) = `artmentor::render` با `$pbCanvasFrame=true`: بخش‌ها و CSS خالی، `<template id="pb-canvas-anchor">` + `_canvas_frame_head`/`_canvas_frame_scripts`؛ در `InjectAdminToolbar::EXCLUDED_ROUTE_NAMES` |
+| رندر بخش‌ها از config ذخیره‌نشده | `POST /api/builder/{page}/canvas-render` (`builder.canvas-render`) ⇒ `{responsiveCss, customCss, sections:{id:html}, ms}`؛ CSS همیشه برای کل صفحه، HTML فقط برای idهای خواسته‌شده |
+| عامل داخل iframe | `modules/ArtMentor/Resources/js/canvas-frame.js` (`window.pbCanvasAgent`): درج بخش بین دو کامنت (بدون wrapper)، اجرای دوباره‌ی `<script>`ها + `pbInitScope`، overlay در shadow DOM (`<pb-canvas-overlay>` روی `<html>`)، کلیک/راست‌کلیک/submit/کیبورد در capture |
+| سمت ویرایشگر | `modules/ArtMentor/Resources/js/canvas-v2.js` (mixin داخل `pageBuilder`): diff بخش‌به‌بخش config، یک درخواست در پرواز، عرض iframe = breakpoint، `window.pbCanvasBridge` |
+| سوییچ | از فاز د (۲۰۲۶-۱۲-۰۸) **پیش‌فرض برگه‌ها نسخه‌ی ۲**؛ برگشت: `?canvas=v1` یا دکمه‌ی «کانواس جدید» نوار بالا (`localStorage.pbCanvasMode`، فقط `'v1'` صریح). نوشته (Post Builder)، سربرگ/پاورقی و الگوی آیتم حلقه (`template_type='loop-item'`) آدرس iframe نمی‌گیرند ⇒ هنوز نسخه‌ی ۱. تست‌های e2e قدیمی که DOM `#pb-canvas` را می‌خوانند با `?canvas=v1` باز می‌شوند |
+| تست برابری | `e2e/artmentor-canvas-parity.spec.mjs` (`PARITY_CANVAS=v1|v2`) + فهرست اختلاف شناخته‌شده‌ی هر کانواس `e2e/artmentor-canvas-parity.known.{v1,v2}.json`؛ Pest `tests/Feature/ArtMentorCanvasRenderParityTest.php` |
+| کشیدن/جابه‌جایی (فاز ج) | `canvas-frame.js` بخش ۴ (`slotIn`/`computeMove`، دستگیره‌ها + بدنه‌ی ویجت، آستانه‌ی ۶px) ⇒ `pbCanvasBridge.moveNode` ⇒ `canvas-v2.js ‹ _canvasMoveNode` (قیدها: `_canvasCanMove`) |
+| تغییر عرض (فاز ج) | `canvas-frame.js` بخش ۵ (`.resize` بین کانتینرهای کنار هم در ردیف flex) ⇒ `_canvasResize` با `setResponsiveField('layout.width')` |
+| انتخاب‌گر ساختار (فاز ج) | `partials/_structure_picker.blade.php` (قفل‌شده؛ include در `container-node` و `#pb-canvas-picker` در `index.blade.php`)؛ جا: `_canvasPickerLoop` + `agent.rectOf`/`pickerHeight` |
+
+⚠️ هر چیزی که فقط در کانواس دیده شود باید در overlay (shadow DOM) باشد، نه در HTML بخش‌ها؛ تنها استثناها
+`data-pb-canvas-empty` (min-height برای کانتینر خالی/ویجت بی‌ارتفاع)، `data-pb-canvas-empty-page`،
+`data-pb-canvas-picker` (جای انتخاب‌گر ساختار) و کلاس‌های `pb-canvas-dragging`/`pb-canvas-resizing` روی `<html>` (فقط وسط کشیدن) است.
+⚠️ `document.elementFromPoint` روی هر دکمه‌ی لایه‌ی ابزار، خودِ `<pb-canvas-overlay>` را برمی‌گرداند ⇒ برای «محتوای زیر
+موس» `contentAt()` (`elementsFromPoint` بدون میزبان لایه).
+⚠️ فهرست ریشه (`config.containers`) فقط کانتینر می‌پذیرد؛ ویجتی که آنجا رها شود داخل `defaultContainer()` تازه می‌رود.
+⚠️ CSS «مخفی در دستگاه» (`pbHideCssOnce`) در رندر per-section فقط یک‌بار در هر درخواست چاپ می‌شود ⇒ در iframe به‌صورت
+ثابت در `_canvas_frame_head` آمده است.
+⚠️ کلیک روی لینک/دکمه/فرم در کانواس انتخاب می‌کند، نه ناوبری/ارسال؛ دکمه‌های سبد خرید (`SIDE_EFFECTS` در
+`canvas-frame.js`) کاملاً مسدودند تا ویرایش سبد واقعی را عوض نکند.
 
 ## باگ‌های حل‌شده (Arta Builder)
 

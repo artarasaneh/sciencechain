@@ -177,8 +177,8 @@ test('4. pagination structural correctness: theme classes used (not vendor Tailw
 
 test('5. category link navigation: clicking a category in /products sidebar navigates to the correct /product-categories/{slug} URL', async ({ page }) => {
     await page.goto('/products');
-    // سایدبار sidebar--offcanvas--always است — همیشه پنهان شروع می‌شود و با
-    // کلیک روی دکمه‌ی «فیلترها» باز می‌شود (public/themes/default-shop/js/main.js)
+    // کلیک روی «فیلترها» فقط با JS قالب قدیمی RedShop سایدبار را باز می‌کرد؛ آن قالب
+    // ۲۰۲۶-۱۲-۰۸ حذف شد و با قالب پایه سایدبار از اول دیده می‌شود — کلیک بی‌اثر و بی‌ضرر است.
     await page.click('.filters-button');
     await page.click(`a[href*="/product-categories/${fx.top_category_slug}"]`);
     await expect(page).toHaveURL(new RegExp(`/product-categories/${fx.top_category_slug}$`));

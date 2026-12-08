@@ -1,6 +1,6 @@
 import { test, expect } from './_fixtures.mjs';
 
-const BUILDER_URL = '/builder/6';
+const BUILDER_URL = '/builder/6?canvas=v1';
 const HANDLE_WIDTH = 8;
 
 async function waitForBuilder(page) {

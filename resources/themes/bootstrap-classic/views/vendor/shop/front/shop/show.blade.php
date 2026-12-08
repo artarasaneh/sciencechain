@@ -1,7 +1,8 @@
 @extends('frontend.layouts.theme')
 
-@section('title', $product->title . ' | ' . bs_site_title())
-@php \App\Support\SeoContext::set('product', ['title' => $product->title, 'excerpt' => \App\Support\SeoContext::excerpt($product->short_description ?: $product->description)]); @endphp
+{{-- عنوان/توضیح سئوی دستی پنل محصول (product_metas) — Modules\Shop\Support\ProductSeo (۲۰۲۶-۱۲-۰۷) --}}
+@section('title', \Modules\Shop\Support\ProductSeo::title($product) . ' | ' . bs_site_title())
+@php \App\Support\SeoContext::set('product', \Modules\Shop\Support\ProductSeo::context($product)); @endphp
 
 @section('content')
 @php

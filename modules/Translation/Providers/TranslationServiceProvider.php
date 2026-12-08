@@ -60,6 +60,7 @@ class TranslationServiceProvider extends ServiceProvider
         $this->bootLocaleScopes();
         $this->bootSettingTranslations();
         $this->bootSeo();
+        $this->bootAdminLists();
         $this->bootCacheInvalidation();
         $this->bootBlade();
     }
@@ -122,8 +123,16 @@ class TranslationServiceProvider extends ServiceProvider
             return;
         }
 
+        // پنل‌های مدیریتی باید **همه‌ی** زبان‌ها را ببینند، نه فقط زبان آدرس.
+        // `vendor/*` (پنل فروشنده) از ۲۰۲۶-۱۲-۰۶ اضافه شد: بدون آن، فهرست
+        // محصولات فروشنده نسخه‌ی انگلیسی را اصلاً نشان نمی‌داد و باز کردن
+        // فرم ویرایشش ۴۰۴ می‌شد (route model binding هم از همین scope رد می‌شود).
         $request = $this->app['request'] ?? null;
-        if ($request !== null && ($request->is('admin', 'admin/*') || $request->is('api/*'))) {
+        if ($request !== null && (
+            $request->is('admin', 'admin/*')
+            || $request->is('vendor', 'vendor/*')
+            || $request->is('api/*')
+        )) {
             return;
         }
 
@@ -168,6 +177,20 @@ class TranslationServiceProvider extends ServiceProvider
         if (method_exists(\App\Http\Controllers\Front\SitemapController::class, 'resolveAlternatesUsing')) {
             \App\Http\Controllers\Front\SitemapController::resolveAlternatesUsing(
                 fn ($urls) => \Modules\Translation\Support\SitemapAlternates::resolve($urls)
+            );
+        }
+    }
+
+    /**
+     * فهرست‌های ادمین: هر محتوا یک ردیف (زبان انتخاب‌شده‌ی فهرست)، نه یک ردیف به ازای هر زبان.
+     *
+     * @return void
+     */
+    private function bootAdminLists(): void
+    {
+        if (class_exists(\App\Support\AdminListLanguage::class)) {
+            \App\Support\AdminListLanguage::scopeUsing(
+                fn (string $modelClass, \Closure $listing) => \Modules\Translation\Support\AdminListLocale::run($modelClass, $listing)
             );
         }
     }

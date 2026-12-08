@@ -4,6 +4,7 @@
     "description": "ArtaCMS — سیستم مدیریت محتوا با پیج‌بیلدر ArtMentor",
     "author": "Maryam Goharzad <artarasaneh.com>",
     "private": true,
+    "license": "UNLICENSED",
     "type": "module",
     "scripts": {
         "build": "vite build",

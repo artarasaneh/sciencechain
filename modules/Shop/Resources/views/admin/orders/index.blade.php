@@ -89,7 +89,7 @@
                             {{ $order->user?->name ?? '—' }}
                         </td>
                         <td class="px-4 py-3 font-semibold">
-                            {{ number_format($order->total) }} ریال
+                            {{ number_format($order->total) }} {{ \Modules\Shop\Support\Currency::label() }}
                         </td>
                         <td class="px-4 py-3">
                             @php $color = \Modules\Shop\Models\Order::statusColor($order->status) @endphp
@@ -99,7 +99,7 @@
                         </td>
                         <td class="px-4 py-3">
                             <span class="text-xs {{ $order->payment_status === 'paid' ? 'text-green-600' : 'text-red-500' }}">
-                                {{ $order->payment_status === 'paid' ? 'پرداخت‌شده' : 'پرداخت‌نشده' }}
+                                {{ \Modules\Shop\Models\Order::paymentStatusLabel($order->payment_status) }}
                             </span>
                         </td>
                         <td class="px-4 py-3 text-gray-500 text-xs">
