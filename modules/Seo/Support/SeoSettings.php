@@ -49,7 +49,7 @@ class SeoSettings
         '%page%'     => 'شماره‌ی صفحه (صفحه‌ی ۲ به بعد)',
     ];
 
-    /** نوع‌های نقشه‌ی سایت که این ماژول کنترل می‌کند (کلیدهای Front\SitemapController::TYPES). */
+    /** نوع‌های نقشه‌ی سایتِ هسته (کلیدهای Front\SitemapController::TYPES)؛ نوع‌های ماژول‌ها: `sitemapTypeLabels()`. */
     public const SITEMAP_TYPES = [
         'pages'              => 'برگه‌ها',
         'posts'              => 'نوشته‌ها',
@@ -101,19 +101,49 @@ class SeoSettings
     }
 
     /**
+     * همه‌ی نوع‌های نقشه‌ی سایت با برچسب: نوع‌های هسته و بعد نوع‌هایی که ماژول‌های فعال ثبت کرده‌اند
+     * (`App\Support\SitemapTypes`، مثل دوره‌های ماژول آموزش).
+     *
+     * @return array<string, string>
+     */
+    public static function sitemapTypeLabels(): array
+    {
+        return self::SITEMAP_TYPES + \App\Support\SitemapTypes::labels();
+    }
+
+    /**
      * نوع‌های فعال نقشه‌ی سایت (ذخیره‌نشده ⇒ همه).
+     *
+     * نوعی که هنوز در فرم این صفحه نبوده (ماژولش بعد از آخرین ذخیره فعال شده) هم روشن است، همان قاعده‌ی
+     * «ذخیره‌نشده ⇒ همه»؛ وگرنه یک‌بار ذخیره‌ی این صفحه پیش از فعال‌کردن ماژول، نوعش را بی‌صدا از نقشه
+     * بیرون می‌گذاشت. فرم‌هایی که پیش از ثبت «نوع‌های دیده‌شده» ذخیره شده‌اند فقط نوع‌های هسته را دیده بودند.
      *
      * @return array<int, string>
      */
     public static function sitemapTypes(): array
     {
+        $all = array_keys(self::sitemapTypeLabels());
         $raw = Setting::get('seo_sitemap_types');
         if ($raw === null || $raw === '') {
-            return array_keys(self::SITEMAP_TYPES);
+            return $all;
         }
+        $offered = Setting::get('seo_sitemap_types_offered');
+        $offered = $offered === null || $offered === '' ? array_keys(self::SITEMAP_TYPES) : self::listSetting($offered);
+
+        return array_values(array_intersect($all, array_merge(self::listSetting($raw), array_diff($all, $offered))));
+    }
+
+    /**
+     * فهرست ذخیره‌شده در یک تنظیم (آرایه یا JSON).
+     *
+     * @param  mixed  $raw
+     * @return array<int, string>
+     */
+    private static function listSetting(mixed $raw): array
+    {
         $list = is_array($raw) ? $raw : (json_decode((string) $raw, true) ?: []);
 
-        return array_values(array_intersect(array_keys(self::SITEMAP_TYPES), $list));
+        return array_values(array_filter((array) $list, 'is_string'));
     }
 
     /**
@@ -168,8 +198,18 @@ class SeoSettings
             Setting::set('seo_tpl_' . $type . '_title', $title === self::TYPES[$type][1] ? '' : mb_substr($title, 0, 255));
             Setting::set('seo_tpl_' . $type . '_desc', mb_substr(trim(strip_tags((string) ($in['tpl'][$type]['desc'] ?? ''))), 0, 500));
         }
-        $types = array_values(array_intersect(array_keys(self::SITEMAP_TYPES), (array) ($in['sitemap'] ?? [])));
+        $known = array_keys(self::sitemapTypeLabels());
+        $types = array_values(array_intersect($known, (array) ($in['sitemap'] ?? [])));
+        // نوعِ ماژولِ غیرفعال در فرم نبود (ناشناخته است) ⇒ تیک قبلی‌اش دست نخورد
+        $previous = Setting::get('seo_sitemap_types');
+        $types = array_values(array_unique(array_merge($types, array_diff($previous === null || $previous === '' ? [] : self::listSetting($previous), $known))));
         Setting::set('seo_sitemap_types', $types);
+        // نوع‌هایی که این فرم تا حالا دیده است (sitemapTypes())
+        $offered = Setting::get('seo_sitemap_types_offered');
+        Setting::set('seo_sitemap_types_offered', array_values(array_unique(array_merge(
+            $offered === null || $offered === '' ? array_keys(self::SITEMAP_TYPES) : self::listSetting($offered),
+            $known
+        ))));
         // این دو کلید مال /admin/settings (گروه seo) هم هستند ⇒ با group ذخیره تا با خاموش‌شدن ماژول همان‌جا دیده شوند
         foreach (['robots_txt' => mb_substr(str_replace("\r\n", "\n", (string) ($in['robots_txt'] ?? '')), 0, 5000),
             'google_search_console' => mb_substr(trim((string) ($in['google_verification'] ?? '')), 0, 300)] as $key => $value) {

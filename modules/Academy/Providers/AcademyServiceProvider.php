@@ -2,7 +2,10 @@
 
 namespace Modules\Academy\Providers;
 
+use App\Http\Controllers\Front\SitemapController;
 use App\Support\AccountMenu;
+use App\Support\SitemapTypes;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
@@ -12,9 +15,11 @@ use Modules\Academy\Console\ImportWooCommerceCommand;
 use Modules\Academy\Console\LegacyRestoreCommand;
 use Modules\Academy\Listeners\ShopEnrollmentSync;
 use Modules\Academy\Models\Course;
+use Modules\Academy\Models\CourseCategory;
 use Modules\Academy\Services\EnrollmentService;
 use Modules\Academy\Services\ProgressService;
 use Modules\Academy\Support\AcademySettings;
+use Modules\Academy\Support\CourseSeo;
 
 /**
  * ماژول آموزش — فقط وقتی فعال است بارگذاری می‌شود (`App\Modules\ModuleManager::loadActive`).
@@ -46,6 +51,7 @@ class AcademyServiceProvider extends ServiceProvider
         $this->loadMigrationsFrom(module_path('academy', 'Database/Migrations'));
         $this->loadViewsFrom(module_path('academy', 'Resources/views'), 'academy');
         $this->bootShopBridge();
+        $this->bootSitemap();
 
         // loadRoutesFrom گروه web را خودکار اضافه نمی‌کند (docs/ARCHITECTURE.md) ⇒ نشست، CSRF و ورود
         Route::middleware('web')->group(function (): void {
@@ -57,6 +63,58 @@ class AcademyServiceProvider extends ServiceProvider
 
         if ($this->app->runningInConsole()) {
             $this->commands([ImportRocketCommand::class, ImportWooCommerceCommand::class, LegacyRestoreCommand::class]);
+        }
+    }
+
+    /**
+     * دوره‌ها و دسته‌های دوره در نقشه‌ی سایت (`/sitemap-courses.xml`، `/sitemap-course-categories.xml`).
+     *
+     * فقط دوره‌ی منتشرشده؛ فهرست دوره‌ها اول نقشه‌ی دوره‌ها می‌آید، مثل آرشیو نوشته‌ها اول نقشه‌ی برگه‌ها.
+     * دسته‌ای می‌آید که صفحه‌اش دوره‌ای نشان می‌دهد: دوره‌ی منتشرشده در خودش یا یکی از زیردسته‌های
+     * مستقیمش (`CourseCatalog::paginate()`)؛ دسته‌ی خالی بن‌بست است. ذخیره و حذف دوره یا دسته کش نقشه را پاک می‌کند.
+     *
+     * @return void
+     */
+    private function bootSitemap(): void
+    {
+        if (! class_exists(SitemapTypes::class)) {
+            return;
+        }
+
+        SitemapTypes::register('courses', 'دوره‌ها', static function (int $limit): Collection {
+            if (! Schema::hasTable('courses')) {
+                return collect();
+            }
+            $courses = Course::query()->published()->latest('published_at')->limit(max(0, $limit - 1))
+                ->get(['id', 'slug', 'cover', 'published_at', 'updated_at']);
+
+            return collect([['loc' => route('academy.catalog'), 'lastmod' => $courses->max('updated_at'), 'image' => null]])
+                ->concat($courses->map(fn (Course $course): array => [
+                    'loc'     => route('academy.course', $course->slug),
+                    'lastmod' => $course->updated_at ?? $course->published_at,
+                    'image'   => CourseSeo::coverUrl($course),
+                ]));
+        });
+
+        SitemapTypes::register('course-categories', 'دسته‌های دوره', static function (int $limit): Collection {
+            if (! Schema::hasTable('course_categories')) {
+                return collect();
+            }
+            $withCourses = Course::query()->published()->whereNotNull('category_id')->distinct()->pluck('category_id');
+            $parents = CourseCategory::query()->whereIn('id', $withCourses)->whereNotNull('parent_id')->pluck('parent_id');
+
+            return CourseCategory::query()->active()->whereIn('id', $withCourses->merge($parents)->unique()->values())
+                ->orderBy('order_column')->limit($limit)->get(['id', 'slug', 'updated_at'])
+                ->map(fn (CourseCategory $category): array => [
+                    'loc'     => route('academy.category', $category->slug),
+                    'lastmod' => $category->updated_at,
+                    'image'   => null,
+                ]);
+        });
+
+        foreach ([Course::class, CourseCategory::class] as $model) {
+            $model::saved(static fn () => SitemapController::flushCache());
+            $model::deleted(static fn () => SitemapController::flushCache());
         }
     }
 
