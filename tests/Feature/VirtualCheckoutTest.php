@@ -195,16 +195,16 @@ it('does not promise a shipping step on the cart page of a digital cart', functi
     $this->actingAs($physical)->get(route('shop.cart.index'))->assertOk()->assertSee('هزینه ارسال');
 });
 
-it('renders the module fallback views without an address', function () {
+it('renders the checkout views without an address', function () {
     $customer = vcCustomerWith(vcProduct(true));
-    // ویوهای خود ماژول (برای قالبی که تسویه‌حساب را بازنویسی نکرده)، نه نسخه‌ی bootstrap-classic
-    app('view')->replaceNamespace('shop', base_path('modules/Shop/Resources/views'));
+    // از ۲۰۲۶-۱۲-۰۸ نسخه‌ی ماژولیِ این ویوها (مشتق RedParts) حذف شد: قالب پایه (bootstrap-classic)
+    // پشتوانه‌ی هر قالبی است که تسویه‌حساب را بازنویسی نکرده — ThemeService::BASE_THEME.
 
     $this->actingAs($customer)->get(route('shop.checkout.coupon'))->assertOk()
         ->assertDontSee('هزینه ارسال')
         ->assertSee(route('shop.cart.index'), false);
     $this->actingAs($customer)->get(route('shop.checkout.review'))->assertOk()
-        ->assertSee('مرور سفارش')
+        ->assertSee('مرور نهایی سفارش')
         ->assertDontSee('آدرس تحویل')
         ->assertDontSee('هزینه ارسال');
 });

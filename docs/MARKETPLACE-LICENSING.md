@@ -20,22 +20,23 @@
    نقض شرایط Envato است. پیش از هر کاری باید با مشاور حقوقی روشن شود چه شخص/شرکتی، با اقامت واقعی
    کجا، صاحب حساب می‌شود. (یک CMS لاراولی مستقل معمولاً در CodeCanyon ‹ PHP Scripts عرضه می‌شود، نه
    ThemeForest.)
-2. **RedParts (اثر Kos، ThemeForest item 24735474).** Envato اجازه‌ی گذاشتن آیتم نویسنده‌ی دیگر در
-   فایل دانلودی را فقط با لایسنس Extended + اجازه‌ی کتبی صاحب اثر + داخل یک آیتم بزرگ‌تر اصیل می‌دهد.
-   این‌ها باید از بسته‌ی فروش بیرون بمانند یا بازنویسی شوند:
-   - `template/` (کل HTML مرجع؛ در `release_exclude` هست)
-   - `public/themes/default-shop/`، `resources/themes/default-shop/` (قالب «RedShop»)
-   - `public/themes/demo-theme/`، `resources/themes/demo-theme/` (از assets همان قالب استفاده می‌کند)
-   - `resources/views/layouts/app.blade.php` (CSS ردپارتس را با `theme_asset()` لود می‌کند) و
-     `resources/js/redshop-customizer.js`
-   - ویوهای Blade با مارک‌آپ ردپارتس که هنوز override بوت‌استرپ ندارند: `frontend/faq`،
-     `auth/login`، `frontend/shop/index` (ریشه، کد مرده)، `frontend/home-2`،
-     `components/theme/featured-product-card*`، `widgets/types/search`/`product_search`،
-     `modules/FlashSale/.../deal-zone`، ویوهای `modules/Aggregator/.../front/products/*`.
-     (فهرست با اسکن کلاس‌های BEM مشترک با `template/css/style.css` به‌دست آمد: ۳۷ فایل با ≥۵ کلاس
-     مشترک، که بیشترشان در `bootstrap-classic` override شده‌اند.)
-   - مسیر درست: قالب RedShop به ریپوی همان سایت‌هایی برود که لایسنس RedParts دارند (هر لایسنس = یک
-     سایت)، و هسته فقط با `bootstrap-classic` منتشر شود.
+2. ~~**RedParts (اثر Kos، ThemeForest item 24735474).**~~ ✅ **رفع شد ۲۰۲۶-۱۲-۰۸** (به دستور کاربر:
+   «برای نمونه گذاشته بودم، حذفش کن»). حذف شد: `template/`، قالب‌های `default-shop` («RedShop») و
+   `demo-theme` (هر دو پوشه‌ی `public/` و `resources/`)، کاستومایزر RedShop (کنترلر، `ThemeColor`،
+   `config/theme.php`، ویو، `redshop-customizer.js`)، ۵۰ ویوی ریشه/ماژول که یا مرده بودند یا قالب
+   پایه override شان می‌کرد (`layouts/app`، `frontend/home`، `_header`/`_footer`، هدرهای
+   `classic-1..5`، ۲۷ ویوی `shop::front.*`، …). ۱۵ آیکون SVG کپی‌شده (جستجو، فلش، بستن، قلب، سبد، …)
+   در ویوهای زنده با آیکون‌های خودمان و ۲ تصویر نمونه با `public/images/placeholders/*.svg` جایگزین شد.
+   اسکن ۱۴۷۴ مسیر SVG قالب روی کل کد ⇒ صفر تطابق.
+   - جای خالی را **قالب پایه** پر می‌کند (`ThemeService::BASE_THEME` = `bootstrap-classic`): پشتوانه‌ی
+     ویو/asset هر قالب دیگر، قالب سایت وقتی قالبی فعال نیست، و migration
+     `2026_12_08_000001_remove_redparts_themes` سایتی را که RedShop فعال داشت به آن منتقل می‌کند.
+   - **باقی‌مانده (ریسک کم):** چند ویوی زنده هنوز **نام کلاس‌های** BEM ردپارتس را دارند (`frontend/faq`،
+     `auth/*`، `widgets/types/*`، `modules/FlashSale/.../deal-zone`، `modules/Aggregator/.../front/products/*`)
+     — بدون CSS/آیکون/تصویر ردپارتس؛ نام کلاس به‌تنهایی اثر خلاقانه‌ی قابل‌حمایت نیست [محتمل]. بازطراحی
+     این صفحه‌ها روی Bootstrap 5 کار جدای UI است.
+   - سایتی که خودش لایسنس RedParts دارد و این قالب را می‌خواهد: کپی قالب را در **ریپوی همان سایت**
+     نگه دارد، نه در هسته.
 3. **کد GPLv3 المنتور پرو در ویجت «نمونه کار».** `modules/ArtMentor/Resources/views/widgets/portfolio.blade.php`
    (CSS پایه عیناً از `widget-posts.min.css` 3.32 + کلاس‌های `elementor-*`) و
    `public/js/artmentor/portfolio.js` (هندلرهای Posts/Portfolio منتقل‌شده). Envato «100% GPL» را فقط برای

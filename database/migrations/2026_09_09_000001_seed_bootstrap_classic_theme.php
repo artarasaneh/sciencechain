@@ -22,14 +22,8 @@ return new class extends Migration
 
     public function down(): void
     {
-        // اگر این قالب فعال است، قبل از حذف رکورد، RedShop را دوباره فعال می‌کنیم
-        // تا سایت بدون قالب فعال نماند.
-        $theme = Theme::where('slug', 'bootstrap-classic')->first();
-
-        if ($theme && $theme->is_active) {
-            Theme::where('slug', 'default-shop')->update(['is_active' => true]);
-        }
-
+        // قالب RedShop که قبلاً اینجا دوباره فعال می‌شد از ۲۰۲۶-۱۲-۰۸ از هسته حذف شده است؛
+        // بدون رکورد هم ThemeService همین قالب را از روی پوشه‌اش به‌عنوان قالب پایه برمی‌گرداند.
         Theme::where('slug', 'bootstrap-classic')->delete();
     }
 };

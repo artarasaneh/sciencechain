@@ -117,19 +117,13 @@ Only production packages are listed (`composer install --no-dev`).
   `licenses/LGPL-3.0.txt`, `licenses/GPL-3.0.txt`. The DejaVu fonts bundled by
   dompdf keep their own license in `vendor/dompdf/dompdf/lib/fonts/`.
 
-## 6. Not part of the marketplace edition
+## 6. Removed third-party template
 
-The following folders exist in the development repository but **must not be
-included in any package sold or redistributed as ArtaCMS**, because they are, or
-are derived from, a third-party commercial item whose licence does not allow
-redistribution inside another product:
-
-- `template/` (static HTML reference), `public/themes/default-shop/`,
-  `resources/themes/default-shop/`, `public/themes/demo-theme/`,
-  `resources/themes/demo-theme/` and the views that load their CSS: derived from
-  the **RedParts – Auto Parts HTML Template** by Kos (ThemeForest item 24735474).
-  The jQuery, Owl Carousel, PhotoSwipe, Select2, noUiSlider and Font Awesome 5
-  copies inside those themes are MIT/OFL/CC BY, but they ship only with these
-  themes.
+Earlier development copies of the **RedParts – Auto Parts HTML Template** by Kos
+(ThemeForest item 24735474) — the `template/` folder and the `default-shop` /
+`demo-theme` themes with the views, icons and images derived from them — were
+removed from ArtaCMS on 2026-12-08. No part of that item ships with ArtaCMS.
+Placeholder images in `public/images/placeholders/` are original work of the
+ArtaCMS authors.
 
 See `docs/MARKETPLACE-LICENSING.md` for the release checklist.

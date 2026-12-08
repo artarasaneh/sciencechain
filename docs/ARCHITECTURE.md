@@ -5,6 +5,13 @@
 
 ## زنجیره لایه‌ها (نهایی — تغییر نده)
 
+> ⚠️ **۲۰۲۶-۱۲-۰۸ — قالب RedParts از هسته حذف شد.** نسخه‌ی ریشه‌ی `layouts/app`، `frontend/home`،
+> `frontend/partials/_footer`/`_header`، `components/theme/header(s)`، `frontend/posts/*`، `errors/404`
+> و ۲۷ ویوی `shop::front.*` ماژول دیگر وجود ندارند؛ همه از `resources/themes/bootstrap-classic/views`
+> (قالب پایه، `ThemeService::BASE_THEME`) خوانده می‌شوند. زنجیره‌ی جستجو: قالب فعال ← قالب پایه ←
+> `resources/views`/ماژول. نام ویوها (`layouts.app`، `frontend.layouts.app`، …) و قوانین زیر همان است؛
+> فقط فایل واقعی‌شان حالا داخل قالب پایه است. ردیف‌ها/CSS fixهای `default-shop` پایین‌تر تاریخی‌اند.
+
 ```
 layouts.app  (master — full HTML, header, footer)
     ├── frontend.layouts.app  (extends layouts.app — SEO stack + Alpine.js + @yield('page-content'))
