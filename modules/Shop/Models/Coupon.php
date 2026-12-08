@@ -55,7 +55,49 @@ class Coupon extends Model
     }
 
     /**
+     * آیا کوپن به محصول یا دسته‌ی خاصی محدود است؟ (۲۰۲۶-۱۲-۰۸)
+     *
+     * @return bool
+     */
+    public function isRestricted(): bool
+    {
+        return ! empty($this->product_ids) || ! empty($this->category_ids);
+    }
+
+    /**
+     * از این محصولات، کدام‌ها تخفیف این کوپن را می‌گیرند (۲۰۲۶-۱۲-۰۸).
+     *
+     * کوپن بی‌محدودیت ⇐ همه. کوپن محدود ⇐ محصولی که در `product_ids` است یا مستقیم در یکی از دسته‌های
+     * `category_ids` (یکی کافی است، مثل ووکامرس). با همین قاعده هر کوپنی که `CouponService::validate()` بپذیرد
+     * دست‌کم یک قلم مشمول دارد، چون آن تابع وقتی هر دو محدودیت پر است هر دو را جدا می‌سنجد. زیردسته حساب
+     * نمی‌شود (در ووکامرس می‌شود)، چون `validate()` هم فقط دسته‌ی مستقیم را می‌بیند و پذیرفتن و تخفیف باید یک
+     * تعریف داشته باشند.
+     *
+     * @param  array<int, int|string|null>  $productIds
+     * @return array<int, int>
+     */
+    public function eligibleProductIds(array $productIds): array
+    {
+        $productIds = array_values(array_unique(array_map('intval', array_filter($productIds))));
+        if (! $this->isRestricted() || $productIds === []) {
+            return $productIds;
+        }
+
+        $eligible = array_intersect($productIds, array_map('intval', $this->product_ids ?? []));
+        if (! empty($this->category_ids)) {
+            $byCategory = Product::query()->whereIn('id', $productIds)
+                ->whereHas('categories', fn (Builder $q) => $q->whereIn('product_categories.id', $this->category_ids))
+                ->pluck('id')->map(fn ($id) => (int) $id)->all();
+            $eligible = array_merge($eligible, $byCategory);
+        }
+
+        return array_values(array_unique($eligible));
+    }
+
+    /**
      * محاسبه مبلغ تخفیف برای یک مبلغ سبد
+     *
+     * کوپن محدود به محصول یا دسته باید جمع همان اقلام را بگیرد (`Cart::couponSubtotal()`)، نه کل سبد.
      */
     public function calculateDiscount(int $subtotal): int
     {

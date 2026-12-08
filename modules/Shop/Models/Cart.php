@@ -51,7 +51,28 @@ class Cart extends Model
         if (! $this->coupon) {
             return 0;
         }
-        return $this->coupon->calculateDiscount($this->subtotal());
+        return $this->coupon->calculateDiscount($this->couponSubtotal());
+    }
+
+    /**
+     * جمع اقلامی که کوپن سبد شاملشان می‌شود (۲۰۲۶-۱۲-۰۸).
+     *
+     * کوپن بی‌محدودیت ⇐ کل سبد. کوپن محدود به محصول یا دسته ⇐ فقط همان اقلام (`Coupon::eligibleProductIds()`)؛
+     * پیش از این کوپن ۱۰۰٪ یک دوره کل سبد را رایگان می‌کرد.
+     *
+     * @return int
+     */
+    public function couponSubtotal(): int
+    {
+        if (! $this->coupon?->isRestricted()) {
+            return $this->subtotal();
+        }
+
+        $eligible = $this->coupon->eligibleProductIds($this->items->pluck('product_id')->all());
+
+        return $this->items
+            ->filter(fn ($item) => in_array((int) $item->product_id, $eligible, true))
+            ->sum(fn ($item) => $item->price * $item->quantity);
     }
 
     /** مبلغ هزینه ارسال (فاز ۶ تکمیل می‌شود) */
