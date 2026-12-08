@@ -111,10 +111,13 @@
                                 <span>- {{ number_format($summary['discount']) }} تومان</span>
                             </div>
                         @endif
+                        {{-- سبد مجازی (دوره، فایل) ارسال ندارد؛ «در مرحله بعد» گام ارسالی را وعده می‌داد که نمی‌آید (۲۰۲۶-۱۲-۰۸) --}}
+                        @if($cart->needsShipping())
                         <div class="d-flex justify-content-between mb-2">
                             <span class="text-muted">هزینه ارسال</span>
                             <span>{{ $summary['shipping'] > 0 ? number_format($summary['shipping']) . ' تومان' : 'در مرحله بعد' }}</span>
                         </div>
+                        @endif
                         <hr>
                         <div class="d-flex justify-content-between fw-bold fs-5 mb-3">
                             <span>مبلغ قابل پرداخت</span>

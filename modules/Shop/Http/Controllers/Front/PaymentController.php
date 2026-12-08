@@ -40,9 +40,10 @@ class PaymentController extends Controller
         }
 
         // محاسبه مبلغ نهایی از session checkout
+        $delivery  = $this->delivery($cart);
         $subtotal  = $cart->subtotal();
         $discount  = $cart->couponDiscount();
-        $shipping  = (int) session('checkout.shipping_cost', 0);
+        $shipping  = $delivery['shipping_cost'];
 
         if ($cart->coupon?->type === 'free_shipping') {
             $shipping = 0;
@@ -52,7 +53,7 @@ class PaymentController extends Controller
 
         // جمع ۰ (محصول رایگان یا تخفیف ۱۰۰٪): درگاه کلاً کنار می‌رود
         if ($total <= 0) {
-            return $this->placeFreeOrder($request, $cart);
+            return $this->placeFreeOrder($request, $cart, $delivery);
         }
 
         // درگاه پیش‌فرض از config — می‌توان از form هم دریافت کرد
@@ -81,12 +82,7 @@ class PaymentController extends Controller
 
         if ($payment) {
             $payment->update([
-                'gateway_data' => array_merge($payment->gateway_data ?? [], [
-                    'cart_id'         => $cart->id,
-                    'address_id'      => session('checkout.address_id'),
-                    'shipping_method' => session('checkout.shipping_method'),
-                    'shipping_cost'   => session('checkout.shipping_cost', 0),
-                ]),
+                'gateway_data' => array_merge($payment->gateway_data ?? [], ['cart_id' => $cart->id], $delivery),
             ]);
         }
 
@@ -100,9 +96,33 @@ class PaymentController extends Controller
     }
 
     /**
-     * سفارش ۰ تومانی: بدون درگاه، پرداخت‌شده (`FreeOrderService`).
+     * آدرس و ارسالِ سفارشِ این سبد از session تسویه‌حساب (۲۰۲۶-۱۲-۰۸).
+     *
+     * سبد مجازی (`Cart::needsShipping()`) هیچ‌کدام را ندارد، حتی اگر session از تسویه‌ی ناتمامِ قبلی
+     * با کالای فیزیکی آدرس و هزینه‌ی ارسال نگه داشته باشد؛ وگرنه آن هزینه روی خرید دوره می‌نشست.
+     *
+     * @param  \Modules\Shop\Models\Cart  $cart
+     * @return array{address_id: int|null, shipping_method: string|null, shipping_cost: int}
      */
-    private function placeFreeOrder(Request $request, \Modules\Shop\Models\Cart $cart): RedirectResponse
+    private function delivery(\Modules\Shop\Models\Cart $cart): array
+    {
+        if (! $cart->needsShipping()) {
+            return ['address_id' => null, 'shipping_method' => null, 'shipping_cost' => 0];
+        }
+
+        return [
+            'address_id'      => session('checkout.address_id'),
+            'shipping_method' => session('checkout.shipping_method'),
+            'shipping_cost'   => (int) session('checkout.shipping_cost', 0),
+        ];
+    }
+
+    /**
+     * سفارش ۰ تومانی: بدون درگاه، پرداخت‌شده (`FreeOrderService`).
+     *
+     * @param  array{address_id: int|null, shipping_method: string|null, shipping_cost: int}  $delivery
+     */
+    private function placeFreeOrder(Request $request, \Modules\Shop\Models\Cart $cart, array $delivery): RedirectResponse
     {
         $userId = (int) auth()->id();
 
@@ -120,11 +140,7 @@ class PaymentController extends Controller
         }
 
         try {
-            $payment = $this->freeOrders->place($cart, $userId, $request->ip(), [
-                'address_id'      => session('checkout.address_id'),
-                'shipping_method' => session('checkout.shipping_method'),
-                'shipping_cost'   => session('checkout.shipping_cost', 0),
-            ]);
+            $payment = $this->freeOrders->place($cart, $userId, $request->ip(), $delivery);
         } catch (\Throwable $e) {
             report($e);
 

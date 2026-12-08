@@ -5,11 +5,13 @@ namespace Modules\Academy\Providers;
 use App\Support\AccountMenu;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\ServiceProvider;
 use Modules\Academy\Console\ImportRocketCommand;
 use Modules\Academy\Console\ImportWooCommerceCommand;
 use Modules\Academy\Console\LegacyRestoreCommand;
 use Modules\Academy\Listeners\ShopEnrollmentSync;
+use Modules\Academy\Models\Course;
 use Modules\Academy\Services\EnrollmentService;
 use Modules\Academy\Services\ProgressService;
 use Modules\Academy\Support\AcademySettings;
@@ -77,5 +79,13 @@ class AcademyServiceProvider extends ServiceProvider
         Event::listen(\Modules\Shop\Events\PaymentSucceeded::class, [ShopEnrollmentSync::class, 'handlePaymentSucceeded']);
         Event::listen(\Modules\Shop\Events\OrderStatusChanged::class, [ShopEnrollmentSync::class, 'handleStatusChanged']);
         Event::listen(\Modules\Shop\Events\PaymentRefunded::class, [ShopEnrollmentSync::class, 'handleRefunded']);
+
+        // محصول دوره ارسال ندارد: تسویه‌حساب آدرس و روش ارسال نمی‌پرسد (۲۰۲۶-۱۲-۰۸). ملاک اتصال به دوره
+        // است، نه علامت «دانلودی» محصول: واردکننده آن را نمی‌زند و فرم پنل فروشگاه فیلدش را ندارد.
+        if (class_exists(\Modules\Shop\Support\VirtualProducts::class)) {
+            \Modules\Shop\Support\VirtualProducts::register('academy', static fn (array $productIds): array => Schema::hasTable('courses')
+                ? Course::query()->whereIn('product_id', $productIds)->pluck('product_id')->all()
+                : []);
+        }
     }
 }
