@@ -30,7 +30,10 @@ Route::middleware(['auth', 'admin'])->group(function () {
     // ArtMentor — ویرایشگر JSON config
     Route::prefix('builder')->name('builder.')->group(function () {
         Route::get('/{page}', [PageBuilderController::class, 'edit'])->name('edit');
+        // ۲۰۲۶-۱۲-۰۸ — کانواس iframe: همان صفحه‌ی منتشرشده + لایه‌ی ویرایشگر
+        Route::get('/{page}/canvas-frame', [PageBuilderController::class, 'canvasFrame'])->name('canvas-frame');
     });
+    Route::post('/api/builder/{page}/canvas-render', [PageBuilderController::class, 'canvasRender'])->name('builder.canvas-render');
 
     // ArtMentor برای پست‌ها
     Route::get('/builder-post/{post}', [PostBuilderController::class, 'edit'])->name('post-builder.edit');

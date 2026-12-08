@@ -1281,6 +1281,19 @@
     }
 @endphp
 <script id="pb-config-data" type="application/json">{!! json_encode($builderConfig ?? $page->config ?? ['version'=>'1.0','containers'=>[]]) !!}</script>
+{{-- کانواس نسخه‌ی ۲ (iframe): برای برگه‌ها (PageBuilderController::edit آدرس‌ها را می‌دهد؛ نه
+     نوشته/سربرگ/پاورقی/الگوی آیتم حلقه). از ۲۰۲۶-۱۲-۰۸ (فاز د) پیش‌فرض است؛ ?canvas=v1|v2 یا
+     دکمه‌ی نوار بالا انتخاب را در localStorage نگه می‌دارد. --}}
+<script>
+    window.PB_CANVAS_FRAME_URL = @json($builderCanvasFrameUrl ?? null);
+    window.PB_CANVAS_RENDER_URL = @json($builderCanvasRenderUrl ?? null);
+    window.PB_CANVAS_V2 = (function () {
+        if (!window.PB_CANVAS_FRAME_URL) return false;
+        var q = new URLSearchParams(window.location.search).get('canvas');
+        if (q === 'v2' || q === 'v1') { try { localStorage.setItem('pbCanvasMode', q); } catch (e) {} return q === 'v2'; }
+        try { return localStorage.getItem('pbCanvasMode') !== 'v1'; } catch (e) { return true; }
+    })();
+</script>
 <script>window.PB_MAX_NESTING_DEPTH = {{ (int) config('builder.max_nesting_depth', 10) }};</script>
 {{-- ادامه ۱۸۱ — @change.window="autoSave()" که این‌جا بود حذف شد: طبق
      تصمیم صریح کاربر، دیگه هیچ تغییری نباید خودکار توی DB ذخیره بشه، فقط
@@ -1376,6 +1389,14 @@
                     <i class="fa-solid fa-arrow-right" aria-hidden="true"></i> بازگشت
                 </a>
             @endif
+            {{-- سوییچ کانواس قدیمی/جدید (iframe) تا حذف کانواس قدیمی — کانواس جدید از فاز د پیش‌فرض است --}}
+            @if(!empty($builderCanvasFrameUrl))
+                <button type="button" class="pb-btn pb-btn-ghost" @click="toggleCanvasMode()"
+                        :title="canvasV2 ? 'بازگشت به کانواس قدیمی' : 'کانواس جدید: دقیقاً همان صفحه‌ی منتشرشده'"
+                        :style="canvasV2 ? 'background:#1967d2;color:#fff;border-color:#1967d2' : ''">
+                    <i class="fa-solid fa-display" aria-hidden="true"></i> <span style="white-space:nowrap">کانواس جدید</span>
+                </button>
+            @endif
             <a href="{{ $builderPreviewUrl ?? '/page/' . $page->slug }}" target="_blank" class="pb-btn pb-btn-ghost" style="text-decoration:none">پیش‌نمایش &#8599;</a>
 
             {{-- ادامه ۱۸۱ — دو لینک میان‌بر ادمین، هر دو در تب جدید (دقیقاً
@@ -1427,7 +1448,7 @@
     <div id="pb-app">
 
         <!-- CANVAS -->
-        <div id="pb-canvas-wrap" @click.self="selected = null" :style="canvasWrapStyle()">
+        <div id="pb-canvas-wrap" @click.self="selected = null" :style="canvasV2 ? 'padding:0;overflow:hidden' : canvasWrapStyle()">
 
             {{-- ادامه ۱۷۵ — بنر راهنمای «منبع پویا»، فقط وقتی خودِ همین
                  صفحه یک الگوی شبکه‌حلقه‌ست (template_type='loop-item') —
@@ -1469,6 +1490,7 @@
                 @include('artmentor::partials.container-node')
             </template>
 
+            <template x-if="!canvasV2">
             <div id="pb-canvas">
 
                 <!-- Hover + Custom CSS injection (Part A — file 02, Part D — file 06) -->
@@ -1760,6 +1782,25 @@
                 </div>
 
             </div>
+            </template>
+
+            {{-- ═══ کانواس نسخه‌ی ۲ (۲۰۲۶-۱۲-۰۸) — iframe از خودِ صفحه‌ی منتشرشده ═══
+                 همان layout/CSS/JS قالب و همان رندرر PHP سایت (PageRenderer)؛ عرض iframe = عرض
+                 دستگاه فعال ⇒ @media واقعی. منطق: js/canvas-v2.js (ویرایشگر) + js/canvas-frame.js (داخل iframe). --}}
+            <template x-if="canvasV2">
+                <iframe id="pb-canvas-frame" :src="canvasFrameUrl" :style="canvasFrameStyle()" title="کانواس"></iframe>
+            </template>
+            {{-- انتخاب‌گر ساختار کانتینر تازه — همان partial کانواس قدیمی، شناور روی کادر واقعی
+                 کانتینر در iframe (جا و ارتفاع: canvas-v2.js ‹ _canvasPickerLoop). --}}
+            <template x-if="canvasV2">
+                <div id="pb-canvas-picker" style="position:absolute;display:none;z-index:5;box-sizing:border-box">
+                    <template x-for="node in canvasPickerNodes()" :key="node.id">
+                        <div>
+                            @include('artmentor::partials._structure_picker', ['n' => 'node'])
+                        </div>
+                    </template>
+                </div>
+            </template>
         </div>
 
         <!-- UNIFIED LEFT PANEL -->

@@ -99,7 +99,7 @@ test.beforeEach(async ({ page }) => {
 // before-canvas-verification.spec.mjs — بعد از لود، config رو صریحاً به
 // یک کپی تازه‌ی SCRATCH_CONFIG برمی‌گردونیم و isDirty رو false می‌کنیم.
 async function gotoFresh(page) {
-    await page.goto(`/builder/${PAGE_ID}`, { waitUntil: 'networkidle', timeout: 15000 });
+    await page.goto(`/builder/${PAGE_ID}?canvas=v1`, { waitUntil: 'networkidle', timeout: 15000 });
     await page.evaluate((fresh) => {
         const el = document.querySelector('[x-data]');
         const data = Alpine.$data(el);

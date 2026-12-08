@@ -6,9 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Models\Page;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
+use Modules\ArtMentor\Support\PageRenderer;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class PageBuilderController extends Controller
@@ -110,6 +112,12 @@ class PageBuilderController extends Controller
         // الگوی loop-item‌ه (نه هر صفحه‌ی معمولی)، یک بنر همیشه-نمایان و
         // غیرقابل‌چشم‌پوشی بالای کانواس نشون بده.
         $isLoopItemTemplate = $page->template_type === 'loop-item';
+        // ۲۰۲۶-۱۲-۰۸ — کانواس نسخه‌ی ۲: iframe از خودِ صفحه‌ی منتشرشده + رندر بخش‌ها با
+        // همان PageRenderer سایت (canvasFrame/canvasRender) — پیش‌فرض برگه‌ها. الگوی آیتم شبکه‌ی
+        // حلقه «صفحه‌ی منتشرشده» ندارد (روی سایت به‌ازای هر رکورد داخل شبکه رندر می‌شود) ⇒ هنوز
+        // کانواس قدیمی.
+        $builderCanvasFrameUrl  = $isLoopItemTemplate ? null : route('builder.canvas-frame', $page);
+        $builderCanvasRenderUrl = $isLoopItemTemplate ? null : route('builder.canvas-render', $page);
 
         return view('artmentor::index', compact(
             'page',
@@ -120,8 +128,72 @@ class PageBuilderController extends Controller
             'builderPreviewUrl',
             'builderUpdatedAt',
             'builderReturnUrl',
-            'isLoopItemTemplate'
+            'isLoopItemTemplate',
+            'builderCanvasFrameUrl',
+            'builderCanvasRenderUrl'
         ));
+    }
+
+    /**
+     * کانواس ویرایشگر (iframe) — همان view صفحه‌ی منتشرشده (artmentor::render) با همان
+     * layout/CSS/JS قالب؛ تنها فرق: بخش‌ها را ویرایشگر از canvasRender() تزریق می‌کند
+     * (پیش‌نویسِ در حافظه‌ی ویرایشگر، نه نسخه‌ی ذخیره‌شده) و لایه‌ی انتخاب/هاور
+     * (_canvas_frame_scripts) اضافه می‌شود. رندر با PageRenderer::asVisitor() ⇒ سربرگ/ویجت‌های
+     * وابسته به ورود همان چیزی را نشان می‌دهند که بازدیدکننده می‌بیند.
+     *
+     * @param  Page  $page
+     * @return Response
+     */
+    public function canvasFrame(Page $page): Response
+    {
+        \App\Support\PageSeo::apply($page);
+
+        // مثل بازدیدکننده (نه ادمین) — همان چیزی که صفحه‌ی منتشرشده نشان می‌دهد
+        return response(PageRenderer::asVisitor(
+            fn () => view('artmentor::render', ['page' => $page, 'pbCanvasFrame' => true])->render()
+        ));
+    }
+
+    /**
+     * رندر بخش‌های کانواس از روی config در حافظه‌ی ویرایشگر — با همان PageRenderer
+     * صفحه‌ی منتشرشده. CSS کل برگه هر بار برمی‌گردد (ارزان و بدون کوئری سنگین)؛ HTML فقط
+     * برای بخش‌هایی که ویرایشگر خواسته (sections خالی = همه).
+     *
+     * @param  Request  $request
+     * @param  Page  $page
+     * @return JsonResponse
+     */
+    public function canvasRender(Request $request, Page $page): JsonResponse
+    {
+        $request->validate([
+            'containers' => 'present|array',
+            'sections'   => 'nullable|array',
+        ]);
+
+        $containers = array_values(array_filter((array) $request->input('containers', []), 'is_array'));
+        $wanted     = array_map('strval', (array) $request->input('sections', []));
+
+        $start = microtime(true);
+        [$css, $sections] = PageRenderer::asVisitor(function () use ($page, $containers, $wanted) {
+            $loopRecord = PageRenderer::boot($page);
+            $sections   = [];
+            foreach ($containers as $container) {
+                $id = (string) ($container['id'] ?? '');
+                if ($id === '' || ($wanted !== [] && !in_array($id, $wanted, true))) {
+                    continue;
+                }
+                $sections[$id] = PageRenderer::section($container, $loopRecord);
+            }
+
+            return [PageRenderer::css($containers), $sections];
+        });
+
+        return response()->json([
+            'responsiveCss' => $css['responsive'],
+            'customCss'     => $css['custom'],
+            'sections'      => (object) $sections,
+            'ms'            => (int) round((microtime(true) - $start) * 1000),
+        ]);
     }
 
     /**

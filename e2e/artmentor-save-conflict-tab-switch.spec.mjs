@@ -55,7 +55,7 @@ test('switching away from the tab and back does not poison later saves with a fa
     const ctx = await setup();
     try {
         await login(page, ctx);
-        await page.goto(`/builder/${ctx.pageId}`);
+        await page.goto(`/builder/${ctx.pageId}?canvas=v1`);
         await page.waitForSelector('#pb-canvas', { timeout: 20000 });
         await page.waitForFunction(() => { const el = document.querySelector('[x-data]'); return !!(el && window.Alpine && Alpine.$data(el).config); });
 

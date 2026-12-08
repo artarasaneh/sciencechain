@@ -16,6 +16,8 @@ export default defineConfig({
                 'resources/js/bs-particles.js',
                 'resources/js/bootstrap-customizer.js',
                 'modules/ArtMentor/Resources/js/pagebuilder.js',
+                // کانواس iframe ویرایشگر (۲۰۲۶-۱۲-۰۸) — فقط داخل صفحه‌ی canvas-frame لود می‌شود
+                'modules/ArtMentor/Resources/js/canvas-frame.js',
             ],
             refresh: true,
         }),

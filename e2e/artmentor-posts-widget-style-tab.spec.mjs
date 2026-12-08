@@ -30,7 +30,7 @@ async function loginAndOpenBuilder(page, { EMAIL, PASSWORD, pageId }) {
     await form.locator('input[type=email]').fill(EMAIL);
     await form.locator('input[type=password]').fill(PASSWORD);
     await Promise.all([page.waitForURL((u) => !u.pathname.endsWith('/login')), form.locator('button[type=submit]').click()]);
-    await page.goto(`/builder/${pageId}`);
+    await page.goto(`/builder/${pageId}?canvas=v1`);
     await page.waitForSelector('#pb-canvas', { timeout: 15000 });
     await page.waitForFunction(() => {
         const el = document.querySelector('[x-data]');

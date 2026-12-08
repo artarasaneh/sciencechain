@@ -44,7 +44,7 @@ test('breadcrumb + post-meta: palette, canvas preview, live toggles, save and si
     const ctx = await setupPage();
     try {
         await login(page, ctx);
-        await page.goto(`/builder/${ctx.pageId}`);
+        await page.goto(`/builder/${ctx.pageId}?canvas=v1`);
         await page.waitForSelector('#pb-canvas', { timeout: 20000 });
         await page.waitForFunction(() => { const el = document.querySelector('[x-data]'); return !!(el && window.Alpine && Alpine.$data(el).config); });
 

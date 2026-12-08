@@ -5509,7 +5509,7 @@ if (!function_exists('pbRenderWidget')) {
                 // ضد اسپم (۲۰۲۶-۱۱-۱۶) — این فرم کاملاً عمومی است و تا امروز هیچ محافظی نداشت.
                 // honeypot با position:absolute پنهان می‌شود نه display:none (بعضی ربات‌ها
                 // فیلد display:none را رد می‌کنند). منطق: App\Support\SpamGuard
-                $html .= "<div aria-hidden=\"true\" style=\"position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden\">"
+                $html .= "<div aria-hidden=\"true\" style=\"" . \App\Support\SpamGuard::HONEYPOT_STYLE . "\">"
                        . "<input type=\"text\" name=\"" . \App\Support\SpamGuard::HONEYPOT . "\" value=\"\" tabindex=\"-1\" autocomplete=\"off\"></div>"
                        . "<input type=\"hidden\" name=\"" . \App\Support\SpamGuard::TIMESTAMP . "\" value=\"" . htmlspecialchars(\App\Support\SpamGuard::timestamp()) . "\">"
                        . "<input type=\"hidden\" name=\"_widget_id\" value=\"" . htmlspecialchars($widgetId) . "\">"
@@ -5582,7 +5582,7 @@ if (!function_exists('pbRenderWidget')) {
                            . csrf_field()
                            . "<div style=\"margin-bottom:10px\">";
                     if ($showLabels) $html .= "<label style=\"{$labelStyle}\">" . htmlspecialchars($usernameLabel) . "</label>";
-                    $html .= "<input type=\"email\" name=\"email\" value=\"" . e(old('email')) . "\" required autofocus style=\"{$inputStyle}\">"
+                    $html .= "<input type=\"email\" name=\"email\" value=\"" . e(old('email')) . "\" required style=\"{$inputStyle}\">"
                            . "</div>"
                            . "<div style=\"margin-bottom:10px\">";
                     if ($showLabels) $html .= "<label style=\"{$labelStyle}\">" . htmlspecialchars($passwordLabel) . "</label>";

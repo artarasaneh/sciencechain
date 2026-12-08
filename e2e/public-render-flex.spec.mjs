@@ -1,6 +1,6 @@
 import { test, expect } from './_fixtures.mjs';
 
-const BUILDER_URL = '/builder/6';
+const BUILDER_URL = '/builder/6?canvas=v1';
 const PUBLIC_URL = '/test-page';
 
 async function waitForAlpineReady(page) {

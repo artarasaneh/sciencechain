@@ -15,7 +15,7 @@ import { test, expect } from './_fixtures.mjs';
 // not just the .pb-empty-canvas selector itself.
 
 const PAGE_ID = 6;
-const BUILDER_URL = `/builder/${PAGE_ID}`;
+const BUILDER_URL = `/builder/${PAGE_ID}?canvas=v1`;
 
 function rootDropZone(page) {
     return page.locator('.pb-empty-canvas:not(.pb-between-containers)');
