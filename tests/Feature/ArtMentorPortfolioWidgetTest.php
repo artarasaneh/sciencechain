@@ -175,3 +175,18 @@ test('empty result renders nothing on the site but a message in the canvas', fun
         ->not->toContain('pb-portfolio');
     expect(pfPreview($this, ['source' => 'posts']))->toContain('موردی برای نمایش پیدا نشد');
 });
+
+test('canvas preview lets items take :hover (overlay + title) without making the link clickable; the site gets neither rule', function () {
+    pfActingAdmin($this);
+    pfPost('هاور');
+
+    // .pb-widget-preview در کانواس pointer-events:none دارد ⇒ بدون این دو قاعده «پوشش مورد» هیچ‌وقت ظاهر نمی‌شد.
+    expect(pfPreview($this, ['source' => 'posts']))
+        ->toContain('#pb-pf-w_pf .elementor-portfolio-item{pointer-events:auto}')
+        ->toContain('#pb-pf-w_pf .elementor-portfolio-item a{pointer-events:none}');
+
+    view('artmentor::partials._render_functions')->render();
+    expect(pbRenderWidget(['id' => 'w_site', 'widget' => 'portfolio', 'content' => ['source' => 'posts']]))
+        ->toContain('elementor-portfolio-item__overlay')
+        ->not->toContain('pointer-events:auto');
+});

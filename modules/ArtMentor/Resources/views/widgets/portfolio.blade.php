@@ -223,7 +223,14 @@
     // کانواس: .pb-widget-preview عمداً pointer-events:none دارد (اولویت با انتخاب ویجت). در ویرایشگر
     // المنتور فیلتر قابل کلیک است ⇒ فقط دکمه‌های فیلتر دوباره کلیک‌پذیر می‌شوند (کلیک همچنان تا wrapper
     // بالا می‌رود و ویجت را هم انتخاب می‌کند). روی سایت این قاعده لازم نیست و نمی‌آید.
-    if ($isPreview) $scopedCss .= $sel . ' .elementor-portfolio__filter{pointer-events:auto}';
+    // همین محدودیت :hover آیتم‌ها را هم می‌کشت ⇒ «پوشش مورد» و عنوان در کانواس هیچ‌وقت ظاهر نمی‌شدند
+    // (گزارش کاربر ۲۰۲۶-۱۲-۰۸). خودِ article هدف موس می‌شود ولی لینک داخلش نه ⇒ هاور کار می‌کند و کلیک
+    // ویرایشگر را به آدرس آیتم نمی‌برد (مثل ویرایشگر المنتور که لینک‌ها را باز نمی‌کند).
+    if ($isPreview) {
+        $scopedCss .= $sel . ' .elementor-portfolio__filter{pointer-events:auto}'
+                    . $sel . ' .elementor-portfolio-item{pointer-events:auto}'
+                    . $sel . ' .elementor-portfolio-item a{pointer-events:none}';
+    }
     $device = $isPreview ? (string) ($device ?? 'desktop') : '';
     if ($device === 'tablet' || $device === 'mobile') {
         $scopedCss .= $emit($bp[1]);
