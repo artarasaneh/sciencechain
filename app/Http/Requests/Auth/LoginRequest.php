@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Auth;
 
 use App\Models\User;
+use App\Support\UserMerge\UserMerger;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -40,7 +41,9 @@ class LoginRequest extends FormRequest
      *
      * حساب غیرفعال (is_active = false) با رمز درست هم وارد نمی‌شود. callback فقط بعد از رمز درست
      * اجرا می‌شود، پس پیام «حساب غیرفعال است» فقط به کسی می‌رسد که رمز را می‌داند؛ رمز غلط همان
-     * پیام عمومی را می‌گیرد. شکست هر دو در شمارنده‌ی محدودیت تلاش حساب می‌شود.
+     * پیام عمومی را می‌گیرد. شکست هر دو در شمارنده‌ی محدودیت تلاش حساب می‌شود. حسابی که با
+     * `users:merge` در حساب دیگری ادغام شده پیام خودش را می‌گیرد (۲۰۲۶-۱۲-۰۸): «با حساب دیگرت وارد شو»،
+     * نه «با پشتیبانی تماس بگیر تا فعال شود» — فعال‌کردنش فقط یک حساب خالی را باز می‌کرد.
      *
      * @throws ValidationException
      */
@@ -49,11 +52,13 @@ class LoginRequest extends FormRequest
         $this->ensureIsNotRateLimited();
 
         $inactive = false;
+        $merged = false;
 
         $authenticated = Auth::attemptWhen(
             $this->only('email', 'password'),
-            function (Authenticatable $user) use (&$inactive): bool {
+            function (Authenticatable $user) use (&$inactive, &$merged): bool {
                 $inactive = $user instanceof User && ! $user->isActive();
+                $merged = $inactive && UserMerger::mergedInto($user) !== null;
 
                 return ! $inactive;
             },
@@ -64,7 +69,7 @@ class LoginRequest extends FormRequest
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
-                'email' => trans($inactive ? 'auth.inactive' : 'auth.failed'),
+                'email' => trans($merged ? 'auth.merged' : ($inactive ? 'auth.inactive' : 'auth.failed')),
             ]);
         }
 

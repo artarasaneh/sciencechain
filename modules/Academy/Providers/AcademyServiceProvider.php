@@ -19,6 +19,7 @@ use Modules\Academy\Models\CourseCategory;
 use Modules\Academy\Services\EnrollmentService;
 use Modules\Academy\Services\ProgressService;
 use Modules\Academy\Support\AcademySettings;
+use Modules\Academy\Support\AccountMerge;
 use Modules\Academy\Support\CourseSeo;
 
 /**
@@ -60,6 +61,9 @@ class AcademyServiceProvider extends ServiceProvider
 
         // «دوره‌های من» بعد از پیشخوانِ منوی حساب
         AccountMenu::add('academy.account.courses', 'دوره‌های من', 'fa-graduation-cap', 'shop.account.dashboard');
+
+        // ثبت‌نام، پیشرفت، گواهی و نگاشت سامانه‌ی قبلی در ادغام حساب‌های یک نفر (`users:merge` هسته)
+        AccountMerge::register();
 
         if ($this->app->runningInConsole()) {
             $this->commands([ImportRocketCommand::class, ImportWooCommerceCommand::class, LegacyRestoreCommand::class]);

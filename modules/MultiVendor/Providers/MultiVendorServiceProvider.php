@@ -24,6 +24,7 @@ use Modules\MultiVendor\Services\CommissionService;
 use Modules\MultiVendor\Services\OrderSplittingService;
 use Modules\MultiVendor\Services\PayoutService;
 use Modules\MultiVendor\Services\VendorService;
+use Modules\MultiVendor\Support\AccountMerge;
 
 class MultiVendorServiceProvider extends ServiceProvider
 {
@@ -56,6 +57,9 @@ class MultiVendorServiceProvider extends ServiceProvider
         $this->registerEvents();
         $this->registerCanonicalUrls();
         $this->registerLivewire();
+
+        // فروشگاه و نظرهای فروشنده در ادغام حساب‌های یک نفر (`users:merge` هسته)
+        AccountMerge::register();
 
         if ($this->app->runningInConsole()) {
             $this->commands([ClearCommissionsCommand::class]);

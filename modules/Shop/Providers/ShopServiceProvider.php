@@ -33,6 +33,7 @@ use Modules\Shop\Services\OrderStateMachine;
 use Modules\Shop\Services\ShippingService;
 use Modules\Shop\Services\StockService;
 use Modules\Shop\Services\TaxService;
+use Modules\Shop\Support\AccountMerge;
 use Modules\Shop\Support\ProductSeo;
 
 class ShopServiceProvider extends ServiceProvider
@@ -84,6 +85,9 @@ class ShopServiceProvider extends ServiceProvider
         $this->registerCommands();
         $this->registerCanonicalUrls();
         $this->registerSitemapFlush();
+
+        // جدول‌های فروشگاه در ادغام حساب‌های یک نفر (`users:merge` هسته)
+        AccountMerge::register();
     }
 
     /**
