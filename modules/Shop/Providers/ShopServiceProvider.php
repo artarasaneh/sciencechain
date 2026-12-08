@@ -2,8 +2,12 @@
 
 namespace Modules\Shop\Providers;
 
+use App\Support\CanonicalUrl;
+use App\Support\Permalinks;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Modules\Shop\Console\Commands\CancelUnpaidOrdersCommand;
 use Modules\Shop\Console\Commands\CheckLowStockCommand;
@@ -18,6 +22,8 @@ use Modules\Shop\Listeners\SendOrderNotification;
 use Modules\Shop\Listeners\SendPaymentNotification;
 use Modules\Shop\Listeners\StockReservation;
 use Modules\Shop\Listeners\UpdateOrderStatus;
+use Modules\Shop\Models\Product;
+use Modules\Shop\Models\ProductCategory;
 use Modules\Shop\Repositories\Contracts\ProductRepositoryInterface;
 use Modules\Shop\Repositories\EloquentProductRepository;
 use Modules\Shop\Models\Warehouse;
@@ -27,6 +33,8 @@ use Modules\Shop\Services\OrderStateMachine;
 use Modules\Shop\Services\ShippingService;
 use Modules\Shop\Services\StockService;
 use Modules\Shop\Services\TaxService;
+use Modules\Shop\Support\AccountMerge;
+use Modules\Shop\Support\ProductSeo;
 
 class ShopServiceProvider extends ServiceProvider
 {
@@ -75,6 +83,55 @@ class ShopServiceProvider extends ServiceProvider
         $this->registerPaymentEvents();
         $this->registerOrderEvents();
         $this->registerCommands();
+        $this->registerCanonicalUrls();
+        $this->registerSitemapFlush();
+
+        // جدول‌های فروشگاه در ادغام حساب‌های یک نفر (`users:merge` هسته)
+        AccountMerge::register();
+    }
+
+    /**
+     * کش نقشه‌ی سایت با ذخیره یا حذف محصول و دسته‌ی محصول پاک می‌شود (۲۰۲۶-۱۲-۰۸)، مثل نوشته و برگه
+     * (`AppServiceProvider`). پیش از این `/sitemap-products.xml` و `/sitemap-product-categories.xml` تا عمر کش
+     * `SitemapController` (یک ساعت) محصول تازه را نشان نمی‌دادند و محصول حذف‌شده یا پیش‌نویس‌شده را نگه می‌داشتند.
+     * بازدید و موجودی با `increment()` و پرس‌وجوی مستقیم ذخیره می‌شوند و `saved` نمی‌زنند، پس کش را پاک نمی‌کنند.
+     *
+     * @return void
+     */
+    private function registerSitemapFlush(): void
+    {
+        foreach ([Product::class, ProductCategory::class] as $model) {
+            $model::saved(static fn () => \App\Http\Controllers\Front\SitemapController::flushCache());
+            $model::deleted(static fn () => \App\Http\Controllers\Front\SitemapController::flushCache());
+        }
+    }
+
+    /**
+     * canonical صفحه‌ی محصول و فهرست محصولات از نامک ذخیره‌شده، نه آدرس درخواست — App\Support\CanonicalUrl (۲۰۲۶-۱۲-۰۷).
+     *
+     * composer روی نام ویو بسته می‌شود، پس نسخه‌ی بازنویسی‌شده‌ی هر قالب (resources/themes/{قالب}/views/vendor/shop/...)
+     * هم همین را می‌گیرد. فهرست: دسته ⇒ آدرس دسته، وگرنه /shop؛ فقط شماره‌ی صفحه می‌ماند (فیلتر/مرتب‌سازی حذف).
+     */
+    private function registerCanonicalUrls(): void
+    {
+        View::composer('shop::front.shop.show', function ($view) {
+            $product = $view->getData()['product'] ?? null;
+            if ($product instanceof Product && (string) $product->slug !== '') {
+                CanonicalUrl::set($url = route('shop.show', $product->slug));
+                // اسکیمای Product + meta description + og:image (۲۰۲۶-۱۲-۰۷) — Modules\Shop\Support\ProductSeo
+                ProductSeo::applyToProductView($view, $url);
+            }
+        });
+
+        View::composer('shop::front.shop.index', function ($view) {
+            $data = $view->getData();
+            $category = $data['category'] ?? null;
+            $products = $data['products'] ?? null;
+            $base = $category instanceof ProductCategory ? Permalinks::productCategoryUrl($category->slug) : route('shop.index');
+            CanonicalUrl::set(CanonicalUrl::paged($base, $products instanceof LengthAwarePaginator ? $products->currentPage() : 1));
+            // توضیح سئوی دسته (دستی یا خلاصه‌ی توضیح دسته) — Modules\Shop\Support\ProductSeo
+            ProductSeo::applyToListingView($view);
+        });
     }
 
     /**

@@ -151,7 +151,7 @@
     <link rel="stylesheet" href="{{ theme_asset('css/theme.css') }}">
 
     {{-- فونت Vazirmatn + Font Awesome — self-hosted از npm (@fontsource / @fortawesome)،
-         همان باندل frontend که قالب RedShop هم استفاده می‌کند --}}
+         همان باندل frontend (resources/js/frontend.js) --}}
     {{-- فونت پیش‌فرض سایت قبل از کشف‌شدن از داخل CSS شروع شود (App\Support\FrontendFonts) --}}
     {!! \App\Support\FrontendFonts::preloadTags() !!}
     @vite(['resources/css/frontend.css', 'resources/js/frontend.js'])

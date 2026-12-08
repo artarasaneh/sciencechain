@@ -2,25 +2,16 @@
 
 @php
 $allContainers = $page->config['containers'] ?? [];
-// ادامه ۱۷۱ — کانتینرهای ریشه‌ی هر صفحه‌ی الگوی شبکه‌حلقه‌ی مرتبط هم به
-// ورودی تولید CSS اضافه می‌شن (فقط برای CSS، نه رندر HTML مستقیم — پایین‌تر
-// همچنان فقط $allContainers واقعی رندر می‌شه) تا override های ریسپانسیو/
-// هاور تعریف‌شده داخل خودِ الگو هم در <style> این صفحه ظاهر بشن.
-$loopTemplateContainers = pbCollectLoopTemplateContainers($allContainers);
-$cssSourceContainers    = array_merge($allContainers, $loopTemplateContainers);
-$responsiveCss = pbBuildResponsiveCss($cssSourceContainers);
-$customCss     = pbBuildCustomCss($cssSourceContainers);
-
-// ۲۰۲۶-۱۱-۱۶ — ویجت «دیدگاه‌ها» باید بداند روی کدام برگه است. renderContainer()
-// یک تابع ساده است و $page را نمی‌بیند، پس از request()->attributes می‌رود.
-request()->attributes->set('pb_current_page', $page);
-
-// ۲۰۲۶-۱۱-۱۶ (دور دوم) — منبع پویای «برگه» تا فیلدهای تاریخ انتشار/به‌روزرسانی
-// روی برگه هم کار کنند. دور اول این کار **نشد** چون نگرانی این بود که هر ویجتی
-// با `dynamicSource` ست‌شده متن ثابتش خالی شود؛ قبل از این تغییر شمارش واقعی شد:
-// روی ۶۱ برگه‌ی غیرقالبِ سایت، **صفر** ویجت `dynamicSource` غیرخالی دارد (دو مورد
-// موجود روی خودِ «قالب بایگانی» است و عمدی). پس ریسک سنجیده و صفر بود، نه فرض.
-$pbLoopRecord = ['source' => 'pages', 'model' => $page];
+// ۲۰۲۶-۱۲-۰۸ — مسیر رندر واحد: همین کلاس کانواس ویرایشگر (iframe) را هم رندر می‌کند،
+// پس HTML/CSS هر بخش در ویرایشگر و سایت یکی است. ترتیب/منطق دقیقاً همان قبلی است
+// (توضیح هر مرحله داخل خودِ Modules\ArtMentor\Support\PageRenderer).
+$pbLoopRecord = \Modules\ArtMentor\Support\PageRenderer::boot($page);
+$pbPageCss    = \Modules\ArtMentor\Support\PageRenderer::css($allContainers);
+$responsiveCss = $pbPageCss['responsive'];
+$customCss     = $pbPageCss['custom'];
+// کانواس ویرایشگر (PageBuilderController::canvasFrame): همین صفحه با همین layout/CSS/JS،
+// اما بخش‌ها را ویرایشگر از مسیر canvasRender (همین PageRenderer) تزریق می‌کند.
+$pbCanvasFrame = !empty($pbCanvasFrame);
 @endphp
 
 @extends('frontend.layouts.app')
@@ -36,16 +27,28 @@ $pbLoopRecord = ['source' => 'pages', 'model' => $page];
   <style>
     .site__body { padding: 0 !important; }
     /* RESPONSIVE WIDTH/PADDING/MARGIN OVERRIDES */
-    {!! $responsiveCss !!}
+    @unless($pbCanvasFrame){!! $responsiveCss !!}@endunless
     /* HOVER + CUSTOM CSS */
-    {!! $customCss !!}
+    @unless($pbCanvasFrame){!! $customCss !!}@endunless
   </style>
+  @if($pbCanvasFrame)
+    {{-- همان جای <style> بالا در cascade؛ محتوا را کانواس با هر رندر جایگزین می‌کند --}}
+    <style id="pb-canvas-responsive-css"></style>
+    <style id="pb-canvas-custom-css"></style>
+    @include('artmentor::partials._canvas_frame_head')
+  @endif
 @endpush
 
 @section('page-content')
-  @foreach($page->config['containers'] ?? [] as $container)
-    {!! renderContainer($container, 0, [], null, $pbLoopRecord) !!}
-  @endforeach
+  @if($pbCanvasFrame)
+    {{-- نشانگر جای بخش‌ها؛ اسکریپت کانواس پدرش را برمی‌دارد و خودش را حذف می‌کند تا
+         ساختار DOM دقیقاً مثل سایت بماند (هیچ wrapper اضافه‌ای دور بخش‌ها نیست). --}}
+    <template id="pb-canvas-anchor"></template>
+  @else
+    @foreach($allContainers as $container)
+      {!! \Modules\ArtMentor\Support\PageRenderer::section($container, $pbLoopRecord) !!}
+    @endforeach
+  @endif
   {{-- ماژول سئو ‹ «اسکیما»: سؤالات متداول قابل‌مشاهده (اگر برای این برگه تعریف شده) --}}
   @if(($pbSeoFaq = (string) \App\Support\SeoExtension::get()?->faqHtml($page)) !== '')
     {{-- جعبه‌ای (۲۰۲۶-۱۱-۱۴): در چیدمان «تمام‌عرض» قالب، .container تمام‌عرض می‌شد ⇒ عرض ثابت مثل کانتینر «جعبه‌ای» آرت‌منتور (۱۱۴۰) --}}
@@ -55,4 +58,7 @@ $pbLoopRecord = ['source' => 'pages', 'model' => $page];
 
 @push('scripts')
   @include('artmentor::partials._runtime_scripts')
+  @if($pbCanvasFrame)
+    @include('artmentor::partials._canvas_frame_scripts')
+  @endif
 @endpush

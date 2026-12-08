@@ -470,6 +470,10 @@ class ReportService
     /**
      * مقایسه درآمد با هزینه تخفیف
      *
+     * `discount_amount` کل تخفیف سفارش است و `coupon_discount` سهم کوپن از همان (فروشگاه هر دو را با مبلغ کوپن پر می‌کند)؛
+     * پیش از ۲۰۲۶-۱۲-۰۸ جمع این دو تخفیف کوپن را دو بار می‌شمرد. حالا بزرگ‌ترِ دو ستون: سفارشی که فقط یکی را دارد (مثل
+     * سفارش واردشده از سایت قبلی) هم درست شمرده می‌شود.
+     *
      * @return array{revenue:int,discount:int,net:int,discount_pct:float}
      */
     public function getRoiReport(Carbon $from, Carbon $to): array
@@ -477,7 +481,7 @@ class ReportService
         $row = DB::table('orders')
             ->whereBetween('created_at', [$from->startOfDay(), $to->endOfDay()])
             ->whereIn('payment_status', ['paid', 'partial_refund'])
-            ->selectRaw('SUM(total) as revenue, SUM(discount_amount + coupon_discount) as total_discount')
+            ->selectRaw('SUM(total) as revenue, SUM(CASE WHEN discount_amount >= coupon_discount THEN discount_amount ELSE coupon_discount END) as total_discount')
             ->first();
 
         $revenue  = (int) ($row->revenue ?? 0);

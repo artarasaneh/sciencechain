@@ -31,6 +31,13 @@ class SpamGuard
     /** نام فیلد honeypot (هم‌خوان با Shop\QuestionController). */
     public const HONEYPOT = 'website';
 
+    /**
+     * استایل پنهان‌سازی honeypot (۲۰۲۶-۱۲-۰۸). display:none نیست چون بعضی ربات‌ها فیلد
+     * display:none را رد می‌کنند؛ و left:-9999px هم نیست چون در صفحه‌ی RTL سرریز به چپ
+     * قابل‌اسکرول است و ~۱۰هزار پیکسل عرض اضافه می‌ساخت (scrollWidth صفحه = ۱۱۵۸۹ در نمایشگر ۱۶۰۰).
+     */
+    public const HONEYPOT_STYLE = 'position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap';
+
     /** نام فیلد مُهر زمان امضاشده. */
     public const TIMESTAMP = '_ts';
 

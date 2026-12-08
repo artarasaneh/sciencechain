@@ -71,7 +71,8 @@ class FlashSale extends Model
             return asset('uploads/flash-sale/' . $this->background_image);
         }
 
-        return asset('themes/default-shop/images/sale-1903x640.jpg');
+        // پس‌زمینه‌ی پیش‌فرض خنثی و طراحی خودمان (تصویر قالب RedParts با خود قالب حذف شد — ۲۰۲۶-۱۲-۰۸)
+        return asset('images/placeholders/sale-banner.svg');
     }
 
     // ─── Static Helpers ───────────────────────────────────────────────────────

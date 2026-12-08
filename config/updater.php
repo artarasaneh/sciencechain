@@ -88,6 +88,10 @@ return [
     'release_include' => [
         'CHANGELOG.md',
         'README.md',
+        // ۲۰۲۶-۱۲-۰۸ — اعلان مجوزها باید همراه هر نسخه‌ی توزیع‌شده برود (MIT/OFL/GPL این را
+        // شرط کرده‌اند). پوشه‌ی licenses/ با '*.txt' ریشه تطبیق نمی‌خورد و خودش داخل بسته است.
+        'CREDITS.md',
+        'LICENSE.txt',
     ],
 
     /*

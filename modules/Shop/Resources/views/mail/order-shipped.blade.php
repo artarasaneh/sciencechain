@@ -14,6 +14,10 @@
     </div>
     @endif
 
+    @if(($comment ?? '') !== '')
+    <p style="background:#f9fafb;border-right:3px solid #6366f1;padding:10px;font-size:13px;color:#374151">{{ $comment }}</p>
+    @endif
+
     <p style="font-size:12px;color:#6b7280">{{ __('shop::mail.shipped.eta') }}</p>
   </div>
   <div class="footer">{{ __('shop::mail.auto_footer') }}</div>

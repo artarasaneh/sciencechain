@@ -84,7 +84,7 @@ test('loop-grid query panel: source switching, include/exclude by term, manual s
     // اول الگوی آیتم (Loop Item Template) را واقعاً بساز: یک کانتینر ریشه
     // + یک heading با dynamicSource='title' (همون addWidget/buildPresetContainer
     // واقعی که کلیک پنل هم صدا می‌زند، نه JSON دستچین‌شده).
-    await page.goto(`/builder/${templateId}`);
+    await page.goto(`/builder/${templateId}?canvas=v1`);
     await page.waitForSelector('#pb-canvas', { timeout: 15000 });
     await waitForAlpineReady(page);
     await page.evaluate(() => {
@@ -107,7 +107,7 @@ test('loop-grid query panel: source switching, include/exclude by term, manual s
     });
     await page.waitForTimeout(500);
 
-    await page.goto(`/builder/${pageId}`);
+    await page.goto(`/builder/${pageId}?canvas=v1`);
     await page.waitForSelector('#pb-canvas', { timeout: 15000 });
     await waitForAlpineReady(page);
 

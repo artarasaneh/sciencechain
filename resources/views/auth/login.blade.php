@@ -70,9 +70,7 @@
                                                 <input class="input-check__input" type="checkbox" id="signin-remember" name="remember">
                                                 <span class="input-check__box"></span>
                                                 <span class="input-check__icon">
-                                                    <svg width="9px" height="7px">
-                                                        <path d="M9,1.395L3.46,7L0,3.5L1.383,2.095L3.46,4.2L7.617,0L9,1.395Z" />
-                                                    </svg>
+                                                    <svg width="9" height="7" viewBox="0 0 9 7" aria-hidden="true"><path d="M0 3.6 1.3 2.3l2.1 2.1L7.7 0 9 1.3 3.4 7z"/></svg>
                                                 </span>
                                             </span>
                                         </span>

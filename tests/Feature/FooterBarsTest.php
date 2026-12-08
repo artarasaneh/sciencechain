@@ -57,6 +57,11 @@ test('with delay only non-empty zone contents go into a template and the script 
 test('without the theme assets partial the delay is ignored so content is never lost', function () {
     Setting::set('bootstrap_theme_speed_delay_footer_bars', '1');
     Setting::set('bootstrap_theme_footer_top_left', json_encode([fbBtn('FTOP')]));
+    // از ۲۰۲۶-۱۲-۰۸ قالب پایه همیشه ته زنجیره‌ی ویوهاست (ThemeService::registerBaseFallback)؛
+    // «قالبی بدون این partial» با برداشتن مسیر قالب پایه از finder شبیه‌سازی می‌شود
+    $finder = view()->getFinder();
+    $finder->setPaths(array_values(array_filter($finder->getPaths(), fn ($p) => ! str_contains($p, 'themes/bootstrap-classic'))));
+    $finder->flush();
     expect(view()->exists('frontend.partials._footer_bars_assets'))->toBeFalse()
         ->and(FooterBars::render('footer_top', 'foottop'))->toContain('FTOP')->not->toContain('bs-fb-tpl');
 });

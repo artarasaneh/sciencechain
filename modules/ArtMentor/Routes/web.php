@@ -30,7 +30,10 @@ Route::middleware(['auth', 'admin'])->group(function () {
     // ArtMentor — ویرایشگر JSON config
     Route::prefix('builder')->name('builder.')->group(function () {
         Route::get('/{page}', [PageBuilderController::class, 'edit'])->name('edit');
+        // ۲۰۲۶-۱۲-۰۸ — کانواس iframe: همان صفحه‌ی منتشرشده + لایه‌ی ویرایشگر
+        Route::get('/{page}/canvas-frame', [PageBuilderController::class, 'canvasFrame'])->name('canvas-frame');
     });
+    Route::post('/api/builder/{page}/canvas-render', [PageBuilderController::class, 'canvasRender'])->name('builder.canvas-render');
 
     // ArtMentor برای پست‌ها
     Route::get('/builder-post/{post}', [PostBuilderController::class, 'edit'])->name('post-builder.edit');
@@ -62,6 +65,8 @@ Route::middleware(['auth', 'admin'])->group(function () {
     Route::post('/api/builder/posts-grid-preview', [PageBuilderController::class, 'postsGridPreview'])->name('builder.posts-grid.preview');
     Route::post('/api/builder/posts-list-preview', [PageBuilderController::class, 'postsListPreview'])->name('builder.posts-list.preview');
     Route::post('/api/builder/posts-preview', [PageBuilderController::class, 'postsPreview'])->name('builder.posts.preview');
+    // ۲۰۲۶-۱۲-۰۸ — پیش‌نمایش زنده‌ی ویجت «نمونه کار» (Portfolio المنتور پرو) در کانواس (canvas-live-parity)
+    Route::post('/api/builder/portfolio-preview', [PageBuilderController::class, 'portfolioPreview'])->name('builder.portfolio.preview');
     Route::post('/api/builder/products-grid-preview', [PageBuilderController::class, 'productsGridWidgetPreview'])->name('builder.products-grid.preview');
     // پیش‌نمایش زنده‌ی ویجت مستقل «سبد خرید منو» در کانواس (canvas-live-parity)
     Route::post('/api/builder/cart-menu-preview', [PageBuilderController::class, 'cartMenuPreview'])->name('builder.cart-menu.preview');

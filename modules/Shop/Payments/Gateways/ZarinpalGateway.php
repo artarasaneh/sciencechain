@@ -5,10 +5,12 @@ namespace Modules\Shop\Payments\Gateways;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
+use InvalidArgumentException;
 use Modules\Shop\Contracts\PaymentGatewayInterface;
 use Modules\Shop\Models\Payment;
 use Modules\Shop\Payments\ValueObjects\PaymentResponse;
 use Modules\Shop\Payments\ValueObjects\VerifyResponse;
+use Modules\Shop\Support\Currency;
 
 class ZarinpalGateway implements PaymentGatewayInterface
 {
@@ -30,14 +32,24 @@ class ZarinpalGateway implements PaymentGatewayInterface
 
     /**
      * @inheritDoc
+     *
+     * مبلغ همیشه ریال با `currency: IRR` فرستاده می‌شود (مستند «واحد پولی» زرین‌پال: IRR یا IRT،
+     * پیش‌فرض ریال). تا ۲۰۲۶-۱۲-۰۷ عدد تومانی فروشگاه با برچسب IRR می‌رفت ⇒ یک‌دهم قیمت.
      */
     public function initiate(Payment $payment): PaymentResponse
     {
+        // پرداختی که به ریال تبدیل‌شدنی نیست هرگز نباید به درگاه برسد
+        try {
+            $rials = Currency::toRials($payment->amount);
+        } catch (InvalidArgumentException $e) {
+            return PaymentResponse::failure($e->getMessage());
+        }
+
         $response = $this->http()
             ->post("{$this->baseUrl()}/request.json", [
                 'merchant_id'  => $this->merchantId,
-                'amount'       => $payment->amount,
-                'currency'     => 'IRR',
+                'amount'       => $rials,
+                'currency'     => Currency::RIAL,
                 'description'  => "پرداخت سفارش — {$payment->payment_ref}",
                 'callback_url' => $this->callbackUrl . "?payment_ref={$payment->payment_ref}",
             ]);
@@ -66,6 +78,8 @@ class ZarinpalGateway implements PaymentGatewayInterface
 
     /**
      * @inheritDoc
+     *
+     * مبلغ تأیید باید همان مبلغ درخواست باشد، پس همان ریالِ `initiate()` ساخته می‌شود.
      */
     public function verify(Request $request, Payment $payment): VerifyResponse
     {
@@ -74,10 +88,16 @@ class ZarinpalGateway implements PaymentGatewayInterface
             return VerifyResponse::failure('پرداخت توسط کاربر لغو شد.');
         }
 
+        try {
+            $rials = Currency::toRials($payment->amount);
+        } catch (InvalidArgumentException $e) {
+            return VerifyResponse::failure($e->getMessage());
+        }
+
         $response = $this->http()
             ->post("{$this->baseUrl()}/verify.json", [
                 'merchant_id' => $this->merchantId,
-                'amount'      => $payment->amount,
+                'amount'      => $rials,
                 'authority'   => $payment->transaction_id,
             ]);
 

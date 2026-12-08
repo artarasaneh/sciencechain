@@ -33,10 +33,12 @@
                     <span>- {{ number_format($summary['discount']) }} تومان</span>
                 </div>
             @endif
+            @if($needsShipping ?? true)
             <div class="d-flex justify-content-between mb-2">
                 <span class="text-muted">هزینه ارسال</span>
                 <span>{{ number_format($summary['shipping']) }} تومان</span>
             </div>
+            @endif
             <hr>
             <div class="d-flex justify-content-between fw-bold fs-5">
                 <span>مبلغ قابل پرداخت</span>

@@ -24,7 +24,7 @@ class InjectAdminToolbar
      * route واقعیِ رندر ویرایشگر آرت‌منتور (Header/Footer Builder هم
      * نهایتاً به همین دو تا redirect می‌شن، پس جداگانه لازم نیست).
      */
-    private const EXCLUDED_ROUTE_NAMES = ['builder.edit', 'post-builder.edit'];
+    private const EXCLUDED_ROUTE_NAMES = ['builder.edit', 'post-builder.edit', 'builder.canvas-frame'];
 
     public function handle(Request $request, Closure $next): Response
     {

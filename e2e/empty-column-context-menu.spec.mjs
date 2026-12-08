@@ -1,7 +1,7 @@
 import { test, expect } from './_fixtures.mjs';
 
 const PAGE_ID = 6;
-const BUILDER_URL = `/builder/${PAGE_ID}`;
+const BUILDER_URL = `/builder/${PAGE_ID}?canvas=v1`;
 
 async function waitForAlpineReady(page) {
     await page.waitForFunction(() => {

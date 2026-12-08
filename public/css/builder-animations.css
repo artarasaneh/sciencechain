@@ -66,91 +66,86 @@
 .pb-reveal-top.pb-reveal-active,
 .pb-reveal-bottom.pb-reveal-active { transform: scaleY(0); }
 
-/* ── HOVER ANIMATION LIBRARY (۲۶ مورد، عیناً و بدون تغییر عددی از
-   animations.min.css واقعی المنتور — پیشوند elementor-animation- به
-   pb-hover-anim- تغییر کرد، همه‌ی مقادیر transform/duration/timing
-   دست‌نخورده) — استفاده روی ویجت آیکون، کلاس :hover/:focus/:active. */
-.pb-hover-anim-grow{transition-duration:.3s;transition-property:transform}
-.pb-hover-anim-grow:active,.pb-hover-anim-grow:focus,.pb-hover-anim-grow:hover{transform:scale(1.1)}
+/* ── افکت‌های هاور (۲۷ گزینه‌ی «انیمیشن هاور» ویجت آیکون و دکمه‌ی منو) ─────────
+   ۲۰۲۶-۱۲-۰۸ از صفر با کد خودمان نوشته شد. نسخه‌ی قبلی کپی عددی Elementor/Hover.css
+   بود و Hover.css برای استفاده‌ی تجاری لایسنس پولی می‌خواهد. فقط کلید هر گزینه
+   (grow، pulse، …) برای سازگاری با داده‌ی ذخیره‌شده‌ی صفحه‌ها حفظ شد؛ اندازه‌ها،
+   زمان‌بندی، منحنی‌ها و keyframeها طراحی مستقل این فایل‌اند.
+   فعال‌شدن: hover، فوکوس صفحه‌کلید (:focus-visible) و لمس (:active).
+   کاربری که در سیستم‌عامل «کاهش حرکت» را روشن کرده لرزش/تپش/نوسان را نمی‌بیند
+   (فقط گذارهای کوتاه یک‌باره می‌مانند). */
 
-.pb-hover-anim-shrink{transition-duration:.3s;transition-property:transform}
-.pb-hover-anim-shrink:active,.pb-hover-anim-shrink:focus,.pb-hover-anim-shrink:hover{transform:scale(0.9)}
+/* — گذار ساده (حالت نهایی ثابت) — */
+.pb-hover-anim-grow,
+.pb-hover-anim-shrink,
+.pb-hover-anim-rotate,
+.pb-hover-anim-grow-rotate,
+.pb-hover-anim-float,
+.pb-hover-anim-sink,
+.pb-hover-anim-skew,
+.pb-hover-anim-skew-forward,
+.pb-hover-anim-skew-backward { transition: transform .28s cubic-bezier(.33, 1, .68, 1); }
+.pb-hover-anim-skew-forward,
+.pb-hover-anim-skew-backward { transform-origin: 50% 100%; }
 
-@keyframes pb-hover-anim-pulse{25%{transform:scale(1.1)}75%{transform:scale(0.9)}}
-.pb-hover-anim-pulse:active,.pb-hover-anim-pulse:focus,.pb-hover-anim-pulse:hover{animation-name:pb-hover-anim-pulse;animation-duration:1s;animation-timing-function:linear;animation-iteration-count:infinite}
+.pb-hover-anim-grow:is(:hover, :focus-visible, :active)          { transform: scale(1.08); }
+.pb-hover-anim-shrink:is(:hover, :focus-visible, :active)        { transform: scale(.92); }
+.pb-hover-anim-rotate:is(:hover, :focus-visible, :active)        { transform: rotate(6deg); }
+.pb-hover-anim-grow-rotate:is(:hover, :focus-visible, :active)   { transform: scale(1.08) rotate(6deg); }
+.pb-hover-anim-float:is(:hover, :focus-visible, :active)         { transform: translateY(-6px); }
+.pb-hover-anim-sink:is(:hover, :focus-visible, :active)          { transform: translateY(6px); }
+.pb-hover-anim-skew:is(:hover, :focus-visible, :active)          { transform: skewX(-8deg); }
+.pb-hover-anim-skew-forward:is(:hover, :focus-visible, :active)  { transform: skewX(-8deg); }
+.pb-hover-anim-skew-backward:is(:hover, :focus-visible, :active) { transform: skewX(8deg); }
 
-@keyframes pb-hover-anim-pulse-grow{to{transform:scale(1.1)}}
-.pb-hover-anim-pulse-grow:active,.pb-hover-anim-pulse-grow:focus,.pb-hover-anim-pulse-grow:hover{animation-name:pb-hover-anim-pulse-grow;animation-duration:.3s;animation-timing-function:linear;animation-iteration-count:infinite;animation-direction:alternate}
+/* — بزرگ/کوچک‌شدن با فنر (یک بار، حالت نهایی می‌ماند) — */
+@keyframes pb-ha-spring-up   { 0% { transform: scale(1); } 55% { transform: scale(1.16); } 80% { transform: scale(1.07); } 100% { transform: scale(1.1); } }
+@keyframes pb-ha-spring-down { 0% { transform: scale(1); } 55% { transform: scale(.84); } 80% { transform: scale(.93); } 100% { transform: scale(.9); } }
+.pb-hover-anim-bounce-in:is(:hover, :focus-visible, :active)  { animation: pb-ha-spring-up .45s ease-out forwards; }
+.pb-hover-anim-bounce-out:is(:hover, :focus-visible, :active) { animation: pb-ha-spring-down .45s ease-out forwards; }
 
-@keyframes pb-hover-anim-pulse-shrink{to{transform:scale(0.9)}}
-.pb-hover-anim-pulse-shrink:active,.pb-hover-anim-pulse-shrink:focus,.pb-hover-anim-pulse-shrink:hover{animation-name:pb-hover-anim-pulse-shrink;animation-duration:.3s;animation-timing-function:linear;animation-iteration-count:infinite;animation-direction:alternate}
+/* — تپش (تکرارشونده) و ضربه (یک بار) — */
+@keyframes pb-ha-beat     { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+@keyframes pb-ha-swell    { from { transform: scale(1); } to { transform: scale(1.08); } }
+@keyframes pb-ha-ebb      { from { transform: scale(1); } to { transform: scale(.92); } }
+@keyframes pb-ha-press    { 0%, 100% { transform: scale(1); } 45% { transform: scale(.86); } }
+@keyframes pb-ha-burst    { 0%, 100% { transform: scale(1); } 45% { transform: scale(1.16); } }
+.pb-hover-anim-pulse:is(:hover, :focus-visible, :active)        { animation: pb-ha-beat 1.1s ease-in-out infinite; }
+.pb-hover-anim-pulse-grow:is(:hover, :focus-visible, :active)   { animation: pb-ha-swell .35s ease-in-out infinite alternate; }
+.pb-hover-anim-pulse-shrink:is(:hover, :focus-visible, :active) { animation: pb-ha-ebb .35s ease-in-out infinite alternate; }
+.pb-hover-anim-push:is(:hover, :focus-visible, :active)         { animation: pb-ha-press .32s ease-out; }
+.pb-hover-anim-pop:is(:hover, :focus-visible, :active)          { animation: pb-ha-burst .32s ease-out; }
 
-@keyframes pb-hover-anim-push{50%{transform:scale(0.8)}100%{transform:scale(1)}}
-.pb-hover-anim-push:active,.pb-hover-anim-push:focus,.pb-hover-anim-push:hover{animation-name:pb-hover-anim-push;animation-duration:.3s;animation-timing-function:linear;animation-iteration-count:1}
+/* — جابه‌جایی و سپس نوسان ملایم در همان‌جا — */
+@keyframes pb-ha-lift      { to { transform: translateY(-6px); } }
+@keyframes pb-ha-lift-idle { 0%, 100% { transform: translateY(-6px); } 50% { transform: translateY(-2px); } }
+@keyframes pb-ha-drop      { to { transform: translateY(6px); } }
+@keyframes pb-ha-drop-idle { 0%, 100% { transform: translateY(6px); } 50% { transform: translateY(2px); } }
+.pb-hover-anim-bob:is(:hover, :focus-visible, :active)  { animation: pb-ha-lift .28s ease-out forwards, pb-ha-lift-idle 1.4s ease-in-out .28s infinite; }
+.pb-hover-anim-hang:is(:hover, :focus-visible, :active) { animation: pb-ha-drop .28s ease-out forwards, pb-ha-drop-idle 1.4s ease-in-out .28s infinite; }
 
-@keyframes pb-hover-anim-pop{50%{transform:scale(1.2)}}
-.pb-hover-anim-pop:active,.pb-hover-anim-pop:focus,.pb-hover-anim-pop:hover{animation-name:pb-hover-anim-pop;animation-duration:.3s;animation-timing-function:linear;animation-iteration-count:1}
+/* — لرزش میرا (یک بار): دامنه در هر گام کم می‌شود تا به صفر برسد — */
+@keyframes pb-ha-shake-y     { 20% { transform: translateY(7px); } 40% { transform: translateY(-5px); } 60% { transform: translateY(3px); } 80% { transform: translateY(-1.5px); } 100% { transform: none; } }
+@keyframes pb-ha-shake-x     { 20% { transform: translateX(7px); } 40% { transform: translateX(-5px); } 60% { transform: translateX(3px); } 80% { transform: translateX(-1.5px); } 100% { transform: none; } }
+@keyframes pb-ha-shake-down  { 20% { transform: translate(7px, 7px); } 40% { transform: translate(-5px, -5px); } 60% { transform: translate(3px, 3px); } 80% { transform: translate(-1.5px, -1.5px); } 100% { transform: none; } }
+@keyframes pb-ha-shake-up    { 20% { transform: translate(7px, -7px); } 40% { transform: translate(-5px, 5px); } 60% { transform: translate(3px, -3px); } 80% { transform: translate(-1.5px, 1.5px); } 100% { transform: none; } }
+@keyframes pb-ha-shake-skew  { 20% { transform: skewX(-10deg); } 40% { transform: skewX(8deg); } 60% { transform: skewX(-5deg); } 80% { transform: skewX(2deg); } 100% { transform: none; } }
+.pb-hover-anim-wobble-top    { transform-origin: 50% 100%; }
+.pb-hover-anim-wobble-bottom { transform-origin: 50% 0; }
+.pb-hover-anim-wobble-vertical:is(:hover, :focus-visible, :active)        { animation: pb-ha-shake-y .9s ease-in-out; }
+.pb-hover-anim-wobble-horizontal:is(:hover, :focus-visible, :active)      { animation: pb-ha-shake-x .9s ease-in-out; }
+.pb-hover-anim-wobble-to-bottom-right:is(:hover, :focus-visible, :active) { animation: pb-ha-shake-down .9s ease-in-out; }
+.pb-hover-anim-wobble-to-top-right:is(:hover, :focus-visible, :active)    { animation: pb-ha-shake-up .9s ease-in-out; }
+.pb-hover-anim-wobble-top:is(:hover, :focus-visible, :active),
+.pb-hover-anim-wobble-bottom:is(:hover, :focus-visible, :active),
+.pb-hover-anim-wobble-skew:is(:hover, :focus-visible, :active)            { animation: pb-ha-shake-skew .9s ease-in-out; }
 
-.pb-hover-anim-bounce-in{transition-duration:.5s}
-.pb-hover-anim-bounce-in:active,.pb-hover-anim-bounce-in:focus,.pb-hover-anim-bounce-in:hover{transform:scale(1.2);transition-timing-function:cubic-bezier(0.47,2.02,.31,-.36)}
+/* — ویبره: پیوسته، یا یک بار و میرا — */
+@keyframes pb-ha-vibrate      { 0%, 100% { transform: translateX(-2px) rotate(-1.5deg); } 50% { transform: translateX(2px) rotate(1.5deg); } }
+@keyframes pb-ha-vibrate-fade { 10% { transform: translateX(2.5px) rotate(1.5deg); } 25% { transform: translateX(-2.5px) rotate(-1.5deg); } 40% { transform: translateX(2px) rotate(1deg); } 55% { transform: translateX(-2px) rotate(-1deg); } 70% { transform: translateX(1.2px) rotate(.5deg); } 85% { transform: translateX(-1px) rotate(-.5deg); } 100% { transform: none; } }
+.pb-hover-anim-buzz:is(:hover, :focus-visible, :active)     { animation: pb-ha-vibrate .14s linear infinite; }
+.pb-hover-anim-buzz-out:is(:hover, :focus-visible, :active) { animation: pb-ha-vibrate-fade .7s linear; }
 
-.pb-hover-anim-bounce-out{transition-duration:.5s}
-.pb-hover-anim-bounce-out:active,.pb-hover-anim-bounce-out:focus,.pb-hover-anim-bounce-out:hover{transform:scale(0.8);transition-timing-function:cubic-bezier(0.47,2.02,.31,-.36)}
-
-.pb-hover-anim-rotate{transition-duration:.3s;transition-property:transform}
-.pb-hover-anim-rotate:active,.pb-hover-anim-rotate:focus,.pb-hover-anim-rotate:hover{transform:rotate(4deg)}
-
-.pb-hover-anim-grow-rotate{transition-duration:.3s;transition-property:transform}
-.pb-hover-anim-grow-rotate:active,.pb-hover-anim-grow-rotate:focus,.pb-hover-anim-grow-rotate:hover{transform:scale(1.1) rotate(4deg)}
-
-.pb-hover-anim-float{transition-duration:.3s;transition-property:transform;transition-timing-function:ease-out}
-.pb-hover-anim-float:active,.pb-hover-anim-float:focus,.pb-hover-anim-float:hover{transform:translateY(-8px)}
-
-.pb-hover-anim-sink{transition-duration:.3s;transition-property:transform;transition-timing-function:ease-out}
-.pb-hover-anim-sink:active,.pb-hover-anim-sink:focus,.pb-hover-anim-sink:hover{transform:translateY(8px)}
-
-@keyframes pb-hover-anim-bob{0%{transform:translateY(-8px)}50%{transform:translateY(-4px)}100%{transform:translateY(-8px)}}
-@keyframes pb-hover-anim-bob-float{100%{transform:translateY(-8px)}}
-.pb-hover-anim-bob:active,.pb-hover-anim-bob:focus,.pb-hover-anim-bob:hover{animation-name:pb-hover-anim-bob-float,pb-hover-anim-bob;animation-duration:.3s,1.5s;animation-delay:0s,.3s;animation-timing-function:ease-out,ease-in-out;animation-iteration-count:1,infinite;animation-fill-mode:forwards;animation-direction:normal,alternate}
-
-@keyframes pb-hover-anim-hang{0%{transform:translateY(8px)}50%{transform:translateY(4px)}100%{transform:translateY(8px)}}
-@keyframes pb-hover-anim-hang-sink{100%{transform:translateY(8px)}}
-.pb-hover-anim-hang:active,.pb-hover-anim-hang:focus,.pb-hover-anim-hang:hover{animation-name:pb-hover-anim-hang-sink,pb-hover-anim-hang;animation-duration:.3s,1.5s;animation-delay:0s,.3s;animation-timing-function:ease-out,ease-in-out;animation-iteration-count:1,infinite;animation-fill-mode:forwards;animation-direction:normal,alternate}
-
-.pb-hover-anim-skew{transition-duration:.3s;transition-property:transform}
-.pb-hover-anim-skew:active,.pb-hover-anim-skew:focus,.pb-hover-anim-skew:hover{transform:skew(-10deg)}
-
-.pb-hover-anim-skew-forward{transition-duration:.3s;transition-property:transform;transform-origin:0 100%}
-.pb-hover-anim-skew-forward:active,.pb-hover-anim-skew-forward:focus,.pb-hover-anim-skew-forward:hover{transform:skew(-10deg)}
-
-.pb-hover-anim-skew-backward{transition-duration:.3s;transition-property:transform;transform-origin:0 100%}
-.pb-hover-anim-skew-backward:active,.pb-hover-anim-skew-backward:focus,.pb-hover-anim-skew-backward:hover{transform:skew(10deg)}
-
-@keyframes pb-hover-anim-wobble-vertical{16.65%{transform:translateY(8px)}33.3%{transform:translateY(-6px)}49.95%{transform:translateY(4px)}66.6%{transform:translateY(-2px)}83.25%{transform:translateY(1px)}100%{transform:translateY(0)}}
-.pb-hover-anim-wobble-vertical:active,.pb-hover-anim-wobble-vertical:focus,.pb-hover-anim-wobble-vertical:hover{animation-name:pb-hover-anim-wobble-vertical;animation-duration:1s;animation-timing-function:ease-in-out;animation-iteration-count:1}
-
-@keyframes pb-hover-anim-wobble-horizontal{16.65%{transform:translateX(8px)}33.3%{transform:translateX(-6px)}49.95%{transform:translateX(4px)}66.6%{transform:translateX(-2px)}83.25%{transform:translateX(1px)}100%{transform:translateX(0)}}
-.pb-hover-anim-wobble-horizontal:active,.pb-hover-anim-wobble-horizontal:focus,.pb-hover-anim-wobble-horizontal:hover{animation-name:pb-hover-anim-wobble-horizontal;animation-duration:1s;animation-timing-function:ease-in-out;animation-iteration-count:1}
-
-@keyframes pb-hover-anim-wobble-to-bottom-right{16.65%{transform:translate(8px,8px)}33.3%{transform:translate(-6px,-6px)}49.95%{transform:translate(4px,4px)}66.6%{transform:translate(-2px,-2px)}83.25%{transform:translate(1px,1px)}100%{transform:translate(0,0)}}
-.pb-hover-anim-wobble-to-bottom-right:active,.pb-hover-anim-wobble-to-bottom-right:focus,.pb-hover-anim-wobble-to-bottom-right:hover{animation-name:pb-hover-anim-wobble-to-bottom-right;animation-duration:1s;animation-timing-function:ease-in-out;animation-iteration-count:1}
-
-@keyframes pb-hover-anim-wobble-to-top-right{16.65%{transform:translate(8px,-8px)}33.3%{transform:translate(-6px,6px)}49.95%{transform:translate(4px,-4px)}66.6%{transform:translate(-2px,2px)}83.25%{transform:translate(1px,-1px)}100%{transform:translate(0,0)}}
-.pb-hover-anim-wobble-to-top-right:active,.pb-hover-anim-wobble-to-top-right:focus,.pb-hover-anim-wobble-to-top-right:hover{animation-name:pb-hover-anim-wobble-to-top-right;animation-duration:1s;animation-timing-function:ease-in-out;animation-iteration-count:1}
-
-@keyframes pb-hover-anim-wobble-top{16.65%{transform:skew(-12deg)}33.3%{transform:skew(10deg)}49.95%{transform:skew(-6deg)}66.6%{transform:skew(4deg)}83.25%{transform:skew(-2deg)}100%{transform:skew(0)}}
-.pb-hover-anim-wobble-top{transform-origin:0 100%}
-.pb-hover-anim-wobble-top:active,.pb-hover-anim-wobble-top:focus,.pb-hover-anim-wobble-top:hover{animation-name:pb-hover-anim-wobble-top;animation-duration:1s;animation-timing-function:ease-in-out;animation-iteration-count:1}
-
-@keyframes pb-hover-anim-wobble-bottom{16.65%{transform:skew(-12deg)}33.3%{transform:skew(10deg)}49.95%{transform:skew(-6deg)}66.6%{transform:skew(4deg)}83.25%{transform:skew(-2deg)}100%{transform:skew(0)}}
-.pb-hover-anim-wobble-bottom{transform-origin:100% 0}
-.pb-hover-anim-wobble-bottom:active,.pb-hover-anim-wobble-bottom:focus,.pb-hover-anim-wobble-bottom:hover{animation-name:pb-hover-anim-wobble-bottom;animation-duration:1s;animation-timing-function:ease-in-out;animation-iteration-count:1}
-
-@keyframes pb-hover-anim-wobble-skew{16.65%{transform:skew(-12deg)}33.3%{transform:skew(10deg)}49.95%{transform:skew(-6deg)}66.6%{transform:skew(4deg)}83.25%{transform:skew(-2deg)}100%{transform:skew(0)}}
-.pb-hover-anim-wobble-skew:active,.pb-hover-anim-wobble-skew:focus,.pb-hover-anim-wobble-skew:hover{animation-name:pb-hover-anim-wobble-skew;animation-duration:1s;animation-timing-function:ease-in-out;animation-iteration-count:1}
-
-@keyframes pb-hover-anim-buzz{50%{transform:translateX(3px) rotate(2deg)}100%{transform:translateX(-3px) rotate(-2deg)}}
-.pb-hover-anim-buzz:active,.pb-hover-anim-buzz:focus,.pb-hover-anim-buzz:hover{animation-name:pb-hover-anim-buzz;animation-duration:.15s;animation-timing-function:linear;animation-iteration-count:infinite}
-
-@keyframes pb-hover-anim-buzz-out{10%{transform:translateX(3px) rotate(2deg)}20%{transform:translateX(-3px) rotate(-2deg)}30%{transform:translateX(3px) rotate(2deg)}40%{transform:translateX(-3px) rotate(-2deg)}50%{transform:translateX(2px) rotate(1deg)}60%{transform:translateX(-2px) rotate(-1deg)}70%{transform:translateX(2px) rotate(1deg)}80%{transform:translateX(-2px) rotate(-1deg)}90%{transform:translateX(1px) rotate(0)}100%{transform:translateX(-1px) rotate(0)}}
-.pb-hover-anim-buzz-out:active,.pb-hover-anim-buzz-out:focus,.pb-hover-anim-buzz-out:hover{animation-name:pb-hover-anim-buzz-out;animation-duration:.75s;animation-timing-function:linear;animation-iteration-count:1}
+@media (prefers-reduced-motion: reduce) {
+    [class*="pb-hover-anim-"] { animation: none !important; }
+}

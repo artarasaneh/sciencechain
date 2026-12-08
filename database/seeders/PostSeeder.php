@@ -13,9 +13,9 @@ class PostSeeder extends Seeder
     public function run(): void
     {
         $admin  = User::where('email', 'admin@example.com')->first();
-        $ali    = User::where('email', 'ali@techblog.ir')->first();
-        $sara   = User::where('email', 'sara@techblog.ir')->first();
-        $mina   = User::where('email', 'mina@techblog.ir')->first();
+        $ali    = User::where('email', 'ali@example.com')->first();
+        $sara   = User::where('email', 'sara@example.com')->first();
+        $mina   = User::where('email', 'mina@example.com')->first();
 
         $catProg   = Category::where('slug', 'programming')->first();
         $catWeb    = Category::where('slug', 'web-design')->first();

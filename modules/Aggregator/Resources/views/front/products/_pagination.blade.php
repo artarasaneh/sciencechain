@@ -17,7 +17,7 @@
             <a class="page-link page-link--with-arrow"
                href="{{ $products->previousPageUrl() ?? '#' }}" aria-label="قبلی">
                 <span class="page-link__arrow page-link__arrow--left" aria-hidden="true">
-                    <svg width="7" height="11"><path d="M6.7,0.3c-0.4-0.4-0.9-0.4-1.3,0L0,5.5l5.4,5.2c0.4,0.4,0.9,0.3,1.3,0c0.4-0.4,0.4-1,0-1.3l-4-3.9l4-3.9C7.1,1.2,7.1,0.6,6.7,0.3z"/></svg>
+                    <svg width="7" height="11" viewBox="0 0 7 11" aria-hidden="true"><path d="M7 1.4 5.6 0 0 5.5 5.6 11 7 9.6 2.9 5.5z"/></svg>
                 </span>
             </a>
         </li>
@@ -36,7 +36,7 @@
             <a class="page-link page-link--with-arrow"
                href="{{ $products->nextPageUrl() ?? '#' }}" aria-label="بعدی">
                 <span class="page-link__arrow page-link__arrow--right" aria-hidden="true">
-                    <svg width="7" height="11"><path d="M0.3,10.7c0.4,0.4,0.9,0.4,1.3,0L7,5.5L1.6,0.3C1.2-0.1,0.7,0,0.3,0.3c-0.4,0.4-0.4,1,0,1.3l4,3.9l-4,3.9C-0.1,9.8-0.1,10.4,0.3,10.7z"/></svg>
+                    <svg width="7" height="11" viewBox="0 0 7 11" aria-hidden="true"><path d="M0 1.4 1.4 0 7 5.5 1.4 11 0 9.6 4.1 5.5z"/></svg>
                 </span>
             </a>
         </li>

@@ -1,0 +1,7 @@
+# ─── دروازه‌ی دانلود ماژول آموزش ArtaCMS (ابتدای .htaccess ریشه‌ی هاست فایل‌ها) ───
+# هر فایل جلسه با این پسوندها فقط از راه gate.php و با امضای معتبر سرو می‌شود.
+RewriteEngine On
+RewriteRule ^gate\.php$ - [L]
+RewriteCond %{REQUEST_FILENAME} -f
+RewriteRule \.(mp4|m4v|webm|mov|mkv|wmv|avi|mp3|m4a|pdf|zip|rar)$ gate.php [L,NC,QSA]
+# ─── پایان دروازه ───

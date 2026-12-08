@@ -8,8 +8,10 @@ use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Modules\Shop\Models\Payment;
 use Modules\Shop\Services\CartService;
+use Modules\Shop\Services\FreeOrderService;
 use Modules\Shop\Services\OfflinePaymentReviewService;
 use Modules\Shop\Services\PaymentService;
+use Modules\Shop\Support\Currency;
 
 class PaymentController extends Controller
 {
@@ -17,6 +19,7 @@ class PaymentController extends Controller
         private readonly PaymentService $paymentService,
         private readonly CartService    $cartService,
         private readonly OfflinePaymentReviewService $offlineReview,
+        private readonly FreeOrderService $freeOrders,
     ) {}
 
     /**
@@ -37,9 +40,10 @@ class PaymentController extends Controller
         }
 
         // محاسبه مبلغ نهایی از session checkout
+        $delivery  = $this->delivery($cart);
         $subtotal  = $cart->subtotal();
         $discount  = $cart->couponDiscount();
-        $shipping  = (int) session('checkout.shipping_cost', 0);
+        $shipping  = $delivery['shipping_cost'];
 
         if ($cart->coupon?->type === 'free_shipping') {
             $shipping = 0;
@@ -47,14 +51,27 @@ class PaymentController extends Controller
 
         $total = max(0, $subtotal - $discount + $shipping);
 
+        // جمع ۰ (محصول رایگان یا تخفیف ۱۰۰٪): درگاه کلاً کنار می‌رود
+        if ($total <= 0) {
+            return $this->placeFreeOrder($request, $cart, $delivery);
+        }
+
         // درگاه پیش‌فرض از config — می‌توان از form هم دریافت کرد
-        $gateway = $request->input('gateway', config('payment.default_gateway', 'zarinpal'));
+        $gateway = strtolower((string) ($request->input('gateway') ?: config('payment.default_gateway', 'zarinpal')));
+
+        // فقط درگاهِ فعال. `resolveGateway()` هر درگاه *ثبت‌شده* را می‌سازد،
+        // حتی غیرفعال (مثلاً زرین‌پالِ روی حالت sandbox): بدون این سد، یک
+        // POST دستی با `gateway=zarinpal` پرداخت آزمایشی را «موفق» ثبت می‌کرد.
+        if (! array_key_exists($gateway, $this->paymentService->getActiveGateways())) {
+            return redirect()->route('shop.checkout.review')
+                ->with('error', 'روش پرداخت انتخاب‌شده فعال نیست.');
+        }
 
         $response = $this->paymentService->initiate(
             amount:   $total,
             gateway:  $gateway,
             userId:   auth()->id(),
-            currency: config('shop.currency', 'IRR'),
+            currency: Currency::code(),
         );
 
         // ذخیره اطلاعات checkout در gateway_data — OrderService در فاز ۵ از آن استفاده می‌کند
@@ -65,12 +82,7 @@ class PaymentController extends Controller
 
         if ($payment) {
             $payment->update([
-                'gateway_data' => array_merge($payment->gateway_data ?? [], [
-                    'cart_id'         => $cart->id,
-                    'address_id'      => session('checkout.address_id'),
-                    'shipping_method' => session('checkout.shipping_method'),
-                    'shipping_cost'   => session('checkout.shipping_cost', 0),
-                ]),
+                'gateway_data' => array_merge($payment->gateway_data ?? [], ['cart_id' => $cart->id], $delivery),
             ]);
         }
 
@@ -81,6 +93,73 @@ class PaymentController extends Controller
 
         // برای درگاه آفلاین ریدایرکت به صفحه آپلود رسید
         return redirect()->away($response->redirectUrl);
+    }
+
+    /**
+     * آدرس و ارسالِ سفارشِ این سبد از session تسویه‌حساب (۲۰۲۶-۱۲-۰۸).
+     *
+     * سبد مجازی (`Cart::needsShipping()`) هیچ‌کدام را ندارد، حتی اگر session از تسویه‌ی ناتمامِ قبلی
+     * با کالای فیزیکی آدرس و هزینه‌ی ارسال نگه داشته باشد؛ وگرنه آن هزینه روی خرید دوره می‌نشست.
+     *
+     * @param  \Modules\Shop\Models\Cart  $cart
+     * @return array{address_id: int|null, shipping_method: string|null, shipping_cost: int}
+     */
+    private function delivery(\Modules\Shop\Models\Cart $cart): array
+    {
+        if (! $cart->needsShipping()) {
+            return ['address_id' => null, 'shipping_method' => null, 'shipping_cost' => 0];
+        }
+
+        return [
+            'address_id'      => session('checkout.address_id'),
+            'shipping_method' => session('checkout.shipping_method'),
+            'shipping_cost'   => (int) session('checkout.shipping_cost', 0),
+        ];
+    }
+
+    /**
+     * سفارش ۰ تومانی: بدون درگاه، پرداخت‌شده (`FreeOrderService`).
+     *
+     * @param  array{address_id: int|null, shipping_method: string|null, shipping_cost: int}  $delivery
+     */
+    private function placeFreeOrder(Request $request, \Modules\Shop\Models\Cart $cart, array $delivery): RedirectResponse
+    {
+        $userId = (int) auth()->id();
+
+        // همه‌ی این محصولات دانلودی را از قبل دارد: سفارش تکراری نمی‌سازیم
+        if ($this->freeOrders->ownsAll($userId, $cart)) {
+            $this->finishCheckout();
+
+            return redirect()->route('shop.orders.index')
+                ->with('success', 'این محصولات از قبل در سفارش‌های شما هستند.');
+        }
+
+        if ($this->freeOrders->tooManyAttempts($userId, $request->ip())) {
+            return redirect()->route('shop.cart.index')
+                ->with('error', 'تعداد سفارش‌های رایگان شما در یک ساعت گذشته از حد مجاز گذشته است. لطفاً کمی بعد دوباره تلاش کنید.');
+        }
+
+        try {
+            $payment = $this->freeOrders->place($cart, $userId, $request->ip(), $delivery);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return redirect()->route('shop.checkout.review')
+                ->with('error', 'ثبت سفارش رایگان ناموفق بود. لطفاً دوباره تلاش کنید.');
+        }
+
+        $this->finishCheckout();
+
+        return redirect()->route('shop.payment.success', ['payment_ref' => $payment->payment_ref]);
+    }
+
+    /** پاک‌کردن session تسویه‌حساب و خالی‌کردن سبد */
+    private function finishCheckout(): void
+    {
+        session()->forget(['checkout.address_id', 'checkout.shipping_method',
+                           'checkout.shipping_cost', 'checkout.cart_id', 'checkout.ready']);
+
+        $this->cartService->clear();
     }
 
     /**

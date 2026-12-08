@@ -43,7 +43,7 @@ interface SeoOverrides
     public function description(array $context): ?string;
 
     /**
-     * نوع‌های فعال نقشه‌ی سایت (کلیدهای Front\SitemapController::TYPES).
+     * نوع‌های فعال نقشه‌ی سایت (کلیدهای Front\SitemapController::TYPES و نوع‌های `App\Support\SitemapTypes`).
      *
      * @return array<int, string>
      */

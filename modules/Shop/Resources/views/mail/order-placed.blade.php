@@ -8,7 +8,7 @@
     <p>{{ __('shop::mail.placed.intro') }}</p>
     <div class="row"><span class="label">{{ __('shop::mail.placed.number') }}</span><span class="value" style="direction:ltr">{{ $order->order_number }}</span></div>
     <div class="row"><span class="label">{{ __('shop::mail.placed.items') }}</span><span class="value">{{ __('shop::mail.placed.items_unit', ['count' => $order->items->count()]) }}</span></div>
-    <div class="row"><span class="label">{{ __('shop::mail.placed.total') }}</span><span class="value">{{ number_format($order->total) }} {{ __('shop::mail.currency') }}</span></div>
+    <div class="row"><span class="label">{{ __('shop::mail.placed.total') }}</span><span class="value">{{ number_format($order->total) }} {{ \Modules\Shop\Support\Currency::label() }}</span></div>
     <div class="row"><span class="label">{{ __('shop::mail.placed.date') }}</span><span class="value">{{ $order->created_at->format('Y/m/d H:i') }}</span></div>
     <p style="margin-top:20px;font-size:12px;color:#6b7280">{{ __('shop::mail.placed.note') }}</p>
   </div>

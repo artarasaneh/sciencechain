@@ -1,7 +1,8 @@
 @extends('frontend.layouts.theme')
 
-@section('title', ($category?->name ?? 'فروشگاه') . ' | ' . bs_site_title())
-@php \App\Support\SeoContext::set('shop', ['term' => $category?->name ?? 'فروشگاه', 'title' => $category?->name ?? 'فروشگاه']); @endphp
+{{-- عنوان/توضیح سئوی دستی دسته (product_categories.meta_*) — Modules\Shop\Support\ProductSeo (۲۰۲۶-۱۲-۰۷) --}}
+@section('title', \Modules\Shop\Support\ProductSeo::categoryTitle($category, 'فروشگاه') . ' | ' . bs_site_title())
+@php \App\Support\SeoContext::set('shop', ['term' => $category?->name ?? 'فروشگاه', 'title' => \Modules\Shop\Support\ProductSeo::categoryTitle($category, 'فروشگاه'), 'has_desc' => $category !== null && trim((string) $category->meta_description) !== '']); @endphp
 
 @section('content')
 @php

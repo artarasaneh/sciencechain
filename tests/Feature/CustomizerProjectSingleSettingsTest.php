@@ -162,11 +162,16 @@ test('title_meta_enabled/meta_block_enabled are stored but have zero effect on t
     pssCreatePublishedProjects(1);
     $target = Project::first();
 
-    $without = $this->get('/projects/' . $target->slug)->assertOk()->getContent();
+    // مُهر ضداسپم `time()` را با دقت ثانیه دارد (و `travel()` جابه‌جایش نمی‌کند)؛ دو رندر که از مرز یک
+    // ثانیه رد شوند فقط در همین meta فرق دارند، پس پیش از مقایسه برداشته می‌شود (همان CustomizerBlogSearchTest)
+    $render = fn () => preg_replace('/<meta name="spam-ts" content="[^"]*">/', '',
+        $this->get('/projects/' . $target->slug)->assertOk()->getContent());
+
+    $without = $render();
 
     Setting::set('bootstrap_theme_project_single_title_meta_enabled', '1');
     Setting::set('bootstrap_theme_project_single_meta_block_enabled', '1');
-    $with = $this->get('/projects/' . $target->slug)->assertOk()->getContent();
+    $with = $render();
 
     expect($without)->toBe($with);
 });
