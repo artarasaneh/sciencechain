@@ -166,7 +166,7 @@ it('leaves an order that also holds a physical item in processing', function () 
 });
 
 it('keeps the shipping lifecycle for downloadable files no module delivers', function () {
-    // MultiVendor آزادکردن کمیسیون را به «تحویل داده شده» بسته است؛ تکمیل مستقیم آن را برای همیشه نگه می‌داشت
+    // هیچ ماژولی تحویل فایل دانلودیِ بی‌ادعا را تأیید نمی‌کند، پس چرخه‌ی ارسال می‌ماند
     $user = User::factory()->create();
     $order = colPay($user, colCart($user, colProduct(true)->id))->fresh();
     $machine = app(OrderStateMachine::class);
