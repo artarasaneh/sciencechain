@@ -1,0 +1,25 @@
+ArtaCMS
+(including the Arta Builder / ArtMentor page builder, the bundled modules
+and the "bootstrap-classic" theme)
+
+Copyright (c) 2026 Arta Rasaneh. All rights reserved.
+
+ArtaCMS is proprietary software. It is not open source and it is not
+released under the MIT license or any other public license.
+
+Your right to install, use and modify ArtaCMS is defined only by the licence
+agreement under which you obtained it (for example, an Envato Market Regular
+or Extended licence bought for one end product). Without such an agreement,
+no right to use, copy, modify or redistribute ArtaCMS is granted.
+
+Third-party components
+----------------------
+ArtaCMS includes open-source components (libraries, fonts and icon sets).
+Each of them remains under its own license, and nothing in this file limits
+the rights those licenses give you for those components. The full list, with
+versions, copyright holders and sources, is in CREDITS.md; the license texts
+are in the licenses/ folder and in each package folder under vendor/.
+
+In particular, TinyMCE (public/tinymce/) is licensed under the GNU GPL version
+2 or later, and the dompdf libraries (vendor/dompdf/) are licensed under the
+GNU LGPL; see public/tinymce/SOURCE-AND-LICENSE.txt and CREDITS.md.
