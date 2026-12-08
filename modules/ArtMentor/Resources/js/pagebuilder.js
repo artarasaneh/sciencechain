@@ -4594,6 +4594,14 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
         // قواعد تبلت/موبایل را برای پیش‌نمایش بدون @media می‌فرستد) و راه‌اندازی runtime خودِ سایت
         // (public/js/artmentor/portfolio.js) روی HTML تازه تا فیلتر/Masonry در کانواس هم کار کند.
         _portfolioFetchSeq: {},
+        /** گزینه‌های «طبقه‌بندی» نوار فیلتر «نمونه کار» برای منبع فعلی. */
+        portfolioTaxonomyOptions(content) {
+            return PortfolioWidget.taxonomyOptions(content);
+        },
+        /** طبقه‌بندی نامعتبر/خالی را به پیش‌فرض نوع آیتم برمی‌گرداند (روشن کردن «نمایش»، عوض کردن منبع). */
+        portfolioSyncTaxonomy(content) {
+            PortfolioWidget.syncTaxonomy(content);
+        },
         async fetchPortfolioPreview(widget) {
             if (!widget) return;
             this._portfolioFetchSeq[widget.id] = (this._portfolioFetchSeq[widget.id] || 0) + 1;

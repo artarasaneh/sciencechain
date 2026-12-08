@@ -116,13 +116,31 @@ test('inactive category gets no filter button', function () {
     expect($html)->toContain('>Shown</li>')->not->toContain('>Hidden</li>');
 });
 
-test('a taxonomy that does not belong to the queried type shows no filter bar', function () {
+test('filter bar works with just «نمایش» on: an empty or foreign taxonomy falls back to the type\'s categories', function () {
     pfActingAdmin($this);
-    pfPost('نوشته', Category::create(['name' => 'Cat', 'slug' => 'pf-c-' . uniqid()]));
+    $cat = Category::create(['name' => 'Cat', 'slug' => 'pf-c-' . uniqid()]);
+    pfPost('نوشته', $cat);
 
-    $html = pfPreview($this, ['source' => 'posts', 'showFilterBar' => true, 'taxonomy' => 'product_cat']);
+    // داده‌ی ذخیره‌شده‌ی قدیمی (taxonomy خالی) و طبقه‌بندیِ نوع دیگر هر دو باید نوار بگیرند (گزارش کاربر ۲۰۲۶-۱۲-۰۸).
+    foreach (['', 'product_cat'] as $taxonomy) {
+        expect(pfPreview($this, ['source' => 'posts', 'showFilterBar' => true, 'taxonomy' => $taxonomy]))
+            ->toContain('elementor-portfolio__filters"')
+            ->toContain('>Cat</li>')
+            ->toContain('elementor-filter-' . $cat->id);
+    }
+});
 
-    expect($html)->toContain('نوشته')->not->toContain('elementor-portfolio__filters"');
+test('canvas explains an invisible filter bar; the site stays silent', function () {
+    pfActingAdmin($this);
+    pfPost('بی‌دسته');
+
+    expect(pfPreview($this, ['source' => 'posts', 'showFilterBar' => true, 'taxonomy' => 'category']))
+        ->toContain('نوار فیلتر: آیتم‌های نمایش‌داده‌شده هیچ دسته‌ای ندارند')
+        ->not->toContain('elementor-portfolio__filters"');
+
+    view('artmentor::partials._render_functions')->render();
+    expect(pbRenderWidget(['id' => 'w_s', 'widget' => 'portfolio', 'content' => ['source' => 'posts', 'showFilterBar' => true]]))
+        ->not->toContain('نوار فیلتر:');
 });
 
 test('masonry drops the item ratio; ratio mode keeps it', function () {

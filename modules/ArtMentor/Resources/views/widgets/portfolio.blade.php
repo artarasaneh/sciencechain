@@ -146,7 +146,15 @@
     // ── نوار فیلتر ──
     $taxKey = (string) ($c['taxonomy'] ?? '');
     $taxAll = pbPortfolioTaxonomies();
-    $tax = (isset($taxAll[$taxKey]) && $taxAll[$taxKey][0] === $itemType) ? $taxAll[$taxKey] : null;
+    // خالی یا مال نوع دیگر ⇒ اولین طبقه‌بندیِ همین نوع (آینه‌ی syncTaxonomy در js/widgets/portfolio.js).
+    // داده‌ی ذخیره‌شده‌ی قدیمی با taxonomy='' هم این‌طوری با روشن بودن «نمایش» واقعاً نوار می‌گیرد.
+    if (!isset($taxAll[$taxKey]) || $taxAll[$taxKey][0] !== $itemType) {
+        $taxKey = '';
+        foreach ($taxAll as $k => $def) {
+            if ($def[0] === $itemType) { $taxKey = $k; break; }
+        }
+    }
+    $tax = $taxKey !== '' ? $taxAll[$taxKey] : null;
     if ($tax && $items->isNotEmpty() && method_exists($items, 'loadMissing')) $items->loadMissing($tax[1]);
 
     $rows = [];
@@ -271,6 +279,10 @@
 {!! $scopedCss !!}
 </style>
 <div class="pb-portfolio" id="{{ $uid }}" data-pb-portfolio data-masonry="{{ $masonry ? '1' : '0' }}" @unless($masonry) data-ratio="{{ $ratio }}" @endunless>
+    @if ($isPreview && !empty($c['showFilterBar']) && !$showFilter)
+        {{-- فقط کانواس: چرا نوار روشن است ولی دیده نمی‌شود (روی سایت هیچ خروجی ندارد، مثل المنتور) --}}
+        <div style="text-align:center;padding:6px 10px;margin-bottom:10px;font-size:12px;color:#94a3b8;border:1px dashed #cbd5e1;border-radius:4px">{{ $tax ? 'نوار فیلتر: آیتم‌های نمایش‌داده‌شده هیچ ' . ($tax[1] === 'tags' ? 'برچسبی' : ($tax[1] === 'brand' ? 'برندی' : 'دسته‌ای')) . ' ندارند' : 'نوار فیلتر: برگه‌ها دسته یا برچسب ندارند' }}</div>
+    @endif
     @if ($showFilter)
         <ul class="elementor-portfolio__filters">
             <li class="elementor-portfolio__filter elementor-active" data-filter="__all" tabindex="0" role="button" aria-pressed="true">همه</li>

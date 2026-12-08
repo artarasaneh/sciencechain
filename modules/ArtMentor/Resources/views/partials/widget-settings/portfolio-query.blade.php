@@ -9,7 +9,7 @@
     <div class="pb-row" style="justify-content:space-between;align-items:center">
         <label class="pb-label" style="margin:0">منبع</label>
         <select class="pb-input pb-select" style="width:150px" x-model="selected.content.source"
-                @change="selected.content.manualItems=[]; selected.content.relatedRefId=null; selected.content.relatedRefLabel=''; selected.content.includeBy=[]; selected.content.taxonomy=''">
+                @change="selected.content.manualItems=[]; selected.content.relatedRefId=null; selected.content.relatedRefLabel=''; selected.content.includeBy=[]; portfolioSyncTaxonomy(selected.content)">
             <option value="posts">نوشته‌ها</option>
             <option value="pages">برگه‌ها</option>
             <option value="projects">پروژه‌ها</option>
@@ -26,7 +26,7 @@
         <div class="pb-row" style="justify-content:space-between;align-items:center">
             <label class="pb-label" style="margin:0">نوع آیتم</label>
             <select class="pb-input pb-select" style="width:150px" x-model="selected.content.itemType"
-                    @change="selected.content.manualItems=[]; selected.content.relatedRefId=null; selected.content.relatedRefLabel=''; selected.content.includeBy=[]; selected.content.taxonomy=''">
+                    @change="selected.content.manualItems=[]; selected.content.relatedRefId=null; selected.content.relatedRefLabel=''; selected.content.includeBy=[]; portfolioSyncTaxonomy(selected.content)">
                 <option value="posts">مطالب</option>
                 <option value="products">محصولات</option>
                 <option value="projects">پروژه‌ها</option>

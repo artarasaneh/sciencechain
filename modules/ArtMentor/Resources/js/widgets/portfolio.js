@@ -54,6 +54,8 @@ export function defaultContent() {
         queryId: '',
 
         // ── محتوا ‹ نوار فیلتر ──
+        // taxonomy خالی = «پیش‌فرض نوع آیتم» (اولین طبقه‌بندیِ همان نوع، مثلاً دسته‌ها برای نوشته‌ها)؛
+        // با روشن کردن «نمایش» یا عوض کردن «منبع» مقدار واقعی گذاشته می‌شود (syncTaxonomy).
         showFilterBar: false,
         taxonomy: '',
 
@@ -83,6 +85,51 @@ export function defaultContent() {
 }
 
 /**
+ * طبقه‌بندی‌های هر نوع آیتم — آینه‌ی pbPortfolioTaxonomies() در widgets/portfolio.blade.php.
+ * اولین مورد هر فهرست = پیش‌فرض همان نوع. برگه‌ها طبقه‌بندی ندارند.
+ */
+const TAXONOMIES = {
+    posts: [['category', 'دسته‌ها'], ['post_tag', 'برچسب‌ها']],
+    projects: [['project_category', 'دسته‌بندی پروژه‌ها'], ['project_tag', 'برچسب پروژه‌ها']],
+    products: [['product_cat', 'دسته‌های محصولات'], ['product_tag', 'برچسب محصولات'], ['product_brand', 'برندهای محصول']],
+    pages: [],
+};
+
+/**
+ * نوع واقعی آیتم‌ها — آینه‌ی pbLoopGridResolvedSource().
+ *
+ * @param {object} content
+ * @returns {string}
+ */
+function resolvedType(content) {
+    const source = content.source ?? 'posts';
+    if (source === 'manual' || source === 'related') return content.itemType ?? 'posts';
+    if (source === 'current_query') return 'posts';
+    return source;
+}
+
+/**
+ * گزینه‌های «طبقه‌بندی» که با منبع فعلی جور درمی‌آیند: [[value, label], ...].
+ *
+ * @param {object} content
+ * @returns {Array<[string, string]>}
+ */
+export function taxonomyOptions(content) {
+    return TAXONOMIES[resolvedType(content)] ?? [];
+}
+
+/**
+ * اگر طبقه‌بندی فعلی خالی است یا به منبع فعلی نمی‌خورد، پیش‌فرض همان نوع را می‌گذارد
+ * (برای برگه‌ها: خالی). نوار فیلتر با یک کلید «نمایش» باید واقعاً ظاهر شود.
+ *
+ * @param {object} content
+ */
+export function syncTaxonomy(content) {
+    const opts = taxonomyOptions(content);
+    if (!opts.some(([v]) => v === content.taxonomy)) content.taxonomy = opts.length ? opts[0][0] : '';
+}
+
+/**
  * کلیدهای جاافتاده‌ی ویجت قدیمی را پر می‌کند (RULES.md ۴.۴: backfill با ??=، نه ?. در binding).
  *
  * @param {object} widget
@@ -94,6 +141,7 @@ export function backfill(widget) {
         if (k === 'portfolioStyle') continue;
         widget.content[k] ??= v;
     }
+    if (widget.content.showFilterBar) syncTaxonomy(widget.content);
     widget.content.portfolioStyle ??= {};
     for (const [k, v] of Object.entries(def.portfolioStyle)) {
         widget.content.portfolioStyle[k] ??= v;

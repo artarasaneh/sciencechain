@@ -129,28 +129,33 @@
                 <div class="pb-field">
                     <div class="pb-row" style="justify-content:space-between;align-items:center">
                         <label class="pb-label" style="margin:0">نمایش</label>
-                        <label class="pb-toggle"><input type="checkbox" x-model="selected.content.showFilterBar"><span class="pb-toggle-slider"></span></label>
+                        <label class="pb-toggle"><input type="checkbox" x-model="selected.content.showFilterBar" @change="if ($event.target.checked) portfolioSyncTaxonomy(selected.content)"><span class="pb-toggle-slider"></span></label>
                     </div>
                 </div>
-                {{-- عکس 07: «طبقه بندی» با همه‌ی طبقه‌بندی‌های سایت (المنتور «ساختار» = post format دارد که این پروژه
-                     ندارد ⇒ حذف، قانون ۴.۵). لیبل بالا/کنترل پایینِ عکس طبق قانون تک‌خطی (۲.۱) یک‌خطی شد.
-                     مثل المنتور همه‌ی طبقه‌بندی‌ها پیشنهاد می‌شوند؛ اگر با «منبع» نخواند یا آیتم‌ها ترمی از آن
-                     نداشته باشند، نوار فیلتر روی سایت ساخته نمی‌شود (رفتار خودِ المنتور). --}}
+                {{-- عکس 07: «طبقه بندی». لیبل بالا/کنترل پایینِ عکس طبق قانون تک‌خطی (۲.۱) یک‌خطی شد.
+                     «ساختار» (post format وردپرس) معادل ندارد ⇒ حذف (قانون ۴.۵).
+                     ۲۰۲۶-۱۲-۰۸ (گزارش کاربر «نوار فیلتر کاری انجام نمی‌دهد»): در المنتور بدون انتخاب طبقه‌بندی، یا
+                     با طبقه‌بندیِ نوع دیگر، نوار اصلاً ساخته نمی‌شود و کاربر نمی‌فهمد چرا. اینجا فقط طبقه‌بندی‌های
+                     همان منبع پیشنهاد می‌شوند و با روشن کردن «نمایش» یا عوض کردن منبع، اولینشان خودکار انتخاب
+                     می‌شود (رندر هم برای داده‌ی قدیمیِ خالی همین پیش‌فرض را می‌گیرد). --}}
                 <template x-if="selected.content.showFilterBar">
-                    <div class="pb-field" style="margin-top:8px">
-                        <div class="pb-row" style="justify-content:space-between;align-items:center">
-                            <label class="pb-label" style="margin:0">طبقه‌بندی</label>
-                            <select class="pb-input pb-select" style="width:150px" x-model="selected.content.taxonomy">
-                                <option value="">انتخاب کنید</option>
-                                <option value="category">دسته‌ها</option>
-                                <option value="post_tag">برچسب‌ها</option>
-                                <option value="project_category">دسته‌بندی پروژه‌ها</option>
-                                <option value="project_tag">برچسب پروژه‌ها</option>
-                                <option value="product_brand">برندهای محصول</option>
-                                <option value="product_cat">دسته‌های محصولات</option>
-                                <option value="product_tag">برچسب محصولات</option>
-                            </select>
-                        </div>
+                    <div>
+                        <template x-if="portfolioTaxonomyOptions(selected.content).length">
+                            <div class="pb-field" style="margin-top:8px">
+                                <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                    <label class="pb-label" style="margin:0">طبقه‌بندی</label>
+                                    <select class="pb-input pb-select" style="width:150px" x-model="selected.content.taxonomy">
+                                        <template x-for="opt in portfolioTaxonomyOptions(selected.content)" :key="opt[0]">
+                                            <option :value="opt[0]" x-text="opt[1]" :selected="selected.content.taxonomy === opt[0]"></option>
+                                        </template>
+                                    </select>
+                                </div>
+                            </div>
+                        </template>
+                        <template x-if="!portfolioTaxonomyOptions(selected.content).length">
+                            <p style="margin:6px 0 0;font-size:11px;color:#94a3b8">برگه‌ها دسته یا برچسب ندارند؛ برای نوار فیلتر منبع را نوشته‌ها، پروژه‌ها یا محصولات بگذارید.</p>
+                        </template>
+                        <p style="margin:6px 0 0;font-size:11px;color:#94a3b8">بالای آیتم‌ها یک دکمه برای هر دسته‌ی موجود در همین آیتم‌ها می‌آید؛ کلیک روی هر دکمه فقط آیتم‌های همان دسته را نشان می‌دهد.</p>
                     </div>
                 </template>
             </div>
