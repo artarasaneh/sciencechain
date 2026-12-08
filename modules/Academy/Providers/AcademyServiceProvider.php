@@ -87,5 +87,12 @@ class AcademyServiceProvider extends ServiceProvider
                 ? Course::query()->whereIn('product_id', $productIds)->pluck('product_id')->all()
                 : []);
         }
+
+        // محصول دوره بی‌تصویر است؛ سبد، صفحه‌ی مرور، سبد کوچک سربرگ و سفارش جلد دوره را نشان می‌دهند
+        if (class_exists(\Modules\Shop\Support\ProductImages::class)) {
+            \Modules\Shop\Support\ProductImages::register('academy', static fn ($product): ?string => Schema::hasTable('courses')
+                ? Course::query()->where('product_id', $product->getKey())->whereNotNull('cover')->value('cover')
+                : null);
+        }
     }
 }

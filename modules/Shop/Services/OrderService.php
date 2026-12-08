@@ -233,7 +233,9 @@ class OrderService
             'slug'         => $product?->slug,
             'sku'          => $item->variation?->sku ?? $product?->sku,
             'price'        => $item->price,
-            'image'        => $product?->mainImage?->image_path,
+            // محصول بی‌تصویر (دوره) تصویرش را از ماژول صاحبش می‌گیرد تا صفحه‌ی سفارش هم آن را نشان دهد
+            'image'        => $product?->mainImage?->image_path
+                ?? ($product ? \Modules\Shop\Support\ProductImages::pathFor($product) : null),
             'variation'    => $item->variation?->attributes,
         ];
     }
