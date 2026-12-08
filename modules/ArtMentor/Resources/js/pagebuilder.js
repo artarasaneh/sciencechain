@@ -1494,24 +1494,6 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                 this.initResize();
                 this.initElementPanelDrag();
                 this.saveHistory('آغاز به ویرایش');
-                // ⚠️ تشخیصی موقت و بنیادی‌ترین سطح ممکن (۲۰۲۶-۰۸-۲۶، ادامه
-                // ۱۱۲) — بعد از این‌که toast «درگ شروع شد» با هیچ‌کدوم از
-                // دو تست قبلی کاربر ظاهر نشد (یعنی onStart خودِ SortableJS
-                // هیچ‌وقت فایر نمی‌شه)، این یک لایه‌ی حتی پایین‌تره: مستقیم
-                // روی خودِ رویداد خام mousedown مرورگر (نه SortableJS، نه
-                // Alpine) — دقیقاً نشون می‌ده مرورگر چه عنصری رو واقعاً
-                // هدف گرفته و آیا اون عنصر با .pb-drag-handle مچ می‌شه یا
-                // نه. اگه این‌بار هم چیزی که انتظار می‌ره نشون نده، یعنی
-                // ریشه‌ی مشکل حتی قبل از SortableJS، توی خودِ hit-testing
-                // مرورگره (یک عنصر دیگه روی دستگیره افتاده).
-                document.getElementById('pb-canvas')?.addEventListener('mousedown', (e) => {
-                    const handleEl = e.target.closest('.pb-drag-handle');
-                    this.showToast(
-                        '🖱️ mousedown روی: ' + (e.target.className || e.target.tagName) +
-                        ' | .pb-drag-handle پیدا شد: ' + (handleEl ? 'بله' : 'نه'),
-                        'success'
-                    );
-                }, true);
                 this.initEntranceAnimations();
                 this.initScrollParallax();
                 this.initMouseTrack();
