@@ -143,9 +143,15 @@ it('gives card-to-card buyers access only after the receipt is approved', functi
 });
 
 it('takes the access back when the order is cancelled', function () {
+    // از ۲۰۲۶-۱۲-۰۸ سفارشِ تماماً دوره بعد از پرداخت «تکمیل شده» می‌شود و لغو ندارد (راهش «مرجوع شده»
+    // است: CourseOrderLifecycleTest)؛ لغو برای سفارشی می‌ماند که کنار دوره کالای دیگری هم دارد
     $user = User::factory()->create();
     $course = acsCourse();
+    $book = Product::create(['title' => 'کتاب', 'slug' => 'acs-book-' . uniqid(), 'price' => 1000,
+        'status' => 'published', 'manage_stock' => false]);
+    acsCartWith($user, $book->id);
     $order = acsPayByGateway($user, $course);
+    expect($order->fresh()->status)->toBe(Order::STATUS_PROCESSING);
 
     app(OrderService::class)->cancel($order->fresh(), 'لغو آزمایشی');
 

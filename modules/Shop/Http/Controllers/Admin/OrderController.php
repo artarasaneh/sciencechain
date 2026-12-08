@@ -65,7 +65,7 @@ class OrderController extends Controller
     public function show(Order $order): View
     {
         $order->load(['items', 'user', 'statusHistory', 'notes', 'payment']);
-        $allowedTransitions = $this->stateMachine->allowedFrom($order->status);
+        $allowedTransitions = $this->stateMachine->allowedFor($order);
 
         return view('shop::admin.orders.show', compact('order', 'allowedTransitions'));
     }
@@ -74,7 +74,7 @@ class OrderController extends Controller
     public function edit(Order $order): View
     {
         $order->load(['items', 'user']);
-        $allowedTransitions = $this->stateMachine->allowedFrom($order->status);
+        $allowedTransitions = $this->stateMachine->allowedFor($order);
 
         return view('shop::admin.orders.edit', compact('order', 'allowedTransitions'));
     }

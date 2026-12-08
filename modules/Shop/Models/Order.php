@@ -129,6 +129,19 @@ class Order extends Model
 
     // ─── Helpers ─────────────────────────────────────────────────────────────
 
+    /**
+     * همه‌ی اقلام را ماژولی تحویل می‌دهد (مثل دسترسی دوره)، نه ارسال و نه دانلود فروشگاه؟
+     * چنین سفارشی چرخه‌ی بی‌ارسال دارد (`OrderStateMachine::allowedFor()`، `VirtualProducts`).
+     */
+    public function fulfilledByModules(): bool
+    {
+        $productIds = $this->relationLoaded('items')
+            ? $this->items->pluck('product_id')->all()
+            : $this->items()->pluck('product_id')->all();
+
+        return \Modules\Shop\Support\VirtualProducts::claimsAll($productIds);
+    }
+
     public function isPending(): bool    { return $this->status === self::STATUS_PENDING; }
     public function isCancelled(): bool  { return $this->status === self::STATUS_CANCELLED; }
     public function isCompleted(): bool  { return $this->status === self::STATUS_COMPLETED; }

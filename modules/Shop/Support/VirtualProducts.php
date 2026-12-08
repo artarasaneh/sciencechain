@@ -16,6 +16,12 @@ use Throwable;
  * ماژول در boot خود `register()` می‌کند. تابعش شناسه‌های محصول را می‌گیرد و آن‌هایی را که مجازی
  * می‌داند برمی‌گرداند. تابعی که خطا بدهد گزارش و نادیده گرفته می‌شود، یعنی محصول فیزیکی حساب می‌شود:
  * پرسیدن آدرسِ اضافه بی‌خطرتر از رد شدن از آدرسی است که لازم بود.
+ *
+ * ادعای ماژول یعنی «خودم تحویلش می‌دهم» (۲۰۲۶-۱۲-۰۸): سفارشی که همه‌ی اقلامش را ماژول‌ها ادعا کرده‌اند
+ * (`Order::fulfilledByModules()`، با `claimsAll()`) چرخه‌ی بی‌ارسال دارد؛ ماژول بعد از تحویل (مثل دادن
+ * دسترسی دوره) آن را «تکمیل شده» می‌کند و مدیر تکمیل‌شده را می‌تواند «مرجوع شده» کند (`OrderStateMachine`).
+ * محصول دانلودیِ بی‌ادعا این چرخه را نمی‌گیرد: کمیسیون فروشنده‌ی MultiVendor فقط از «تحویل داده شده» آزاد
+ * می‌شود و تکمیل مستقیم آن را برای همیشه نگه می‌داشت.
  */
 final class VirtualProducts
 {
@@ -53,6 +59,22 @@ final class VirtualProducts
     public static function flush(): void
     {
         self::$resolvers = [];
+    }
+
+    /**
+     * آیا ماژول‌ها همه‌ی این محصولات را ادعا کرده‌اند؟ `is_downloadable` اینجا حساب نیست. فهرست خالی،
+     * و شناسه‌ی خالی (محصول حذف‌شده‌ی قلم سفارش) ⇐ خیر.
+     *
+     * @param  array<int, int|string|null>  $productIds
+     * @return bool
+     */
+    public static function claimsAll(array $productIds): bool
+    {
+        if ($productIds === [] || in_array(null, $productIds, true)) {
+            return false;
+        }
+
+        return self::unclaimed($productIds) === [];
     }
 
     /**

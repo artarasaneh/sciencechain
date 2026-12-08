@@ -13,6 +13,7 @@ use Modules\Shop\Events\PaymentRefunded;
 use Modules\Shop\Events\PaymentSucceeded;
 use Modules\Shop\Models\Order;
 use Modules\Shop\Models\Refund;
+use Modules\Shop\Services\OrderService;
 
 /**
  * پل فروشگاه ← دسترسی دوره. فقط وقتی فایل‌های ماژول فروشگاه هست ثبت می‌شود
@@ -26,6 +27,10 @@ use Modules\Shop\Models\Refund;
  *
  * لغو یا استرداد کامل ⇒ دسترسی همان سفارش لغو می‌شود. استرداد جزئی دسترسی را نمی‌گیرد (اگر لازم
  * شد، مدیر دستی لغو می‌کند).
+ *
+ * سفارشی که همه‌ی اقلامش دوره است، بعد از دادن دسترسی «تکمیل شده» می‌شود (۲۰۲۶-۱۲-۰۸) بی ایمیل
+ * دوم به مشتری؛ از آن به بعد «مرجوع شده» در پنل دسترسی را می‌بندد (`OrderStateMachine::allowedFor()`).
+ * سفارشی که کنار دوره کالای دیگری هم دارد در «در حال پردازش» می‌ماند تا مدیر باقی‌اش را تحویل دهد.
  *
  * عمداً هم‌زمان (نه صف‌دار) است تا دانشجو بلافاصله بعد از پرداخت دوره را ببیند، و هر کارش بعد از
  * commit تراکنش فروشگاه و داخل try اجرا می‌شود: خطای ثبت‌نام هرگز نباید ثبت یک سفارش پرداخت‌شده
@@ -136,6 +141,27 @@ class ShopEnrollmentSync
                 'amount_paid' => (int) $item->total,
             ]);
         }
+
+        $this->completeIfOnlyCourses($order, $courses);
+    }
+
+    /**
+     * سفارشِ تماماً دوره که دسترسی‌اش همین الان داده شد ⇒ «تکمیل شده»، بی ایمیل دوم (مشتری ایمیل ثبت سفارش
+     * یا تأیید فیش را همین لحظه گرفته). فقط از «در حال پردازش»: اجرای دوباره (رویداد تکراری) کاری نمی‌کند.
+     *
+     * @param  Order  $order
+     * @param  \Illuminate\Support\Collection<int, Course>  $courses  دوره‌ها به کلید شناسه‌ی محصول
+     * @return void
+     */
+    private function completeIfOnlyCourses(Order $order, $courses): void
+    {
+        if ($order->status !== Order::STATUS_PROCESSING
+            || $order->items->isEmpty()
+            || ! $order->items->every(fn ($item) => $item->product_id !== null && $courses->has($item->product_id))) {
+            return;
+        }
+
+        app(OrderService::class)->changeStatus($order, Order::STATUS_COMPLETED, 'دسترسی دوره داده شد.', false);
     }
 
     /**
