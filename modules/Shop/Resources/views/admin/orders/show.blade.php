@@ -146,7 +146,7 @@
                 <div class="text-sm text-gray-600 mt-2">
                     <div class="flex justify-between py-1"><span>پرداخت</span>
                         <span class="{{ $order->payment_status === 'paid' ? 'text-green-600' : 'text-red-500' }}">
-                            {{ $order->payment_status === 'paid' ? 'پرداخت‌شده' : 'پرداخت‌نشده' }}
+                            {{ \Modules\Shop\Models\Order::paymentStatusLabel($order->payment_status) }}
                         </span>
                     </div>
                     @if($order->tracking_code)

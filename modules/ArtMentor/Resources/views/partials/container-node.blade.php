@@ -908,6 +908,17 @@
                                         <div x-html="postsPreviewHtml[{{ $childVar }}.id]" style="padding:4px"></div>
                                     </template>
 
+                                    {{-- ۲۰۲۶-۱۲-۰۸ — «نمونه کار» (portfolio): همان canvas-live-parity؛ HTML از همان view سایت
+                                         می‌آید و pagebuilder.js بعدش window.pbPortfolioInit را صدا می‌زند (فیلتر/Masonry). --}}
+                                    <template x-if="{{ $childVar }}.widget === 'portfolio' && portfolioPreviewHtml[{{ $childVar }}.id] === undefined">
+                                        <div style="padding:30px;text-align:center;color:#94a3b8;font-size:12px">
+                                            <i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> در حال بارگذاری پیش‌نمایش...
+                                        </div>
+                                    </template>
+                                    <template x-if="{{ $childVar }}.widget === 'portfolio' && portfolioPreviewHtml[{{ $childVar }}.id] !== undefined">
+                                        <div x-html="portfolioPreviewHtml[{{ $childVar }}.id]"></div>
+                                    </template>
+
                                     {{-- ۲۰۲۶-۱۰-۱۸ — همون canvas-live-parity، این‌بار برای ویجت مستقل «شبکه محصولات». --}}
                                     <template x-if="{{ $childVar }}.widget === 'products-grid' && productsGridWidgetPreviewHtml[{{ $childVar }}.id] === undefined">
                                         <div style="padding:30px;text-align:center;color:#94a3b8;font-size:12px">

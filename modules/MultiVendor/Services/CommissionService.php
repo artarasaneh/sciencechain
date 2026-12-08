@@ -65,7 +65,14 @@ class CommissionService
 
     /**
      * آزاد کردن کمیسیون‌های pending که از دوره نگهداری گذشته‌اند
-     * معمولاً N روز بعد از تحویل سفارش فراخوانی می‌شود
+     *
+     * دوره‌ی نگهداری (`multi-vendor.commission_clear_days`) از تحویل سفارش شمرده می‌شود. سفارش «تحویل داده شده» از
+     * `delivered_at`، و سفارش «تکمیل شده» هم (۲۰۲۶-۱۲-۰۸) از `delivered_at` و اگر هرگز «تحویل داده شده» نبوده (مثل سفارش
+     * تماماً دوره که از «در حال پردازش» مستقیم تکمیل می‌شود) از `completed_at`؛ پیش از این فقط «تحویل داده شده» آزاد
+     * می‌شد و کمیسیونِ سفارشی که «تکمیل شده» شده بود برای همیشه در انتظار می‌ماند. «درخواست مرجوعی» و «مرجوع شده»
+     * آزاد نمی‌شوند.
+     *
+     * @return int تعداد کمیسیون‌های آزادشده
      */
     public function clearDueCommissions(): int
     {
@@ -75,8 +82,12 @@ class CommissionService
         return DB::table('vendor_commissions')
             ->join('orders', 'orders.id', '=', 'vendor_commissions.order_id')
             ->where('vendor_commissions.status', VendorCommission::STATUS_PENDING)
-            ->where('orders.status', \Modules\Shop\Models\Order::STATUS_DELIVERED)
-            ->where('orders.delivered_at', '<=', $cutoff)
+            ->where(function ($due) use ($cutoff) {
+                $due->where(fn ($q) => $q->where('orders.status', Order::STATUS_DELIVERED)
+                        ->where('orders.delivered_at', '<=', $cutoff))
+                    ->orWhere(fn ($q) => $q->where('orders.status', Order::STATUS_COMPLETED)
+                        ->whereRaw('COALESCE(orders.delivered_at, orders.completed_at) <= ?', [$cutoff->toDateTimeString()]));
+            })
             ->update([
                 'vendor_commissions.status'     => VendorCommission::STATUS_CLEARED,
                 'vendor_commissions.cleared_at' => now(),

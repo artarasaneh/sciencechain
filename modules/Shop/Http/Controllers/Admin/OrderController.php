@@ -79,28 +79,46 @@ class OrderController extends Controller
         return view('shop::admin.orders.edit', compact('order', 'allowedTransitions'));
     }
 
-    /** تغییر وضعیت سفارش */
+    /**
+     * تغییر وضعیت سفارش، و ذخیره‌ی کد رهگیری
+     *
+     * کد رهگیری و شرکت حمل فقط ذخیره می‌شوند؛ وضعیت همانی است که مدیر انتخاب کرده، با یادداشت و تیک اطلاع‌رسانی خودش
+     * (۲۰۲۶-۱۲-۰۸). فرم کد فعلی را از پیش پر می‌کند و پیش از این هر کد غیرخالی کل فرم را به `addTracking()` می‌سپرد:
+     * وضعیت انتخاب‌شده، یادداشت و تیک نادیده می‌ماند و سفارشی که کد داشت دیگر از «ارسال شده» جلو نمی‌رفت. گزینه‌ی
+     * «بدون تغییر وضعیت» (مقدار خالی) فقط کد رهگیری را عوض می‌کند، مثلاً برای اصلاح کد اشتباه.
+     */
     public function update(Request $request, Order $order): RedirectResponse
     {
         $data = $request->validate([
-            'status'          => ['required', 'string'],
+            'status'          => ['nullable', 'string'],
             'comment'         => ['nullable', 'string', 'max:500'],
             'notify_customer' => ['nullable', 'boolean'],
             'tracking_code'   => ['nullable', 'string', 'max:100'],
             'carrier'         => ['nullable', 'string', 'max:60'],
         ]);
 
+        $status   = (string) ($data['status'] ?? '');
+        $tracking = trim((string) ($data['tracking_code'] ?? ''));
+
+        if ($status === '' && $tracking === '') {
+            return back()->with('error', 'وضعیتی انتخاب نشده و کد رهگیری‌ای هم وارد نشده است.');
+        }
+
         try {
-            if (! empty($data['tracking_code'])) {
-                $this->orderService->addTracking(
-                    $order,
-                    $data['tracking_code'],
-                    $data['carrier'] ?? '',
-                );
-            } else {
+            if ($status !== '') {
+                // اعتبار انتقال پیش از ذخیره‌ی کد، تا انتقالِ ردشده چیزی را عوض نکند
+                $this->stateMachine->transition($order, $status);
+            }
+
+            if ($tracking !== '') {
+                // پیش از تغییر وضعیت، تا ایمیل «ارسال شد» کد تازه را ببیند
+                $this->orderService->saveTracking($order, $tracking, trim((string) ($data['carrier'] ?? '')));
+            }
+
+            if ($status !== '') {
                 $this->orderService->changeStatus(
                     $order,
-                    $data['status'],
+                    $status,
                     $data['comment'] ?? '',
                     (bool) ($data['notify_customer'] ?? true),
                 );
@@ -110,7 +128,7 @@ class OrderController extends Controller
         }
 
         return redirect()->route('admin.shop.orders.show', $order)
-            ->with('success', 'وضعیت سفارش به‌روز شد.');
+            ->with('success', $status !== '' ? 'وضعیت سفارش به‌روز شد.' : 'کد رهگیری ذخیره شد.');
     }
 
     /** لغو سفارش */

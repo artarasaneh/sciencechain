@@ -3,6 +3,7 @@
 namespace Modules\Shop\Services;
 
 use Illuminate\Support\Str;
+use Modules\Shop\Events\ReturnRefunded;
 use Modules\Shop\Models\Order;
 use Modules\Shop\Models\OrderItem;
 use Modules\Shop\Models\ReturnRequest;
@@ -70,6 +71,9 @@ class ReturnService
     /**
      * پردازش استرداد وجه
      *
+     * بعد از ثبت، `ReturnRefunded` شلیک می‌شود تا ماژولی که با این قلم چیزی داده (دسترسی دوره) پسش بگیرد
+     * (۲۰۲۶-۱۲-۰۸).
+     *
      * @throws \RuntimeException
      */
     public function processRefund(
@@ -96,6 +100,8 @@ class ReturnService
             'refund_amount' => $amount,
             'refund_method' => $method,
         ]);
+
+        event(new ReturnRefunded($request));
     }
 
     /**

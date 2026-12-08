@@ -21,6 +21,10 @@
                 @foreach($allowedTransitions as $st)
                 <option value="{{ $st }}">{{ \Modules\Shop\Models\Order::statusLabel($st) }}</option>
                 @endforeach
+                @if(! empty($allowedTransitions))
+                {{-- آخرین گزینه، تا انتخاب پیش‌فرض همان اولین انتقال بماند؛ فقط کد رهگیری را ذخیره می‌کند --}}
+                <option value="">بدون تغییر وضعیت (فقط کد رهگیری)</option>
+                @endif
             </select>
             @if(empty($allowedTransitions))
             <p class="text-xs text-gray-400 mt-1">این سفارش وضعیت نهایی دارد و قابل تغییر نیست.</p>

@@ -141,6 +141,7 @@ class AcademyServiceProvider extends ServiceProvider
         Event::listen(\Modules\Shop\Events\PaymentSucceeded::class, [ShopEnrollmentSync::class, 'handlePaymentSucceeded']);
         Event::listen(\Modules\Shop\Events\OrderStatusChanged::class, [ShopEnrollmentSync::class, 'handleStatusChanged']);
         Event::listen(\Modules\Shop\Events\PaymentRefunded::class, [ShopEnrollmentSync::class, 'handleRefunded']);
+        Event::listen(\Modules\Shop\Events\ReturnRefunded::class, [ShopEnrollmentSync::class, 'handleReturnRefunded']);
 
         // محصول دوره ارسال ندارد: تسویه‌حساب آدرس و روش ارسال نمی‌پرسد (۲۰۲۶-۱۲-۰۸). ملاک اتصال به دوره
         // است، نه علامت «دانلودی» محصول: واردکننده آن را نمی‌زند و فرم پنل فروشگاه فیلدش را ندارد.

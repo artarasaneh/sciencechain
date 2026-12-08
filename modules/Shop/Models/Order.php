@@ -59,6 +59,23 @@ class Order extends Model
         };
     }
 
+    /**
+     * برچسب فارسی وضعیت پرداخت (۲۰۲۶-۱۲-۰۸). پیش از این پنل هر چیزی جز «پرداخت‌شده» را «پرداخت‌نشده» نشان
+     * می‌داد، حتی سفارشی که پولش برگشته بود. «مرجوع» همان برچسب فیلتر فهرست سفارش‌های پنل است.
+     *
+     * @param  string|null  $status
+     * @return string
+     */
+    public static function paymentStatusLabel(?string $status): string
+    {
+        return match ($status) {
+            self::PAYMENT_PAID           => 'پرداخت‌شده',
+            self::PAYMENT_REFUNDED       => 'مرجوع',
+            self::PAYMENT_PARTIAL_REFUND => 'مرجوع جزئی',
+            default                      => 'پرداخت‌نشده',
+        };
+    }
+
     /** رنگ badge وضعیت */
     public static function statusColor(string $status): string
     {
@@ -145,11 +162,12 @@ class Order extends Model
     /**
      * مبلغی که مشتری برای هر قلم پرداخته: جمع قلم منهای سهمش از تخفیف کوپن سفارش.
      *
-     * جمع اقلام (`total`) پیش از کوپن است و تخفیف کوپن فقط روی سفارش ثبت می‌شود (`coupon_discount`). کوپن
-     * روی جمع کل سبد حساب می‌شود (`Cart::couponDiscount()`)، پس سهم هر قلم به نسبت مبلغ آن است. سهم‌ها
-     * عدد صحیح‌اند و باقی‌مانده‌ی گردکردن به قلم‌هایی با بیشترین کسر می‌رسد (برابر ⇐ قلم زودتر)، تا جمع
-     * سهم‌ها دقیقاً همان تخفیف باشد. کوپن ۱۰۰٪ ⇐ همه صفر؛ هیچ قلمی منفی نمی‌شود. مبلغ‌های آن‌قدر بزرگ که
-     * ضربشان از عدد صحیح ۶۴ بیتی بیرون بزند با اعشار گرد می‌شوند و جمعشان ممکن است چند واحد جابه‌جا شود.
+     * جمع اقلام (`total`) پیش از کوپن است و تخفیف کوپن فقط روی سفارش ثبت می‌شود (`coupon_discount`). کوپن روی
+     * جمع اقلام مشمولش حساب می‌شود (`Cart::couponSubtotal()`: کل سبد، یا با کوپن محدود به محصول یا دسته فقط همان
+     * اقلام)، پس سهم هر قلم مشمول به نسبت مبلغ آن است و قلم نامشمول سهمی ندارد. سهم‌ها عدد صحیح‌اند و باقی‌مانده‌ی
+     * گردکردن به قلم‌هایی با بیشترین کسر می‌رسد (برابر ⇐ قلم زودتر)، تا جمع سهم‌ها دقیقاً همان تخفیف باشد. کوپن
+     * ۱۰۰٪ ⇐ همه‌ی اقلام مشمول صفر؛ هیچ قلمی منفی نمی‌شود. مبلغ‌های آن‌قدر بزرگ که ضربشان از عدد صحیح ۶۴ بیتی بیرون
+     * بزند با اعشار گرد می‌شوند و جمعشان ممکن است چند واحد جابه‌جا شود.
      *
      * @return array<int, int> شناسه‌ی قلم ⇒ مبلغ پرداختی
      */
@@ -157,34 +175,60 @@ class Order extends Model
     {
         $items = $this->relationLoaded('items') ? $this->items : $this->items()->get();
         $totals = $items->mapWithKeys(fn (OrderItem $item) => [(int) $item->getKey() => max(0, (int) $item->total)])->all();
-        $base = array_sum($totals);
+        $pool = array_intersect_key($totals, array_flip($this->couponItemIds($items)));
+        $base = array_sum($pool);
         $discount = min(max(0, (int) $this->coupon_discount), $base);
-        if ($discount === 0 || $discount === $base) {
-            return array_map(fn (int $total) => $discount === 0 ? $total : 0, $totals);
-        }
 
-        $shares = [];
-        $remainders = [];
-        foreach ($totals as $id => $total) {
-            if ($total > 0 && $discount > intdiv(PHP_INT_MAX, $total)) {
-                $shares[$id] = min($total, (int) round($total / $base * $discount));
-                $remainders[$id] = -1; // بی سهم از باقی‌مانده
-            } else {
-                $shares[$id] = intdiv($discount * $total, $base);
-                $remainders[$id] = $discount * $total % $base;
+        $shares = array_fill_keys(array_keys($pool), 0);
+        if ($discount > 0 && $discount === $base) {
+            $shares = $pool;
+        } elseif ($discount > 0) {
+            $remainders = [];
+            foreach ($pool as $id => $total) {
+                if ($total > 0 && $discount > intdiv(PHP_INT_MAX, $total)) {
+                    $shares[$id] = min($total, (int) round($total / $base * $discount));
+                    $remainders[$id] = -1; // بی سهم از باقی‌مانده
+                } else {
+                    $shares[$id] = intdiv($discount * $total, $base);
+                    $remainders[$id] = $discount * $total % $base;
+                }
             }
-        }
-        uksort($remainders, fn (int $a, int $b) => [$remainders[$b], $a] <=> [$remainders[$a], $b]);
-        foreach (array_slice(array_keys($remainders), 0, max(0, $discount - array_sum($shares))) as $id) {
-            $shares[$id]++;
+            uksort($remainders, fn (int $a, int $b) => [$remainders[$b], $a] <=> [$remainders[$a], $b]);
+            foreach (array_slice(array_keys($remainders), 0, max(0, $discount - array_sum($shares))) as $id) {
+                $shares[$id]++;
+            }
         }
 
         $paid = [];
         foreach ($totals as $id => $total) {
-            $paid[$id] = max(0, $total - $shares[$id]);
+            $paid[$id] = max(0, $total - ($shares[$id] ?? 0));
         }
 
         return $paid;
+    }
+
+    /**
+     * اقلامی که تخفیف کوپن سفارش بینشان پخش می‌شود (۲۰۲۶-۱۲-۰۸).
+     *
+     * همه، مگر کوپنِ `coupon_code` به محصول یا دسته محدود باشد (`Coupon::eligibleProductIds()`، همان قاعده‌ی
+     * سبد). کوپن پاک‌شده، یا محدودیتی که دیگر هیچ قلمی را نمی‌گیرد ⇐ همه، مثل پیش از این تغییر.
+     *
+     * @param  \Illuminate\Support\Collection<int, OrderItem>  $items
+     * @return array<int, int> شناسه‌ی اقلام
+     */
+    private function couponItemIds(\Illuminate\Support\Collection $items): array
+    {
+        $all = $items->map(fn (OrderItem $item) => (int) $item->getKey())->values()->all();
+        $coupon = $this->coupon_code ? Coupon::query()->where('code', $this->coupon_code)->first() : null;
+        if (! $coupon?->isRestricted()) {
+            return $all;
+        }
+
+        $products = $coupon->eligibleProductIds($items->pluck('product_id')->all());
+        $eligible = $items->filter(fn (OrderItem $item) => in_array((int) $item->product_id, $products, true))
+            ->map(fn (OrderItem $item) => (int) $item->getKey())->values()->all();
+
+        return $eligible === [] ? $all : $eligible;
     }
 
     public function isPending(): bool    { return $this->status === self::STATUS_PENDING; }

@@ -84,9 +84,26 @@ class ShopServiceProvider extends ServiceProvider
         $this->registerOrderEvents();
         $this->registerCommands();
         $this->registerCanonicalUrls();
+        $this->registerSitemapFlush();
 
         // جدول‌های فروشگاه در ادغام حساب‌های یک نفر (`users:merge` هسته)
         AccountMerge::register();
+    }
+
+    /**
+     * کش نقشه‌ی سایت با ذخیره یا حذف محصول و دسته‌ی محصول پاک می‌شود (۲۰۲۶-۱۲-۰۸)، مثل نوشته و برگه
+     * (`AppServiceProvider`). پیش از این `/sitemap-products.xml` و `/sitemap-product-categories.xml` تا عمر کش
+     * `SitemapController` (یک ساعت) محصول تازه را نشان نمی‌دادند و محصول حذف‌شده یا پیش‌نویس‌شده را نگه می‌داشتند.
+     * بازدید و موجودی با `increment()` و پرس‌وجوی مستقیم ذخیره می‌شوند و `saved` نمی‌زنند، پس کش را پاک نمی‌کنند.
+     *
+     * @return void
+     */
+    private function registerSitemapFlush(): void
+    {
+        foreach ([Product::class, ProductCategory::class] as $model) {
+            $model::saved(static fn () => \App\Http\Controllers\Front\SitemapController::flushCache());
+            $model::deleted(static fn () => \App\Http\Controllers\Front\SitemapController::flushCache());
+        }
     }
 
     /**

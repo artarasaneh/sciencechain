@@ -13,6 +13,8 @@
     </script>
     {!! \App\Support\CustomFonts::headHtml() !!}
     @vite(['modules/ArtMentor/Resources/js/pagebuilder.js', 'resources/css/app.css', 'resources/js/app.js'])
+    {{-- ۲۰۲۶-۱۲-۰۸ — runtime ویجت «نمونه کار» (همان فایل سایت) تا فیلتر/Masonry در کانواس هم کار کند --}}
+    <script defer src="{{ \App\Support\BuilderRuntime::asset('js/artmentor/portfolio.js') }}"></script>
     <link rel="stylesheet" href="{{ asset('css/builder-animations.css') }}">
     {{-- TinyMCE self-hosted (المان ویرایشگر متن پیشرفته) --}}
     <script src="{{ asset('tinymce/tinymce.min.js') }}"></script>
@@ -1082,6 +1084,15 @@
            forces every icon inside the box — mdi or fa — to size off the
            box's own font-size instead. */
         .pb-el-icon i { font-size: inherit; }
+        /* آیکون‌های تب «المان‌ها» با نازک‌ترین وزنی که Tabler خودش می‌سازد
+           (۲۰۰ = خط ۱ واحد در شبکه‌ی ۲۴ ⇒ ~۱٫۲px در ۲۸px؛ وزن پایه ۲ واحد بود
+           و ضخیم دیده می‌شد). فونت از قبل در pagebuilder.js لود می‌شود؛ این‌جا
+           فقط font-family همین آیکون‌ها عوض می‌شود — `.ti` سراسری (فونت ۴۰۰)
+           و آیکون‌های بقیه‌ی پنل دست‌نخورده می‌مانند. کدپوینت‌ها در هر سه وزن
+           یکی است، پس هر `ti ti-*` جدید که این‌جا اضافه شود خودکار نازک است.
+           نازک‌تر از این عمداً نه: زیر ~۱px فیزیکی، خط روی مانیتور معمولی
+           (DPR 1) خاکستری و محو رندر می‌شود. (۲۰۲۶-۱۲-۰۸) */
+        .pb-el-icon i.ti { font-family: 'tabler-icons-200' !important; }
         .pb-drop-active {
             outline: 2px dashed #7c3aed !important;
             outline-offset: -2px;
@@ -1845,6 +1856,11 @@
                 <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="posts">
                     <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-news" aria-hidden="true"></i></span><span>نوشته‌ها</span>
                 </div>
+                {{-- ۲۰۲۶-۱۲-۰۸ — «نمونه کار»: بازسازی ویجت Portfolio المنتور پرو (همان ترتیب پنل المنتور:
+                     Posts ← Portfolio). رندر: widgets/portfolio.blade.php؛ runtime: public/js/artmentor/portfolio.js --}}
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="portfolio">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-layout-grid" aria-hidden="true"></i></span><span>نمونه کار</span>
+                </div>
                 <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="toc">
                     <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-list-check" aria-hidden="true"></i></span><span>فهرست مطالب</span>
                 </div>
@@ -1869,7 +1885,7 @@
                     <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-files" aria-hidden="true"></i></span><span>صفحه‌های فروشگاه</span>
                 </div>
                 <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="price-table">
-                    <span class="pb-el-icon pb-el-icon--2x"><i class="fa-solid fa-table-columns" aria-hidden="true"></i></span><span>جدول قیمت</span>
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-layout-columns" aria-hidden="true"></i></span><span>جدول قیمت</span>
                 </div>
 
                 <div class="pb-el-section-label" onclick="pbToggleSection(this)"><span>جلوه‌های تعاملی</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></div>
@@ -1915,99 +1931,99 @@
                     <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-slideshow" aria-hidden="true"></i></span><span>اسلاید</span>
                 </div>
                 <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="form">
-                    <span class="pb-el-icon pb-el-icon--2x"><i class="fa-solid fa-envelope-open-text" aria-hidden="true"></i></span><span>فرم تماس</span>
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-mail-opened" aria-hidden="true"></i></span><span>فرم تماس</span>
                 </div>
                 <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="login">
-                    <span class="pb-el-icon pb-el-icon--2x"><i class="mdi mdi-account-key" aria-hidden="true"></i></span><span>ورود</span>
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-user-key" aria-hidden="true"></i></span><span>ورود</span>
                 </div>
 
                 <div class="pb-el-section-label" onclick="pbToggleSection(this)"><span>هدر (Header Builder)</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></div>
                 <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="site-logo">
-                    <span class="pb-el-icon pb-el-icon--2x"><i class="mdi mdi-food-apple" aria-hidden="true"></i></span><span>لوگو سایت</span>
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-apple" aria-hidden="true"></i></span><span>لوگو سایت</span>
                 </div>
                 <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="search-bar">
-                    <span class="pb-el-icon pb-el-icon--2x"><i class="mdi mdi-card-search" aria-hidden="true"></i></span><span>نوار جستجو</span>
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-input-search" aria-hidden="true"></i></span><span>نوار جستجو</span>
                 </div>
                 <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="header-cart">
-                    <span class="pb-el-icon pb-el-icon--2x"><i class="fa-solid fa-cart-shopping" aria-hidden="true"></i></span><span>سبد خرید</span>
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-shopping-cart" aria-hidden="true"></i></span><span>سبد خرید</span>
                 </div>
                 <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="header-button">
-                    <span class="pb-el-icon pb-el-icon--2x"><i class="fa-solid fa-rectangle-list" aria-hidden="true"></i></span><span>دکمه هدر</span>
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-list-details" aria-hidden="true"></i></span><span>دکمه هدر</span>
                 </div>
 
                 <div class="pb-el-section-label" onclick="pbToggleSection(this)"><span>رسانه</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></div>
                 <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="audio">
-                    <span class="pb-el-icon pb-el-icon--2x"><i class="fa-solid fa-music" aria-hidden="true"></i></span><span>صدا</span>
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-music" aria-hidden="true"></i></span><span>صدا</span>
                 </div>
                 <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="image-gallery">
-                    <span class="pb-el-icon pb-el-icon--2x"><i class="fa-solid fa-images" aria-hidden="true"></i></span><span>گالری تصاویر</span>
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-library-photo" aria-hidden="true"></i></span><span>گالری تصاویر</span>
                 </div>
 
                 <div class="pb-el-section-label" onclick="pbToggleSection(this)"><span>محتوا</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></div>
                 <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="icon-box">
-                    <span class="pb-el-icon pb-el-icon--2x"><i class="fa-solid fa-rocket" aria-hidden="true"></i></span><span>جعبه آیکون</span>
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-rocket" aria-hidden="true"></i></span><span>جعبه آیکون</span>
                 </div>
                 <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="image-box">
-                    <span class="pb-el-icon pb-el-icon--2x"><i class="fa-solid fa-image" aria-hidden="true"></i></span><span>جعبه تصویر</span>
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-photo" aria-hidden="true"></i></span><span>جعبه تصویر</span>
                 </div>
                 <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="icon-list">
-                    <span class="pb-el-icon pb-el-icon--2x"><i class="fa-solid fa-list-check" aria-hidden="true"></i></span><span>لیست آیکون</span>
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-list-check" aria-hidden="true"></i></span><span>لیست آیکون</span>
                 </div>
                 <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="counter">
-                    <span class="pb-el-icon pb-el-icon--2x"><i class="fa-solid fa-hashtag" aria-hidden="true"></i></span><span>شمارنده</span>
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-hash" aria-hidden="true"></i></span><span>شمارنده</span>
                 </div>
                 <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="progress-bar">
-                    <span class="pb-el-icon pb-el-icon--2x"><i class="fa-solid fa-bars-progress" aria-hidden="true"></i></span><span>نوار پیشرفت</span>
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-align-left" aria-hidden="true"></i></span><span>نوار پیشرفت</span>
                 </div>
                 <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="star-rating">
-                    <span class="pb-el-icon pb-el-icon--2x"><i class="fa-solid fa-star-half-stroke" aria-hidden="true"></i></span><span>ستاره‌بندی</span>
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-stars" aria-hidden="true"></i></span><span>ستاره‌بندی</span>
                 </div>
                 <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="testimonial">
-                    <span class="pb-el-icon pb-el-icon--2x"><i class="fa-solid fa-quote-right" aria-hidden="true"></i></span><span>نظر کاربر</span>
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-quote" aria-hidden="true"></i></span><span>نظر کاربر</span>
                 </div>
                 <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="alert">
-                    <span class="pb-el-icon pb-el-icon--2x"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></span><span>هشدار</span>
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-info-circle" aria-hidden="true"></i></span><span>هشدار</span>
                 </div>
                 <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="social-icons">
-                    <span class="pb-el-icon pb-el-icon--2x"><i class="fa-solid fa-share-nodes" aria-hidden="true"></i></span><span>شبکه‌های اجتماعی</span>
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-share" aria-hidden="true"></i></span><span>شبکه‌های اجتماعی</span>
                 </div>
                 <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="countdown">
-                    <span class="pb-el-icon pb-el-icon--2x"><i class="fa-solid fa-clock" aria-hidden="true"></i></span><span>شمارش معکوس</span>
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-clock" aria-hidden="true"></i></span><span>شمارش معکوس</span>
                 </div>
 
                 <div class="pb-el-section-label" onclick="pbToggleSection(this)"><span>تعاملی</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></div>
                 <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="tabs">
-                    <span class="pb-el-icon pb-el-icon--2x"><i class="fa-solid fa-folder-open" aria-hidden="true"></i></span><span>تب‌بندی</span>
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-folder-open" aria-hidden="true"></i></span><span>تب‌بندی</span>
                 </div>
                 <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="toggle">
-                    <span class="pb-el-icon pb-el-icon--2x"><i class="fa-solid fa-toggle-on" aria-hidden="true"></i></span><span>تغییر وضعیت</span>
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-toggle-right" aria-hidden="true"></i></span><span>تغییر وضعیت</span>
                 </div>
                 <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="read-more">
-                    <span class="pb-el-icon pb-el-icon--2x"><i class="fa-solid fa-ellipsis" aria-hidden="true"></i></span><span>بیشتر بخوانید</span>
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-dots" aria-hidden="true"></i></span><span>بیشتر بخوانید</span>
                 </div>
                 <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="accordion">
-                    <span class="pb-el-icon pb-el-icon--2x"><i class="fa-solid fa-layer-group" aria-hidden="true"></i></span><span>آکاردئون</span>
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-stack-3" aria-hidden="true"></i></span><span>آکاردئون</span>
                 </div>
 
                 <div class="pb-el-section-label" onclick="pbToggleSection(this)"><span>ابزار</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></div>
                 <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="menu-anchor">
-                    <span class="pb-el-icon pb-el-icon--2x"><i class="fa-solid fa-anchor" aria-hidden="true"></i></span><span>لنگر منو</span>
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-anchor" aria-hidden="true"></i></span><span>لنگر منو</span>
                 </div>
 
                 <div class="pb-el-section-label" onclick="pbToggleSection(this)"><span>تعاملی و بازاریابی</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></div>
                 <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="cta">
-                    <span class="pb-el-icon pb-el-icon--2x"><i class="fa-solid fa-bullhorn" aria-hidden="true"></i></span><span>CTA</span>
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-speakerphone" aria-hidden="true"></i></span><span>CTA</span>
                 </div>
                 <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="testimonial-carousel">
-                    <span class="pb-el-icon pb-el-icon--2x"><i class="fa-solid fa-comments" aria-hidden="true"></i></span><span>کاروسل نظرات</span>
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-messages" aria-hidden="true"></i></span><span>کاروسل نظرات</span>
                 </div>
 
                 <div class="pb-el-section-label" onclick="pbToggleSection(this)"><span>مطالب و محصولات</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></div>
                 <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="posts-grid">
-                    <span class="pb-el-icon pb-el-icon--2x"><i class="fa-solid fa-newspaper" aria-hidden="true"></i></span><span>شبکه مطالب</span>
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-news" aria-hidden="true"></i></span><span>شبکه مطالب</span>
                 </div>
                 <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="products-grid">
-                    <span class="pb-el-icon pb-el-icon--2x"><i class="fa-solid fa-store" aria-hidden="true"></i></span><span>شبکه محصولات</span>
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-building-store" aria-hidden="true"></i></span><span>شبکه محصولات</span>
                 </div>
             </div>
 
@@ -4415,9 +4431,9 @@
                                                 <div class="pb-field">
                                                     <div class="pb-row" style="justify-content:space-between;align-items:center">
                                                         <label class="pb-label" style="margin:0">شامل بر اساس</label>
-                                                        <div class="pb-btn-group">
-                                                            <button type="button" :class="{active: selected.content.includeExclude==='exclude'}" @click="selected.content.includeExclude='exclude'">محروم کردن</button>
-                                                            <button type="button" :class="{active: (selected.content.includeExclude||'include')==='include'}" @click="selected.content.includeExclude='include'">مشمول</button>
+                                                        <div class="pb-btn-group" style="width:150px">
+                                                            <button type="button" title="محروم کردن" style="min-width:0" :class="{active: selected.content.includeExclude==='exclude'}" @click="selected.content.includeExclude='exclude'"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;display:block">محروم کردن</span></button>
+                                                            <button type="button" title="مشمول" style="min-width:0" :class="{active: (selected.content.includeExclude||'include')==='include'}" @click="selected.content.includeExclude='include'"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;display:block">مشمول</span></button>
                                                         </div>
                                                     </div>
                                                 </div>
@@ -7802,6 +7818,9 @@
                                      مستقل منتقل شده (اولین اجرای واقعی این قانون). --}}
                                 @include('artmentor::partials.widget-settings.price-table')
 
+                                <!-- ══ PORTFOLIO (نمونه کار) ══ — فایل مستقل (قانون ۴.۷) -->
+                                @include('artmentor::partials.widget-settings.portfolio')
+
                                 {{-- ویجت‌های «جلوه‌های تعاملی» — هر کدام فایل مستقل (قانون ۴.۷) --}}
                                 @include('artmentor::partials.widget-settings.scroll-sequence')
                                 @include('artmentor::partials.widget-settings.gallery-3d')
@@ -9429,6 +9448,8 @@
                                      مستقل منتقل شده (جدا از price-table.blade.php که فقط
                                      تب محتواست). --}}
                                 @include('artmentor::partials.widget-settings.price-table-style')
+                                {{-- «نمونه کار» — تب استایل، فایل مستقل (قانون ۴.۷) --}}
+                                @include('artmentor::partials.widget-settings.portfolio-style')
 
                                 <!-- Form — اولین آکاردئون «فرم» (۲۰۲۶-۰۹-۲۷). آیکون‌های
                                      «افزودن برچسب پویا» کنار باکس‌های رنگ عمداً بدون
@@ -17974,8 +17995,9 @@
                                      (رجوع کن به کامنت مشابه بالای exclusion «روکش پس‌زمینه»).
                                      ۲۰۲۶-۰۹-۲۷ — ویجت «فرم» هم اضافه شد (طبق درخواست صریح کاربر).
                                      ۲۰۲۶-۱۰-۰۳ — «جدول قیمت» هم اضافه شد (طبق درخواست صریح کاربر؛
-                                     این ویجت الان تب استایل کاملاً اختصاصی خودش رو داره). -->
-                                <template x-if="!(selected.type === 'widget' && (selected.widget === 'video' || selected.widget === 'spacer' || selected.widget === 'google-map' || selected.widget === 'posts-list' || selected.widget === 'toc' || selected.widget === 'nav-menu' || selected.widget === 'html' || selected.widget === 'products-pro' || selected.widget === 'product-categories' || selected.widget === 'add-to-cart' || selected.widget === 'slides' || selected.widget === 'shop-pages' || selected.widget === 'form' || selected.widget === 'price-table'))">
+                                     این ویجت الان تب استایل کاملاً اختصاصی خودش رو داره).
+                                     ۲۰۲۶-۱۲-۰۸ — «نمونه کار» (portfolio) هم اضافه شد (درخواست صریح کاربر). -->
+                                <template x-if="!(selected.type === 'widget' && (selected.widget === 'video' || selected.widget === 'spacer' || selected.widget === 'google-map' || selected.widget === 'posts-list' || selected.widget === 'toc' || selected.widget === 'nav-menu' || selected.widget === 'html' || selected.widget === 'products-pro' || selected.widget === 'product-categories' || selected.widget === 'add-to-cart' || selected.widget === 'slides' || selected.widget === 'shop-pages' || selected.widget === 'form' || selected.widget === 'price-table' || selected.widget === 'portfolio'))">
                                 <div>
 
                                 <!-- Global Colors / Kit (Part C — file 03) — ۲۰۲۶-۰۹-۲۰: «اسلاید»
