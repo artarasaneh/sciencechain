@@ -202,8 +202,12 @@
   .pencil svg { width: 10px; height: 10px; fill: currentColor; }
   .empty { position: absolute; display: none; box-sizing: border-box; border: 1px dashed #B0B8C1; pointer-events: none;
           align-items: center; justify-content: center; }
-  .empty button { pointer-events: auto; width: 28px; height: 28px; border-radius: 50%; border: 0; background: #1967d2;
-          color: #fff; font-size: 16px; line-height: 28px; cursor: pointer; }
+  /* مینیمال (درخواست کاربر ۲۰۲۶-۱۲-۰۸): فقط خط آبی دور دایره و «+» نازک — نه دایره‌ی توپر */
+  .empty button { pointer-events: auto; width: 28px; height: 28px; border-radius: 50%; border: 1px solid #1967d2; padding: 0;
+          background: transparent; color: #1967d2; cursor: pointer; display: flex; align-items: center; justify-content: center;
+          transition: background-color .15s; }
+  .empty button:hover { background: rgba(25,103,210,0.08); }
+  .empty button svg { width: 12px; height: 12px; display: block; }
   .placeholder { position: absolute; box-sizing: border-box; border: 1px dashed #cbd5e1; background: #f1f5f9; color: #94a3b8;
           display: flex; align-items: center; justify-content: center; pointer-events: none;
           font: 12px/1.4 Vazirmatn, Tahoma, sans-serif; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -242,6 +246,8 @@
 <button type="button" class="pencil" id="pencil" data-act="select" title="ویرایش"><svg viewBox="0 0 512 512"><path d="M362.7 19.3 314.3 67.7l130 130 48.4-48.4c25-25 25-65.5 0-90.5L453.3 19.3c-25-25-65.5-25-90.5 0zM291.7 90.3 58.6 323.5c-10.4 10.4-18 23.3-22.2 37.4L1 481.2c-2.5 8.5-.2 17.6 6 23.8s15.3 8.5 23.7 6.1l120.3-35.4c14.1-4.2 27-11.8 37.4-22.2L421.7 220.3z"/></svg></button>
 `;
     const $ = (id) => shadow.getElementById(id);
+    /** «+» با دو خط نازک (متن «+» در فونت‌های مختلف ضخامت/جای متفاوت دارد) */
+    const PLUS_ICON = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1v10M1 6h10" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" fill="none"/></svg>';
     const ui = { hover: $('hover'), sel: $('sel'), chip: $('chip'), corner: $('corner'), pencil: $('pencil'), structure: $('structure'), empties: $('empties'), drop: $('drop'), resizers: $('resizers'), ghost: $('ghost'), src: $('src') };
 
     let hoverId = null;
@@ -368,7 +374,7 @@
             place(e, { left: hr.left + 24, top: hr.top + 24, width: Math.max(0, hr.width - 48), height: 152 });
             const btn = document.createElement('button');
             btn.type = 'button';
-            btn.textContent = '+';
+            btn.innerHTML = PLUS_ICON;
             btn.title = 'افزودن ساختار';
             btn.addEventListener('click', (ev) => { ev.stopPropagation(); bridge()?.addSection(); });
             e.appendChild(btn);
@@ -414,7 +420,7 @@
                         place(e, cr);
                         const btn = document.createElement('button');
                         btn.type = 'button';
-                        btn.textContent = '+';
+                        btn.innerHTML = PLUS_ICON;
                         btn.title = 'افزودن المان';
                         btn.addEventListener('click', (ev) => { ev.stopPropagation(); bridge()?.addWidgetTo(id); });
                         e.appendChild(btn);
