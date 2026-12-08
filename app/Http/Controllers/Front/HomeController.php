@@ -70,7 +70,7 @@ class HomeController extends Controller
                 $category->setRelation(
                     'zoneProducts',
                     Product::with(['mainImage'])
-                        ->where('status', 'published')
+                        ->published()
                         ->whereHas('categories', fn ($q) => $q->where('product_categories.id', $category->id))
                         ->limit(6)
                         ->get()
@@ -87,7 +87,7 @@ class HomeController extends Controller
     private function getFeaturedProductGroups(): array
     {
         try {
-            $base = fn () => Product::with(['mainImage'])->where('status', 'published');
+            $base = fn () => Product::with(['mainImage'])->published();
 
             $bestSelling = (clone $base())
                 ->bestSelling()
@@ -132,7 +132,7 @@ class HomeController extends Controller
     {
         try {
             return Product::with(['mainImage'])
-                ->where('status', 'published')
+                ->published()
                 ->topRated()
                 ->limit(3)
                 ->get();

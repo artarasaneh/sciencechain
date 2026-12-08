@@ -109,6 +109,18 @@ class User extends Authenticatable
     // -------------------------------------------------------------------------
 
     /**
+     * آیا حساب فعال است؟ مقدار خالیِ ستون (ردیف قدیمی) فعال حساب می‌شود، همان پیش‌فرض migration.
+     *
+     * ورود (LoginRequest) و نشست باز (EnsureUserIsActive) هر دو از همین تصمیم می‌گیرند.
+     *
+     * @return bool
+     */
+    public function isActive(): bool
+    {
+        return (bool) ($this->is_active ?? true);
+    }
+
+    /**
      * زمان آخرین ورود را به لحظه‌ی جاری تنظیم می‌کند
      */
     public function updateLastLogin(): void

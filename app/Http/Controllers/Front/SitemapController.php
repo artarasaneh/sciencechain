@@ -19,6 +19,9 @@ use Illuminate\Support\Facades\Cache;
  *
  * محدودیت آگاهانه: پروژه‌ها و محصولات (ماژول فروشگاه) هنوز در نقشه نیستند — مثل قبل؛ تنظیم «کدام نوع در نقشه» در
  * فاز ماژول سئو اضافه می‌شود.
+ *
+ * ماژول‌ها نوع خودشان را با `App\Support\SitemapTypes::register()` اضافه می‌کنند (۲۰۲۶-۱۲-۰۸، دوره‌ها و دسته‌های
+ * دوره‌ی ماژول آموزش): بعد از نوع‌های هسته می‌آیند و بی ماژول سئو هم روشن‌اند.
  */
 class SitemapController extends Controller
 {
@@ -129,15 +132,17 @@ class SitemapController extends Controller
     }
 
     /**
-     * نوع‌های فعال: ماژول سئو (فاز ۴b — تیک «نقشه سایت» هر نوع، شامل پروژه/محصول) وگرنه همان چهار نوع قبلی.
+     * نوع‌های فعال: ماژول سئو (فاز ۴b — تیک «نقشه سایت» هر نوع، شامل پروژه/محصول و نوع‌های ماژول‌ها) وگرنه همان
+     * چهار نوع قبلی به‌علاوه‌ی نوع‌هایی که ماژول‌ها ثبت کرده‌اند (`App\Support\SitemapTypes`).
      *
      * @return array<int, string>
      */
     public static function enabledTypes(): array
     {
-        $types = \App\Support\SeoExtension::get()?->sitemapTypes() ?? self::DEFAULT_TYPES;
+        $types = \App\Support\SeoExtension::get()?->sitemapTypes()
+            ?? array_merge(self::DEFAULT_TYPES, \App\Support\SitemapTypes::keys());
 
-        return array_values(array_intersect(self::TYPES, $types));
+        return array_values(array_intersect(array_merge(self::TYPES, \App\Support\SitemapTypes::keys()), $types));
     }
 
     /**
@@ -149,7 +154,7 @@ class SitemapController extends Controller
     {
         $locales = array_values(array_unique(array_merge([app()->getLocale()], self::$cacheLocales)));
 
-        foreach (array_merge(['index'], self::TYPES) as $key) {
+        foreach (array_merge(['index'], self::TYPES, \App\Support\SitemapTypes::keys()) as $key) {
             Cache::forget(self::CACHE_PREFIX . $key); // کلید نسخه‌های قبلی (بدون زبان)
             foreach ($locales as $locale) {
                 Cache::forget(self::CACHE_PREFIX . $locale . '_' . $key);
@@ -228,7 +233,8 @@ class SitemapController extends Controller
                     ->when(\App\Support\SeoExtension::get()?->sitemapExcludedIds((new \Modules\Shop\Models\ProductCategory)->getMorphClass()), fn ($q, $ids) => $q->whereKeyNot($ids))
                     ->limit(self::MAX_URLS)->get(['id', 'slug', 'updated_at'])
                     ->map(fn ($c) => ['loc' => route('shop.index', ['category' => $c->slug]), 'lastmod' => $iso($c->updated_at), 'image' => null]) : collect(),
-            default => collect(),
+            // نوع‌هایی که ماژول‌ها ثبت کرده‌اند (دوره‌ها، دسته‌های دوره، …)
+            default => \App\Support\SitemapTypes::urls($type, self::MAX_URLS),
         };
     }
 

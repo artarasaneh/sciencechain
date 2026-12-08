@@ -111,10 +111,13 @@
                                 <span>- {{ number_format($summary['discount']) }} تومان</span>
                             </div>
                         @endif
+                        {{-- سبد مجازی (دوره، فایل) ارسال ندارد؛ «در مرحله بعد» گام ارسالی را وعده می‌داد که نمی‌آید (۲۰۲۶-۱۲-۰۸) --}}
+                        @if($cart->needsShipping())
                         <div class="d-flex justify-content-between mb-2">
                             <span class="text-muted">هزینه ارسال</span>
                             <span>{{ $summary['shipping'] > 0 ? number_format($summary['shipping']) . ' تومان' : 'در مرحله بعد' }}</span>
                         </div>
+                        @endif
                         <hr>
                         <div class="d-flex justify-content-between fw-bold fs-5 mb-3">
                             <span>مبلغ قابل پرداخت</span>
@@ -134,7 +137,7 @@
         if (! $cart->isEmpty()) {
             $bsInCart = $cart->items->pluck('product_id')->all();
             $bsCatIds = \Modules\Shop\Models\Product::whereIn('id', $bsInCart)->with('categories:id')->get()->flatMap(fn ($p) => $p->categories->pluck('id'))->unique()->all();
-            $bsCartRel = \Modules\Shop\Models\Product::with('mainImage')->where('status', 'published')->whereNotIn('id', $bsInCart)
+            $bsCartRel = \Modules\Shop\Models\Product::with('mainImage')->published()->whereNotIn('id', $bsInCart)
                 ->whereHas('categories', fn ($q) => $q->whereIn('product_categories.id', $bsCatIds))->limit(4)->get();
         }
     @endphp

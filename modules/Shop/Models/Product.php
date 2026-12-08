@@ -151,9 +151,17 @@ class Product extends Model
 
     // ─── Scopes ───────────────────────────────────────────────────────────────
 
+    /**
+     * منتشرشده در فروشگاه: وضعیت «منتشرشده»، بی محصولی که ماژولش آن را در صفحه‌های خودش می‌فروشد (محصول
+     * دوره، `CatalogExclusions`، ۲۰۲۶-۱۲-۰۸). هر فهرست و جستجوی فروشگاه از همین scope می‌گذرد؛ سبد، سفارش
+     * و پنل نه.
+     */
     public function scopePublished(Builder $query): Builder
     {
-        return $query->where('status', 'published');
+        $query->where('status', 'published');
+        \Modules\Shop\Support\CatalogExclusions::apply($query);
+
+        return $query;
     }
 
     public function scopeFeatured(Builder $query): Builder
@@ -244,14 +252,32 @@ class Product extends Model
         return (int) round((($this->compare_price - $this->price) / $this->compare_price) * 100);
     }
 
-    /** URL تصویر اصلی */
+    /**
+     * تصویر جایگزین محلی برای محصول بی‌تصویر (۲۰۲۶-۱۲-۰۸): مربع خاکستری با نماد تصویر. قبلاً آدرس
+     * `via.placeholder.com` با عنوان محصول در آدرس بود: درخواست بیرونی، عنوان به سرویس دیگر، و آن سرویس
+     * دیگر پاسخ نمی‌دهد ⇒ تصویر شکسته.
+     */
+    public const PLACEHOLDER_IMAGE = 'data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20400%20400%22%3E'
+        . '%3Crect%20width%3D%22400%22%20height%3D%22400%22%20fill%3D%22%23f1f3f5%22%2F%3E'
+        . '%3Crect%20x%3D%22135%22%20y%3D%22145%22%20width%3D%22130%22%20height%3D%22110%22%20rx%3D%2212%22%20fill%3D%22none%22%20stroke%3D%22%23adb5bd%22%20stroke-width%3D%2210%22%2F%3E'
+        . '%3Ccircle%20cx%3D%22175%22%20cy%3D%22182%22%20r%3D%2212%22%20fill%3D%22%23adb5bd%22%2F%3E'
+        . '%3Cpath%20d%3D%22M150%20245l40-42%2024%2024%2018-16%2023%2034z%22%20fill%3D%22%23adb5bd%22%2F%3E%3C%2Fsvg%3E';
+
+    /**
+     * URL تصویر اصلی: تصویر خود محصول، بعد تصویری که ماژول صاحبش می‌دهد (`ProductImages`، مثل جلد دوره)،
+     * و آخر تصویر جایگزین محلی.
+     */
     public function getMainImageUrlAttribute(): string
     {
         $image = $this->mainImage ?? $this->images->first();
 
-        return $image
-            ? asset('storage/' . $image->image_path)
-            : 'https://via.placeholder.com/400x400?text=' . urlencode($this->title);
+        if ($image) {
+            return asset('storage/' . $image->image_path);
+        }
+
+        $modulePath = \Modules\Shop\Support\ProductImages::pathFor($this);
+
+        return $modulePath !== null ? asset('storage/' . $modulePath) : self::PLACEHOLDER_IMAGE;
     }
 
     public function isInStock(): bool
