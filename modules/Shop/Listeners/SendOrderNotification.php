@@ -12,6 +12,7 @@ use Modules\Shop\Mail\OrderPlacedMail;
 use Modules\Shop\Mail\OrderShippedMail;
 use Modules\Shop\Listeners\Concerns\SendsInCustomerLocale;
 use Modules\Shop\Mail\OrderStatusChangedMail;
+use Modules\Shop\Models\Order;
 
 class SendOrderNotification implements ShouldQueue
 {
@@ -28,8 +29,19 @@ class SendOrderNotification implements ShouldQueue
         }
     }
 
+    /**
+     * ایمیل تغییر وضعیت. «ارسال شده» را نمی‌فرستد (۲۰۲۶-۱۲-۰۸): همان تغییر `OrderShipped` را هم شلیک می‌کند و ایمیل
+     * «ارسال شد» (با کد رهگیری و یادداشت) تنها ایمیلش است؛ پیش از این مشتری برای یک ارسال دو ایمیل می‌گرفت.
+     *
+     * @param  OrderStatusChanged  $event
+     * @return void
+     */
     public function handleStatusChanged(OrderStatusChanged $event): void
     {
+        if (! $event->notifyCustomer || $event->toStatus === Order::STATUS_SHIPPED) {
+            return;
+        }
+
         $email = $event->order->user?->email;
         if ($email) {
             $this->inLocale($event->order->locale, fn () => Mail::to($email)->send(
@@ -45,10 +57,14 @@ class SendOrderNotification implements ShouldQueue
 
     public function handleShipped(OrderShipped $event): void
     {
+        if (! $event->notifyCustomer) {
+            return;
+        }
+
         $email = $event->order->user?->email;
         if ($email) {
             $this->inLocale($event->order->locale, fn () => Mail::to($email)
-                ->send(new OrderShippedMail($event->order)));
+                ->send(new OrderShippedMail($event->order, $event->comment)));
         }
     }
 }

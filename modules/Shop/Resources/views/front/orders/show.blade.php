@@ -74,7 +74,7 @@
                 <p class="font-medium text-gray-800">{{ $item->product_title }}</p>
                 <p class="text-xs text-gray-500">× {{ $item->quantity }}</p>
             </div>
-            <p class="font-semibold text-gray-900">{{ number_format($item->total) }} ریال</p>
+            <p class="font-semibold text-gray-900">{{ number_format($item->total) }} {{ \Modules\Shop\Support\Currency::label() }}</p>
         </div>
         @endforeach
         <div class="px-5 py-4 bg-gray-50 space-y-2 text-sm">
@@ -83,7 +83,7 @@
             <div class="flex justify-between text-green-600"><span>تخفیف</span><span>−{{ number_format($order->coupon_discount) }}</span></div>
             @endif
             <div class="flex justify-between text-gray-600"><span>هزینه ارسال</span><span>{{ number_format($order->shipping_cost) }}</span></div>
-            <div class="flex justify-between font-bold text-gray-900 border-t border-gray-200 pt-2"><span>جمع نهایی</span><span>{{ number_format($order->total) }} ریال</span></div>
+            <div class="flex justify-between font-bold text-gray-900 border-t border-gray-200 pt-2"><span>جمع نهایی</span><span>{{ number_format($order->total) }} {{ \Modules\Shop\Support\Currency::label() }}</span></div>
         </div>
     </div>
 

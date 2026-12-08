@@ -144,7 +144,8 @@ it('ایمیل سفارش در زبان ذخیره‌شده‌ی سفارش فر
 
     (new SendOrderNotification())->handlePlaced(new OrderPlaced($order));
     (new SendOrderNotification())->handleShipped(new OrderShipped($order));
-    (new SendOrderNotification())->handleStatusChanged(new OrderStatusChanged($order, 'processing', 'shipped', ''));
+    // «ارسال شده» ایمیل تغییر وضعیت جدا ندارد (۲۰۲۶-۱۲-۰۸)، پس تغییر وضعیت با «تحویل داده شده»
+    (new SendOrderNotification())->handleStatusChanged(new OrderStatusChanged($order, 'shipped', 'delivered', ''));
 
     // زبان بعد از ارسال برمی‌گردد
     expect(app()->getLocale())->toBe('fa');
@@ -152,7 +153,7 @@ it('ایمیل سفارش در زبان ذخیره‌شده‌ی سفارش فر
     expect(smlSentSubjects())->toBe([
         'Your order is placed — ' . $order->order_number,
         'Order ' . $order->order_number . ' has shipped',
-        'Order ' . $order->order_number . ' status: Shipped',
+        'Order ' . $order->order_number . ' status: Delivered',
     ]);
 });
 

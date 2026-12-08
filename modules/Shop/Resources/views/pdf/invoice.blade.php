@@ -85,8 +85,8 @@
         <th>نام کالا</th>
         <th style="width:60px">SKU</th>
         <th style="width:60px">تعداد</th>
-        <th style="width:90px">قیمت واحد (ریال)</th>
-        <th style="width:90px">جمع (ریال)</th>
+        <th style="width:90px">قیمت واحد ({{ \Modules\Shop\Support\Currency::label() }})</th>
+        <th style="width:90px">جمع ({{ \Modules\Shop\Support\Currency::label() }})</th>
       </tr>
     </thead>
     <tbody>
@@ -118,7 +118,7 @@
   @if($order->tax_amount > 0)
   <tr><td class="info-label">مالیات</td><td style="text-align:left">{{ number_format($order->tax_amount) }}</td></tr>
   @endif
-  <tr class="total-row"><td>جمع نهایی</td><td style="text-align:left">{{ number_format($order->total) }} ریال</td></tr>
+  <tr class="total-row"><td>جمع نهایی</td><td style="text-align:left">{{ number_format($order->total) }} {{ \Modules\Shop\Support\Currency::label() }}</td></tr>
 </table>
 
 {{-- اطلاعات پرداخت --}}

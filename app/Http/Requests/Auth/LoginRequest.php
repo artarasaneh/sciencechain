@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Models\User;
 use Illuminate\Auth\Events\Lockout;
+use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
@@ -36,17 +38,33 @@ class LoginRequest extends FormRequest
     /**
      * Attempt to authenticate the request's credentials.
      *
+     * حساب غیرفعال (is_active = false) با رمز درست هم وارد نمی‌شود. callback فقط بعد از رمز درست
+     * اجرا می‌شود، پس پیام «حساب غیرفعال است» فقط به کسی می‌رسد که رمز را می‌داند؛ رمز غلط همان
+     * پیام عمومی را می‌گیرد. شکست هر دو در شمارنده‌ی محدودیت تلاش حساب می‌شود.
+     *
      * @throws ValidationException
      */
     public function authenticate(): void
     {
         $this->ensureIsNotRateLimited();
 
-        if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
+        $inactive = false;
+
+        $authenticated = Auth::attemptWhen(
+            $this->only('email', 'password'),
+            function (Authenticatable $user) use (&$inactive): bool {
+                $inactive = $user instanceof User && ! $user->isActive();
+
+                return ! $inactive;
+            },
+            $this->boolean('remember')
+        );
+
+        if (! $authenticated) {
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
-                'email' => trans('auth.failed'),
+                'email' => trans($inactive ? 'auth.inactive' : 'auth.failed'),
             ]);
         }
 

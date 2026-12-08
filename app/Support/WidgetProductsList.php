@@ -47,7 +47,7 @@ class WidgetProductsList
         $query = Product::query();
 
         if (! $showHidden) {
-            $query->where('status', 'published')->whereNotNull('published_at');
+            $query->published()->whereNotNull('published_at');
         }
 
         if ($display === 'featured') {

@@ -25,7 +25,7 @@ class SeoSettingsController extends Controller
         if (! module_active('shop')) {
             unset($types['product'], $types['shop']);
         }
-        $sitemapTypes = SeoSettings::SITEMAP_TYPES;
+        $sitemapTypes = SeoSettings::sitemapTypeLabels(); // نوع‌های هسته + نوع‌های ماژول‌های فعال
         if (! module_active('shop')) {
             unset($sitemapTypes['products'], $sitemapTypes['product-categories']);
         }
@@ -52,7 +52,7 @@ class SeoSettingsController extends Controller
             'tpl.*.title'         => ['nullable', 'string', 'max:255'],
             'tpl.*.desc'          => ['nullable', 'string', 'max:500'],
             'sitemap'             => ['nullable', 'array'],
-            'sitemap.*'           => ['string', 'in:' . implode(',', array_keys(SeoSettings::SITEMAP_TYPES))],
+            'sitemap.*'           => ['string', 'in:' . implode(',', array_keys(SeoSettings::sitemapTypeLabels()))],
             'robots_txt'          => ['nullable', 'string', 'max:5000'],
             'google_verification' => ['nullable', 'string', 'max:300'],
             'bing_verification'   => ['nullable', 'string', 'max:300'],

@@ -126,6 +126,8 @@
             <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
                 <h3 class="text-sm font-semibold text-gray-700 mb-3">تنظیمات</h3>
                 <label class="flex items-center gap-2 cursor-pointer select-none">
+                    {{-- چک‌باکس تیک‌نخورده چیزی نمی‌فرستد؛ بدون این فیلد «غیرفعال» هرگز به کنترلر نمی‌رسید --}}
+                    <input type="hidden" name="is_active" value="0">
                     <input type="checkbox" name="is_active" value="1"
                            class="w-4 h-4 text-blue-600 rounded border-gray-300"
                            {{ old('is_active', true) ? 'checked' : '' }}>

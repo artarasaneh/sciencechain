@@ -79,10 +79,12 @@
                                     <td class="text-end">− {{ number_format($summary['discount']) }} تومان</td>
                                 </tr>
                                 @endif
+                                @if($needsShipping ?? true)
                                 <tr>
                                     <th>هزینه ارسال</th>
                                     <td class="text-end">{{ number_format($summary['shipping']) }} تومان</td>
                                 </tr>
+                                @endif
                                 <tr class="fw-bold border-top">
                                     <th>جمع کل</th>
                                     <td class="text-end">{{ number_format($summary['total']) }} تومان</td>
@@ -93,7 +95,8 @@
                 </div>
 
                 <div class="d-flex" style="gap:.75rem">
-                    <a href="{{ route('shop.checkout.shipping') }}" class="btn btn-secondary btn-xl flex-grow-1 text-center">
+                    {{-- سبد مجازی گام ارسال ندارد: بازگشت به سبد --}}
+                    <a href="{{ ($needsShipping ?? true) ? route('shop.checkout.shipping') : route('shop.cart.index') }}" class="btn btn-secondary btn-xl flex-grow-1 text-center">
                         بازگشت
                     </a>
                     <a href="{{ route('shop.checkout.review') }}" class="btn btn-primary btn-xl flex-grow-1 text-center">

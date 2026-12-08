@@ -14,7 +14,14 @@ class OrderShippedMail extends Mailable
 {
     use Queueable, SerializesModels, MailLocale;
 
-    public function __construct(public readonly Order $order) {}
+    /**
+     * @param  Order   $order
+     * @param  string  $comment  یادداشت مدیر برای همین ارسال (۲۰۲۶-۱۲-۰۸)؛ ایمیل جدای «تغییر وضعیت» دیگر فرستاده نمی‌شود.
+     */
+    public function __construct(
+        public readonly Order  $order,
+        public readonly string $comment = '',
+    ) {}
 
     public function envelope(): Envelope
     {

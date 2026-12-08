@@ -5,6 +5,10 @@
         3 => 'کد تخفیف',
         4 => 'مرور و پرداخت',
     ];
+    // سبد مجازی (دوره، فایل) از آدرس و ارسال رد می‌شود (۲۰۲۶-۱۲-۰۸): فقط دو گام آخر، با شماره‌ی ۱ و ۲
+    if (! ($needsShipping ?? true)) {
+        unset($steps[1], $steps[2]);
+    }
 @endphp
 
 <div class="d-flex align-items-center justify-content-center flex-wrap mb-4" style="gap:.25rem">
@@ -21,7 +25,7 @@
                             <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
                         </svg>
                     @else
-                        {{ $num }}
+                        {{ $loop->iteration }}
                     @endif
                 </div>
                 <span class="mt-1 text-center" style="font-size:.75rem;{{ $num === $step ? 'color:#333;font-weight:600;' : 'color:#999;' }}">

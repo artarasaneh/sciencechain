@@ -31,7 +31,8 @@
 
                 @include('shop::front.checkout._progress', ['step' => 4])
 
-                {{-- آدرس --}}
+                {{-- آدرس (سبد مجازی آدرس ندارد، ۲۰۲۶-۱۲-۰۸) --}}
+                @if($address)
                 <div class="card mb-4">
                     <div class="card-header d-flex align-items-center justify-content-between">
                         <h5 class="mb-0">آدرس تحویل</h5>
@@ -46,6 +47,7 @@
                         @endif
                     </div>
                 </div>
+                @endif
 
                 {{-- کالاها + جمع مالی --}}
                 <div class="card mb-4">
@@ -78,10 +80,12 @@
                                         <td>− {{ number_format($summary['discount']) }} تومان</td>
                                     </tr>
                                 @endif
+                                @if($needsShipping ?? true)
                                 <tr>
                                     <th>هزینه ارسال</th>
                                     <td>{{ number_format($summary['shipping']) }} تومان</td>
                                 </tr>
+                                @endif
                                 @if($summary['tax'] > 0)
                                     <tr>
                                         <th>مالیات</th>
