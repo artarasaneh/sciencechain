@@ -82,7 +82,7 @@ test('Test 1 — Empty canvas shows the drop zone in its initial state with a "+
 
     const addBtn = dz.locator('.pb-empty-canvas-add');
     await expect(addBtn).toBeVisible();
-    await expect(addBtn.locator('i.fa-plus')).toHaveCount(1);
+    await expect(addBtn.locator('i.ti-plus')).toHaveCount(1);
 
     const helperText = await dz.locator('.pb-dropzone-state-initial p').textContent();
     console.log(`[T1] helper text: "${helperText}"`);

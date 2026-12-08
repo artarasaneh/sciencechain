@@ -487,13 +487,17 @@
             color: #4f4f4f; transition: border-color 0.2s, background 0.2s; text-align: center;
         }
         .pb-empty-canvas:hover, body.pb-drag-active .pb-empty-canvas { border-color: #818cf8; background: #f5f3ff; }
+        /* دکمه‌ی «+» ناحیه‌ی افزودن کانتینر — مینیمال (درخواست کاربر ۲۰۲۶-۱۲-۰۸): فقط یک خط آبی دور دایره و
+           یک + نازک (Tabler وزن ۳۰۰، هم‌ضخامت خط دایره) به‌جای دایره‌ی توپر آبی. */
         .pb-empty-canvas-add {
-            width: 48px; height: 48px; border-radius: 50%; border: none;
-            background: #1967d2; color: #fff; font-size: 18px; line-height: 1; cursor: pointer;
+            width: 48px; height: 48px; border-radius: 50%; border: 1.5px solid #1967d2;
+            background: transparent; color: #1967d2; font-size: 24px; line-height: 1; cursor: pointer;
             display: flex; align-items: center; justify-content: center;
             transition: background 0.15s, transform 0.15s; margin-bottom: 14px; padding: 0;
         }
-        .pb-empty-canvas-add:hover { background: #4f46e5; transform: scale(1.06); }
+        .pb-empty-canvas-add i.ti { font-family: 'tabler-icons-300' !important; }
+        .pb-empty-canvas-add:hover { background: rgba(25,103,210,.06); transform: scale(1.06); }
+        .pb-empty-canvas-add:focus-visible { outline: 2px solid rgba(25,103,210,.35); outline-offset: 3px; }
         /* دکمه‌ی «چسباندن» بوم خالی — ارتفاع ثابت (قانون ۲.۲)، تک‌خطی با ellipsis */
         .pb-empty-canvas-paste {
             display: inline-flex; align-items: center; gap: 6px; height: 30px; max-width: 100%;
@@ -1481,7 +1485,7 @@
                     <!-- STATE 1 — initial -->
                     <div class="pb-dropzone-state-initial" x-show="dropZoneStep === 'initial'">
                         <button type="button" class="pb-empty-canvas-add" @click.stop="dropZoneStep = 'layout-type'" title="{{ __('builder.add_structure') }}" aria-label="{{ __('builder.add_structure') }}">
-                            <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                            <i class="ti ti-plus" aria-hidden="true"></i>
                         </button>
                         <p>آیتم مورد نظر خود را اینجا کشیده و رها کنید</p>
                         <!-- چسباندن بین‌برگه‌ای: روی یک برگه‌ی خالی هیچ گره‌ای
@@ -1586,7 +1590,7 @@
                                 <button type="button" class="pb-empty-canvas-add"
                                         @click.stop="beforeCanvas.step = 'layout-type'"
                                         title="افزودن کانتینر">
-                                    <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                                    <i class="ti ti-plus" aria-hidden="true"></i>
                                 </button>
                                 <p>کانتینر جدید اضافه کنید</p>
                                 <button type="button"
@@ -1685,7 +1689,7 @@
                         <button type="button" class="pb-empty-canvas-add"
                                 @click.stop="dropZoneStep = 'layout-type'"
                                 title="افزودن کانتینر">
-                            <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                            <i class="ti ti-plus" aria-hidden="true"></i>
                         </button>
                         <p>کانتینر جدید اضافه کنید</p>
                     </div>
