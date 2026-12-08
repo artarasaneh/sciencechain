@@ -162,7 +162,7 @@ layouts.app  (master — full HTML, header, footer)
 ⚠️ `.pb-ci` هر کانتینر `z-index:2` inline دارد (stacking context)؛ المان `position:fixed` داخل محتوای صفحه (مثل نوار پیشرفت مطالعه)
 زیر سربرگ می‌ماند مگر `z-index:auto!important` روی `.pb-ci` والد.
 
-## آرت‌منتور ‹ کانواس نسخه‌ی ۲: iframe از صفحه‌ی منتشرشده (۲۰۲۶-۱۲-۰۸، پشت سوییچ)
+## آرت‌منتور ‹ کانواس نسخه‌ی ۲: iframe از صفحه‌ی منتشرشده (۲۰۲۶-۱۲-۰۸، پیش‌فرض برگه‌ها)
 
 قاعده‌ی کاربر: کانواس و صفحه‌ی منتشرشده هیچ فرقی جز ابزار ویرایشگر ندارند ⇒ کانواس نسخه‌ی ۲ **خودِ صفحه‌ی سایت**
 است و هر بخش را **همان رندرر PHP** می‌سازد؛ رندرر JS (`renderWidgetHTML` + `container-node`) در این حالت اصلاً اجرا نمی‌شود.
@@ -174,7 +174,7 @@ layouts.app  (master — full HTML, header, footer)
 | رندر بخش‌ها از config ذخیره‌نشده | `POST /api/builder/{page}/canvas-render` (`builder.canvas-render`) ⇒ `{responsiveCss, customCss, sections:{id:html}, ms}`؛ CSS همیشه برای کل صفحه، HTML فقط برای idهای خواسته‌شده |
 | عامل داخل iframe | `modules/ArtMentor/Resources/js/canvas-frame.js` (`window.pbCanvasAgent`): درج بخش بین دو کامنت (بدون wrapper)، اجرای دوباره‌ی `<script>`ها + `pbInitScope`، overlay در shadow DOM (`<pb-canvas-overlay>` روی `<html>`)، کلیک/راست‌کلیک/submit/کیبورد در capture |
 | سمت ویرایشگر | `modules/ArtMentor/Resources/js/canvas-v2.js` (mixin داخل `pageBuilder`): diff بخش‌به‌بخش config، یک درخواست در پرواز، عرض iframe = breakpoint، `window.pbCanvasBridge` |
-| سوییچ | `?canvas=v2` یا دکمه‌ی «کانواس جدید» نوار بالا (`localStorage.pbCanvasMode`)؛ پیش‌فرض هنوز نسخه‌ی ۱ |
+| سوییچ | از فاز د (۲۰۲۶-۱۲-۰۸) **پیش‌فرض برگه‌ها نسخه‌ی ۲**؛ برگشت: `?canvas=v1` یا دکمه‌ی «کانواس جدید» نوار بالا (`localStorage.pbCanvasMode`، فقط `'v1'` صریح). نوشته (Post Builder)، سربرگ/پاورقی و الگوی آیتم حلقه (`template_type='loop-item'`) آدرس iframe نمی‌گیرند ⇒ هنوز نسخه‌ی ۱. تست‌های e2e قدیمی که DOM `#pb-canvas` را می‌خوانند با `?canvas=v1` باز می‌شوند |
 | تست برابری | `e2e/artmentor-canvas-parity.spec.mjs` (`PARITY_CANVAS=v1|v2`) + فهرست اختلاف شناخته‌شده‌ی هر کانواس `e2e/artmentor-canvas-parity.known.{v1,v2}.json`؛ Pest `tests/Feature/ArtMentorCanvasRenderParityTest.php` |
 | کشیدن/جابه‌جایی (فاز ج) | `canvas-frame.js` بخش ۴ (`slotIn`/`computeMove`، دستگیره‌ها + بدنه‌ی ویجت، آستانه‌ی ۶px) ⇒ `pbCanvasBridge.moveNode` ⇒ `canvas-v2.js ‹ _canvasMoveNode` (قیدها: `_canvasCanMove`) |
 | تغییر عرض (فاز ج) | `canvas-frame.js` بخش ۵ (`.resize` بین کانتینرهای کنار هم در ردیف flex) ⇒ `_canvasResize` با `setResponsiveField('layout.width')` |

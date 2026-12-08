@@ -206,7 +206,7 @@ test('canvas renders every widget exactly like the published page (desktop/table
 
     await page.setViewportSize({ width: 1920, height: 1080 });
     await login(page);
-    await page.goto(`/builder/${pageId}` + (CANVAS === 'v2' ? '?canvas=v2' : ''));
+    await page.goto(`/builder/${pageId}` + (CANVAS === 'v2' ? '?canvas=v2' : '?canvas=v1'));
     await page.waitForFunction(() => {
         const el = document.querySelector('[x-data]');
         return !!(el && window.Alpine && window.Alpine.$data(el).config);

@@ -1,6 +1,6 @@
 import { test, expect } from './_fixtures.mjs';
 
-const BUILDER_URL = 'http://127.0.0.1:8000/builder/2';
+const BUILDER_URL = 'http://127.0.0.1:8000/builder/2?canvas=v1';
 const SAVE_URL    = 'http://127.0.0.1:8000/api/builder/2/save';
 
 // Waits for Alpine to have hydrated `config` from the server-rendered page

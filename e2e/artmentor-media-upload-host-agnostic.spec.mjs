@@ -59,7 +59,7 @@ test('media-upload returns a URL whose origin matches the current page origin, e
         page.click('form:has(#signin-email) button[type="submit"]'),
     ]);
 
-    await page.goto(`${BASE}/builder/${pageId}`, { waitUntil: 'networkidle' });
+    await page.goto(`${BASE}/builder/${pageId}?canvas=v1`, { waitUntil: 'networkidle' });
 
     const pageOrigin = await page.evaluate(() => window.location.origin);
     expect(pageOrigin).toBe(BASE);

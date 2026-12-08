@@ -64,7 +64,7 @@ async function waitForAlpineReady(page) {
 }
 
 async function resetPageConfig(page) {
-    await page.goto(`/builder/${PAGE_ID}`);
+    await page.goto(`/builder/${PAGE_ID}?canvas=v1`);
     await page.waitForSelector('#pb-canvas', { timeout: 10000 });
     await waitForAlpineReady(page);
     await page.evaluate(() => {

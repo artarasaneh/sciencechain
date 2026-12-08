@@ -147,3 +147,13 @@ test('builder editor passes canvas v2 urls', function () {
         ->assertSee(json_encode(route('builder.canvas-frame', $page)), false)
         ->assertSee(json_encode(route('builder.canvas-render', $page)), false);
 });
+
+test('loop-item templates stay on the old canvas (no published page to mirror)', function () {
+    $page = Page::create(['title' => 'CP', 'slug' => 'cp-tpl-' . uniqid(), 'content' => '', 'status' => 'draft', 'config' => ['containers' => []]]);
+    $page->forceFill(['template_type' => 'loop-item'])->save();
+    cpAdmin($this);
+
+    $html = $this->get(route('builder.edit', $page))->assertOk()->getContent();
+    expect($html)->toContain('window.PB_CANVAS_FRAME_URL = null')
+        ->not->toContain(route('builder.canvas-frame', $page));
+});

@@ -41,7 +41,7 @@ async function login(page, { EMAIL, PASSWORD }) {
 }
 
 async function openBuilder(page, id) {
-    await page.goto(`/builder/${id}`);
+    await page.goto(`/builder/${id}?canvas=v1`);
     await page.waitForSelector('#pb-canvas', { timeout: 20000 });
     await page.waitForFunction(() => {
         const el = document.querySelector('[x-data]');

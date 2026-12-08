@@ -1277,8 +1277,9 @@
     }
 @endphp
 <script id="pb-config-data" type="application/json">{!! json_encode($builderConfig ?? $page->config ?? ['version'=>'1.0','containers'=>[]]) !!}</script>
-{{-- کانواس نسخه‌ی ۲ (iframe): فقط برای برگه‌ها (PageBuilderController::edit آدرس‌ها را می‌دهد).
-     ?canvas=v2|v1 انتخاب را در localStorage نگه می‌دارد؛ پیش‌فرض فعلاً کانواس قدیمی است. --}}
+{{-- کانواس نسخه‌ی ۲ (iframe): برای برگه‌ها (PageBuilderController::edit آدرس‌ها را می‌دهد؛ نه
+     نوشته/سربرگ/پاورقی/الگوی آیتم حلقه). از ۲۰۲۶-۱۲-۰۸ (فاز د) پیش‌فرض است؛ ?canvas=v1|v2 یا
+     دکمه‌ی نوار بالا انتخاب را در localStorage نگه می‌دارد. --}}
 <script>
     window.PB_CANVAS_FRAME_URL = @json($builderCanvasFrameUrl ?? null);
     window.PB_CANVAS_RENDER_URL = @json($builderCanvasRenderUrl ?? null);
@@ -1286,7 +1287,7 @@
         if (!window.PB_CANVAS_FRAME_URL) return false;
         var q = new URLSearchParams(window.location.search).get('canvas');
         if (q === 'v2' || q === 'v1') { try { localStorage.setItem('pbCanvasMode', q); } catch (e) {} return q === 'v2'; }
-        try { return localStorage.getItem('pbCanvasMode') === 'v2'; } catch (e) { return false; }
+        try { return localStorage.getItem('pbCanvasMode') !== 'v1'; } catch (e) { return true; }
     })();
 </script>
 <script>window.PB_MAX_NESTING_DEPTH = {{ (int) config('builder.max_nesting_depth', 10) }};</script>
@@ -1384,7 +1385,7 @@
                     <i class="fa-solid fa-arrow-right" aria-hidden="true"></i> بازگشت
                 </a>
             @endif
-            {{-- سوییچ موقت کانواس قدیمی/جدید (iframe) تا پایان انتقال — بعد از پیش‌فرض‌شدن کانواس جدید حذف می‌شود --}}
+            {{-- سوییچ کانواس قدیمی/جدید (iframe) تا حذف کانواس قدیمی — کانواس جدید از فاز د پیش‌فرض است --}}
             @if(!empty($builderCanvasFrameUrl))
                 <button type="button" class="pb-btn pb-btn-ghost" @click="toggleCanvasMode()"
                         :title="canvasV2 ? 'بازگشت به کانواس قدیمی' : 'کانواس جدید: دقیقاً همان صفحه‌ی منتشرشده'"

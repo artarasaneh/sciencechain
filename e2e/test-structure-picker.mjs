@@ -18,7 +18,7 @@ const BASE = 'http://127.0.0.1:8000';
     console.log(`✅ Login ${loggedIn ? 'OK' : 'FAILED'}, URL: ${page.url()}`);
 
     // Go to Alpine builder for test-page (id=6, reset to empty)
-    await page.goto(`${BASE}/builder/6`);
+    await page.goto(`${BASE}/builder/6?canvas=v1`);
     await page.waitForSelector('#pb-canvas', { timeout: 10000 });
     await page.waitForTimeout(1000);
     console.log('✅ Builder loaded');

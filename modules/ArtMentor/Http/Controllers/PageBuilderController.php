@@ -113,9 +113,11 @@ class PageBuilderController extends Controller
         // غیرقابل‌چشم‌پوشی بالای کانواس نشون بده.
         $isLoopItemTemplate = $page->template_type === 'loop-item';
         // ۲۰۲۶-۱۲-۰۸ — کانواس نسخه‌ی ۲: iframe از خودِ صفحه‌ی منتشرشده + رندر بخش‌ها با
-        // همان PageRenderer سایت (canvasFrame/canvasRender)
-        $builderCanvasFrameUrl  = route('builder.canvas-frame', $page);
-        $builderCanvasRenderUrl = route('builder.canvas-render', $page);
+        // همان PageRenderer سایت (canvasFrame/canvasRender) — پیش‌فرض برگه‌ها. الگوی آیتم شبکه‌ی
+        // حلقه «صفحه‌ی منتشرشده» ندارد (روی سایت به‌ازای هر رکورد داخل شبکه رندر می‌شود) ⇒ هنوز
+        // کانواس قدیمی.
+        $builderCanvasFrameUrl  = $isLoopItemTemplate ? null : route('builder.canvas-frame', $page);
+        $builderCanvasRenderUrl = $isLoopItemTemplate ? null : route('builder.canvas-render', $page);
 
         return view('artmentor::index', compact(
             'page',

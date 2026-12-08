@@ -53,7 +53,7 @@ test.beforeEach(async ({ page }) => {
 test.setTimeout(60000);
 
 async function waitForAlpineReady(page) {
-    await page.goto(`/builder/${pageId}`);
+    await page.goto(`/builder/${pageId}?canvas=v1`);
     await page.waitForSelector('#pb-canvas', { timeout: 15000 });
     await page.waitForFunction(() => {
         const el = document.querySelector('[x-data]');
