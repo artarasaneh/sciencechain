@@ -9,6 +9,7 @@ use Illuminate\View\View;
 use Modules\Shop\Models\Product;
 use Modules\Shop\Models\ProductAttribute;
 use Modules\Shop\Models\ProductCategory;
+use Modules\Shop\Support\CatalogExclusions;
 
 class ShopController extends Controller
 {
@@ -32,7 +33,7 @@ class ShopController extends Controller
 
         $query = Product::with(['mainImage', 'images', 'variations', 'categories', 'attributeLinks.attribute.values'])
             ->withAvg(['reviews as rating_avg' => fn ($q) => $q->where('status', 'approved')], 'rating')
-            ->where('status', 'published')
+            ->published()
             ->whereNotNull('published_at');
         if ($this->brandsAvailable()) { $query->with('brand'); } // جدول برند بعد از migration
 
@@ -164,7 +165,7 @@ class ShopController extends Controller
         }
         $products   = $query->paginate($perPage)->withQueryString();
         $categories = ProductCategory::whereNull('parent_id')->where('is_active', true)
-                        ->withCount(['products' => fn ($q) => $q->where('status', 'published')])
+                        ->withCount(['products' => fn ($q) => $q->published()])
                         ->orderBy('order_column')
                         ->get();
 
@@ -177,7 +178,7 @@ class ShopController extends Controller
         // زیردسته‌های دسته‌ی جاری (برای «نمایش زیردسته‌ها» در پنل)
         $subcategories = $category
             ? ProductCategory::where('parent_id', $category->id)->where('is_active', true)
-                ->withCount(['products' => fn ($q) => $q->where('status', 'published')])->orderBy('order_column')->get()
+                ->withCount(['products' => fn ($q) => $q->published()])->orderBy('order_column')->get()
             : collect();
 
         return view('shop::front.shop.index', compact(
@@ -186,8 +187,10 @@ class ShopController extends Controller
     }
 
     /** صفحه محصول */
-    public function show(string $slug): View
+    public function show(string $slug): View|RedirectResponse
     {
+        // عمداً نه `published()`: محصولی که ماژولش (آموزش) آن را در صفحه‌ی خودش می‌فروشد باید پیدا شود
+        // تا به همان صفحه ۳۰۱ بگیرد، نه ۴۰۴
         $product = Product::with([
             'images',
             'mainImage',
@@ -200,12 +203,19 @@ class ShopController extends Controller
         ->when($this->brandsAvailable(), fn ($q) => $q->with('brand'))
         ->firstOrFail();
 
+        if (CatalogExclusions::hides($product)) {
+            $moduleUrl = CatalogExclusions::urlFor($product);
+            abort_if($moduleUrl === null, 404);
+
+            return redirect()->to($moduleUrl, 301);
+        }
+
         // افزایش شمارنده بازدید
         $product->increment('views_count');
 
         // محصولات مشابه از همان دسته
         $related = Product::with('mainImage')
-            ->where('status', 'published')
+            ->published()
             ->where('id', '!=', $product->id)
             ->whereHas('categories', fn ($q) =>
                 $q->whereIn('product_categories.id', $product->categories->pluck('id'))
@@ -219,7 +229,7 @@ class ShopController extends Controller
         $recentIds = array_values(array_diff($seen, [$product->id]));
         $recent = $recentIds === []
             ? collect()
-            : Product::with('mainImage')->where('status', 'published')->whereIn('id', $recentIds)->get()
+            : Product::with('mainImage')->published()->whereIn('id', $recentIds)->get()
                 ->sortBy(fn ($p) => array_search($p->id, $recentIds))->take(4)->values();
 
         // «بینندگان زنده»: تعداد بینندگان فعال (بدون خودِ بازدیدکننده‌ی فعلی) و تعداد افزودن به سبد در ۷ روز اخیر

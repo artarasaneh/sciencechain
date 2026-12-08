@@ -137,7 +137,7 @@
         if (! $cart->isEmpty()) {
             $bsInCart = $cart->items->pluck('product_id')->all();
             $bsCatIds = \Modules\Shop\Models\Product::whereIn('id', $bsInCart)->with('categories:id')->get()->flatMap(fn ($p) => $p->categories->pluck('id'))->unique()->all();
-            $bsCartRel = \Modules\Shop\Models\Product::with('mainImage')->where('status', 'published')->whereNotIn('id', $bsInCart)
+            $bsCartRel = \Modules\Shop\Models\Product::with('mainImage')->published()->whereNotIn('id', $bsInCart)
                 ->whereHas('categories', fn ($q) => $q->whereIn('product_categories.id', $bsCatIds))->limit(4)->get();
         }
     @endphp

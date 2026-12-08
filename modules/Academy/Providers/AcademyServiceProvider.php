@@ -88,6 +88,24 @@ class AcademyServiceProvider extends ServiceProvider
                 : []);
         }
 
+        // ویترین دوره صفحه‌ی خودش است: فهرست، جستجو، ابزارک‌ها و نقشه‌ی سایت فروشگاه محصولش را نشان نمی‌دهند و
+        // صفحه‌ی محصولش به صفحه‌ی دوره ۳۰۱ می‌دهد (دوره‌ی منتشرنشده ⇐ ۴۰۴). یک بار در هر درخواست جدول سنجیده می‌شود.
+        if (class_exists(\Modules\Shop\Support\CatalogExclusions::class)) {
+            \Modules\Shop\Support\CatalogExclusions::register(
+                'academy',
+                static function ($query): void {
+                    if (once(static fn (): bool => Schema::hasTable('courses'))) {
+                        $query->whereNotIn('products.id', Course::query()->whereNotNull('product_id')->select('product_id'));
+                    }
+                },
+                static function ($product): ?string {
+                    $slug = Course::query()->published()->where('product_id', $product->getKey())->value('slug');
+
+                    return $slug !== null ? route('academy.course', $slug) : null;
+                },
+            );
+        }
+
         // محصول دوره بی‌تصویر است؛ سبد، صفحه‌ی مرور، سبد کوچک سربرگ و سفارش جلد دوره را نشان می‌دهند
         if (class_exists(\Modules\Shop\Support\ProductImages::class)) {
             \Modules\Shop\Support\ProductImages::register('academy', static fn ($product): ?string => Schema::hasTable('courses')

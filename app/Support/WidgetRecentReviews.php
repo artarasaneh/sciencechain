@@ -28,7 +28,7 @@ class WidgetRecentReviews
         $hasShowRoute = Route::has('shop.show');
 
         return ProductReview::approved()
-            ->whereHas('product', fn ($q) => $q->where('status', 'published')->whereNotNull('published_at'))
+            ->whereHas('product', fn ($q) => $q->published()->whereNotNull('published_at'))
             ->with(['product', 'user:id,name'])
             ->latest()
             ->orderByDesc('id')

@@ -151,9 +151,17 @@ class Product extends Model
 
     // ─── Scopes ───────────────────────────────────────────────────────────────
 
+    /**
+     * منتشرشده در فروشگاه: وضعیت «منتشرشده»، بی محصولی که ماژولش آن را در صفحه‌های خودش می‌فروشد (محصول
+     * دوره، `CatalogExclusions`، ۲۰۲۶-۱۲-۰۸). هر فهرست و جستجوی فروشگاه از همین scope می‌گذرد؛ سبد، سفارش
+     * و پنل نه.
+     */
     public function scopePublished(Builder $query): Builder
     {
-        return $query->where('status', 'published');
+        $query->where('status', 'published');
+        \Modules\Shop\Support\CatalogExclusions::apply($query);
+
+        return $query;
     }
 
     public function scopeFeatured(Builder $query): Builder

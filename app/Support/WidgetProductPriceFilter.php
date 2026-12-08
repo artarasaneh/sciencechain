@@ -33,8 +33,8 @@ class WidgetProductPriceFilter
      */
     public static function build(): ?array
     {
-        $realMin = Product::where('status', 'published')->whereNotNull('published_at')->min('price');
-        $realMax = Product::where('status', 'published')->whereNotNull('published_at')->max('price');
+        $realMin = Product::published()->whereNotNull('published_at')->min('price');
+        $realMax = Product::published()->whereNotNull('published_at')->max('price');
 
         if ($realMin === null || $realMax === null) {
             return null;
