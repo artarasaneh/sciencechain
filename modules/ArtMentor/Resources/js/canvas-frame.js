@@ -203,7 +203,7 @@
   .empty { position: absolute; display: none; box-sizing: border-box; border: 1px dashed #B0B8C1; pointer-events: none;
           align-items: center; justify-content: center; }
   /* مینیمال (درخواست کاربر ۲۰۲۶-۱۲-۰۸): فقط خط آبی دور دایره و «+» نازک — نه دایره‌ی توپر */
-  .empty button { pointer-events: auto; width: 28px; height: 28px; border-radius: 50%; border: 1px solid #1967d2; padding: 0;
+  .empty button { pointer-events: auto; width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid #1967d2; padding: 0;
           background: transparent; color: #1967d2; cursor: pointer; display: flex; align-items: center; justify-content: center;
           transition: background-color .15s; }
   .empty button:hover { background: rgba(25,103,210,0.08); }
@@ -247,7 +247,7 @@
 `;
     const $ = (id) => shadow.getElementById(id);
     /** «+» با دو خط نازک (متن «+» در فونت‌های مختلف ضخامت/جای متفاوت دارد) */
-    const PLUS_ICON = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1v10M1 6h10" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" fill="none"/></svg>';
+    const PLUS_ICON = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1v10M1 6h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" fill="none"/></svg>';
     const ui = { hover: $('hover'), sel: $('sel'), chip: $('chip'), corner: $('corner'), pencil: $('pencil'), structure: $('structure'), empties: $('empties'), drop: $('drop'), resizers: $('resizers'), ghost: $('ghost'), src: $('src') };
 
     let hoverId = null;
