@@ -11,7 +11,9 @@ use Modules\Shop\Events\OrderPlaced;
 use Modules\Shop\Events\OrderStatusChanged;
 use Modules\Shop\Events\PaymentRefunded;
 use Modules\Shop\Events\PaymentSucceeded;
+use Modules\Shop\Events\ReturnRefunded;
 use Modules\Shop\Models\Order;
+use Modules\Shop\Models\OrderItem;
 use Modules\Shop\Models\Refund;
 use Modules\Shop\Services\OrderService;
 
@@ -26,7 +28,8 @@ use Modules\Shop\Services\OrderService;
  *   `PaymentSucceeded` با سفارشِ حالا پرداخت‌شده می‌رسد.
  *
  * لغو یا استرداد کامل ⇒ دسترسی همان سفارش لغو می‌شود. استرداد جزئی دسترسی را نمی‌گیرد (اگر لازم
- * شد، مدیر دستی لغو می‌کند).
+ * شد، مدیر دستی لغو می‌کند). مرجوعیِ یک قلم که پولش برگشته (`ReturnRefunded`، ۲۰۲۶-۱۲-۰۸) فقط دسترسی
+ * دوره‌ی همان قلم را می‌بندد، با هر مبلغ و روش استردادی.
  *
  * سفارشی که همه‌ی اقلامش دوره است، بعد از دادن دسترسی «تکمیل شده» می‌شود (۲۰۲۶-۱۲-۰۸) بی ایمیل
  * دوم به مشتری؛ از آن به بعد «مرجوع شده» در پنل دسترسی را می‌بندد (`OrderStateMachine::allowedFor()`).
@@ -109,6 +112,24 @@ class ShopEnrollmentSync
                 $this->enrollments->revokeForOrder($orderId, 'refunded');
             }
         });
+    }
+
+    /**
+     * مرجوعیِ یک قلم که پولش برگشته: دسترسی دوره‌ی همان قلم بسته می‌شود (۲۰۲۶-۱۲-۰۸).
+     *
+     * @param  ReturnRefunded  $event
+     * @return void
+     */
+    public function handleReturnRefunded(ReturnRefunded $event): void
+    {
+        $return = $event->returnRequest;
+        $orderId = (int) $return->order_id;
+        $productId = (int) OrderItem::query()->whereKey($return->order_item_id)->value('product_id');
+        if ($orderId === 0 || $productId === 0) {
+            return;
+        }
+
+        $this->afterCommit(fn () => $this->enrollments->revokeForOrderProduct($orderId, $productId, 'return_refunded'));
     }
 
     /**

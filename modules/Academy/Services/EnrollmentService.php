@@ -159,6 +159,26 @@ class EnrollmentService
     }
 
     /**
+     * لغو دسترسی دوره‌ای که یک قلم سفارش داده است (مرجوعیِ همان قلم) — ۲۰۲۶-۱۲-۰۸.
+     *
+     * فقط ثبت‌نام «خرید» همان سفارش برای دوره‌ای که محصولش همین است؛ بقیه‌ی دوره‌های سفارش دست نمی‌خورند.
+     *
+     * @param  int  $orderId
+     * @param  int  $productId  محصول قلم مرجوع‌شده
+     * @param  string  $reason
+     * @return int تعداد ثبت‌نام‌های لغوشده
+     */
+    public function revokeForOrderProduct(int $orderId, int $productId, string $reason): int
+    {
+        return CourseEnrollment::query()
+            ->where('order_id', $orderId)
+            ->where('source', CourseEnrollment::SOURCE_PURCHASE)
+            ->whereNull('revoked_at')
+            ->whereIn('course_id', Course::query()->where('product_id', $productId)->select('id'))
+            ->update(['revoked_at' => now(), 'revoke_reason' => $reason, 'updated_at' => now()]);
+    }
+
+    /**
      * ثبت‌نام فعال کاربر در دوره، یا null.
      *
      * @param  User|null  $user
