@@ -79,7 +79,8 @@ derivative font.
 | Tabler Icons (`@tabler/icons-webfont`) | 3.46.0 | MIT | Paweł Kuna | https://github.com/tabler/tabler-icons | `licenses/tabler-icons.txt` |
 | Font Awesome Free (`@fortawesome/fontawesome-free`) | 7.3.0 | Icons: CC BY 4.0 · Fonts: SIL OFL 1.1 · Code: MIT | Fonticons, Inc. | https://fontawesome.com | `licenses/font-awesome-free.txt`, `licenses/CC-BY-4.0.txt` |
 | Material Design Icons (`@mdi/font`, `@mdi/js`) | 7.4.47 | Pictogrammers Free License (icons and fonts: Apache-2.0, code: MIT) | Pictogrammers | https://pictogrammers.com/library/mdi/ | `licenses/material-design-icons.txt`, `licenses/Apache-2.0.txt` |
-| Heroicons (admin panel, via `blade-ui-kit/blade-heroicons`) | 2.x | MIT | Tailwind Labs, Inc. | https://github.com/tailwindlabs/heroicons | `vendor/blade-ui-kit/blade-heroicons/LICENSE.md` |
+| Heroicons (admin panel: `blade-ui-kit/blade-heroicons` and inline SVG copies in admin views) | 1.x / 2.x | MIT | Tailwind Labs, Inc. | https://github.com/tailwindlabs/heroicons | `licenses/heroicons.txt` |
+| Feather (inline SVG: password show/hide icons in `resources/views/auth/*`) | 4.x | MIT | Cole Bemis | https://github.com/feathericons/feather | `licenses/feather.txt` |
 
 Attribution for Font Awesome Free (CC BY 4.0): "Font Awesome Free by Fonticons,
 Inc., https://fontawesome.com". Only the Free set is used; no Font Awesome Pro
