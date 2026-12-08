@@ -1443,7 +1443,7 @@
     <div id="pb-app">
 
         <!-- CANVAS -->
-        <div id="pb-canvas-wrap" @click.self="selected = null" :style="canvasV2 ? 'padding:0;overflow:auto' : canvasWrapStyle()">
+        <div id="pb-canvas-wrap" @click.self="selected = null" :style="canvasV2 ? 'padding:0;overflow:hidden' : canvasWrapStyle()">
 
             {{-- ادامه ۱۷۵ — بنر راهنمای «منبع پویا»، فقط وقتی خودِ همین
                  صفحه یک الگوی شبکه‌حلقه‌ست (template_type='loop-item') —
@@ -1784,6 +1784,17 @@
                  دستگاه فعال ⇒ @media واقعی. منطق: js/canvas-v2.js (ویرایشگر) + js/canvas-frame.js (داخل iframe). --}}
             <template x-if="canvasV2">
                 <iframe id="pb-canvas-frame" :src="canvasFrameUrl" :style="canvasFrameStyle()" title="کانواس"></iframe>
+            </template>
+            {{-- انتخاب‌گر ساختار کانتینر تازه — همان partial کانواس قدیمی، شناور روی کادر واقعی
+                 کانتینر در iframe (جا و ارتفاع: canvas-v2.js ‹ _canvasPickerLoop). --}}
+            <template x-if="canvasV2">
+                <div id="pb-canvas-picker" style="position:absolute;display:none;z-index:5;box-sizing:border-box">
+                    <template x-for="node in canvasPickerNodes()" :key="node.id">
+                        <div>
+                            @include('artmentor::partials._structure_picker', ['n' => 'node'])
+                        </div>
+                    </template>
+                </div>
             </template>
         </div>
 

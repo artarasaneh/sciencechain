@@ -32,6 +32,7 @@ export function canvasV2Mixin() {
         _canvasIndex: null,
         _canvasAvail: 0,
         _canvasInsertBefore: null,
+        _canvasBridgeObj: null,
 
         /** راه‌اندازی (از init() ویرایشگر، فقط در حالت نسخه‌ی ۲). */
         _initCanvasV2() {
@@ -43,6 +44,9 @@ export function canvasV2Mixin() {
                 this._canvasTimer = setTimeout(() => this._canvasSync(), 60);
             });
             this.$watch('selected', (v) => this._canvasAgent()?.select(v ? v.id : null));
+            // انتخاب‌گر ساختار کانتینر تازه (همان activeStructurePickerId کانواس قدیمی)
+            this.$watch('activeStructurePickerId', () => { this._canvasIndex = null; this._canvasAgent()?.refresh(); });
+            this._canvasPickerLoop();
             this.$watch('chooser.open', (open) => { if (!open) setTimeout(() => { this._canvasInsertBefore = null; }, 0); });
             const wrap = document.getElementById('pb-canvas-wrap');
             if (wrap) {
@@ -67,6 +71,47 @@ export function canvasV2Mixin() {
             list.splice(list.length - 1, 1);
             list.splice(at, 0, added);
             this.saveHistory('کانتینر افزوده‌شده');
+        },
+
+        /**
+         * کانتینری که انتخاب‌گر ساختارش باز است (برای نسخه‌ی شناور روی iframe).
+         * @returns {object[]} صفر یا یک گره — برای x-for (تا partial همان متغیر node را ببیند)
+         */
+        canvasPickerNodes() {
+            const id = this.activeStructurePickerId;
+            const node = id ? this.findContainer(id) : null;
+            return node ? [node] : [];
+        },
+
+        /**
+         * جای انتخاب‌گر ساختار شناور را هر فریم با کادر واقعی کانتینر در iframe یکی می‌کند
+         * و ارتفاعش را به iframe می‌گوید تا همان‌قدر جا در صفحه باز شود.
+         */
+        _canvasPickerLoop() {
+            let lastH = -1;
+            const tick = () => {
+                const el = document.getElementById('pb-canvas-picker');
+                const f = document.getElementById('pb-canvas-frame');
+                const wrap = document.getElementById('pb-canvas-wrap');
+                const agent = this._canvasAgent();
+                const id = agent && this._canvasBridgeObj ? this._canvasBridgeObj.pickerId() : null;
+                const r = id ? agent.rectOf(id) : null;
+                if (el && f && wrap && r) {
+                    const fr = f.getBoundingClientRect();
+                    const wr = wrap.getBoundingClientRect();
+                    const s = f.offsetWidth ? fr.width / f.offsetWidth : 1;
+                    el.style.display = 'block';
+                    el.style.left = (fr.left - wr.left + wrap.scrollLeft + r.left * s) + 'px';
+                    el.style.top = (fr.top - wr.top + wrap.scrollTop + r.top * s) + 'px';
+                    el.style.width = (r.width * s) + 'px';
+                    const h = Math.ceil(el.offsetHeight / s);
+                    if (h !== lastH && h > 0) { lastH = h; agent.pickerHeight(h); }
+                } else if (el) {
+                    el.style.display = 'none';
+                }
+                requestAnimationFrame(tick);
+            };
+            requestAnimationFrame(tick);
         },
 
         /** @returns {object|null} API داخل iframe (canvas-frame.js) */
@@ -105,20 +150,31 @@ export function canvasV2Mixin() {
         },
 
         /**
-         * فهرست id ⇒ {type, depth, parent, empty} برای لایه‌ی iframe.
+         * فهرست id ⇒ {type, depth, parent, index, empty, label, height, loop, picker} برای لایه‌ی iframe.
+         * height = عمق زیردرخت (برای سقف تودرتویی هنگام جابه‌جایی)؛ loop = شبکه/چرخ‌وفلک
+         * حلقه (فرزند دستی نمی‌پذیرد، «خالی» یعنی بدون الگو)؛ picker = انتخاب‌گر ساختارش باز است.
          * @returns {Map<string, object>}
          */
         _canvasNodeIndex() {
             if (this._canvasIndex) return this._canvasIndex;
             const map = new Map();
-            const walk = (list, depth, parent) => (list || []).forEach((n, i) => {
-                map.set(n.id, {
+            const walk = (list, depth, parent) => (list || []).reduce((max, n, i) => {
+                const kids = n.children || [];
+                const ct = n.type !== 'widget' && n.layout ? n.layout.containerType : null;
+                const isLoop = ct === 'loop-grid' || ct === 'loop-carousel';
+                const lg = n.loopGrid || {};
+                const info = {
                     type: n.type, depth, parent, index: i,
-                    empty: n.type !== 'widget' && !(n.children || []).length,
+                    empty: n.type !== 'widget' && (isLoop ? !lg.templatePageId : !kids.length),
                     label: n.type === 'widget' ? this.widgetLabel(n) : '',
-                });
-                if (n.children) walk(n.children, depth + 1, n.id);
-            });
+                    loop: isLoop ? { kind: ct, templatePageId: lg.templatePageId || null, templateName: lg.templateName || '' } : null,
+                    picker: n.type !== 'widget' && !isLoop && !kids.length && !n.structurePickerDismissed && n.id === this.activeStructurePickerId,
+                    height: 0,
+                };
+                map.set(n.id, info);
+                if (kids.length) info.height = walk(kids, depth + 1, n.id) + 1;
+                return Math.max(max, info.height);
+            }, 0);
             walk(this.config.containers, 0, null);
             this._canvasIndex = map;
             return map;
@@ -179,13 +235,113 @@ export function canvasV2Mixin() {
          */
         _canvasDropWidget(type, parentId, index) {
             if (!type) return;
+            const openEdit = () => { if (typeof window.pbOpenEditTab === 'function') window.pbOpenEditTab(); };
+            // همان شاخه‌های کانواس قدیمی (pagebuilder.js ‹ initElementPanelDrag ‹ drop)
+            if (!this.config.containers.length) {
+                if (type === 'grid') { this.addGrid(null); openEdit(); return; }
+                if (type === 'loop-grid') { this.addLoopGrid(null); this.$nextTick(openEdit); return; }
+                if (type === 'loop-carousel') { this.addLoopCarousel(null); this.$nextTick(openEdit); return; }
+                const c = this.buildPresetContainer('c100');
+                const column = c.children[0];
+                if (type !== 'container') column.children.push(this.defaultWidget(type));
+                this.config.containers.push(c);
+                this.saveHistory(type === 'container' ? 'کانتینر افزوده‌شده' : this.widgetLabel({ widget: type }) + ' افزوده‌شده');
+                this.isDirty = true;
+                this.$nextTick(() => this.selectContainer(column.id));
+                openEdit();
+                return;
+            }
+            const toRoot = (create) => {
+                const before = this.config.containers.length;
+                create();
+                const list = this.config.containers;
+                if (index == null || list.length !== before + 1 || index >= before) return;
+                list.splice(index, 0, list.pop());
+            };
+            if (type === 'container') { parentId ? this.openContainerChooser(parentId) : toRoot(() => this.addContainer(null)); openEdit(); return; }
+            if (type === 'grid') { parentId ? this.openGridChooser(parentId) : toRoot(() => this.addGrid(null)); openEdit(); return; }
+            if (type === 'loop-grid') { toRoot(() => this.addLoopGrid(parentId)); openEdit(); return; }
+            if (type === 'loop-carousel') { toRoot(() => this.addLoopCarousel(parentId)); openEdit(); return; }
             if (!parentId) {
-                this.addContainer();
-                const c = this.config.containers[this.config.containers.length - 1];
-                this.addWidget(c.id, type);
+                // ویجت روی فاصله‌ی بین بخش‌ها ⇒ بخش تک‌ستونه‌ی تازه (همان preset «c100» برگه‌ی خالی)
+                const c = this.buildPresetContainer('c100');
+                c.children[0].children.push(this.defaultWidget(type));
+                const list = this.config.containers;
+                list.splice(index == null ? list.length : Math.min(index, list.length), 0, c);
+                this.saveHistory(this.widgetLabel({ widget: type }) + ' افزوده‌شده');
+                this.isDirty = true;
+                this.$nextTick(() => this.selectContainer(c.children[0].children[0].id));
+                openEdit();
                 return;
             }
             this.addWidget(parentId, type, index);
+            openEdit();
+        },
+
+        /**
+         * آیا گره‌ی id می‌تواند زیر parentId برود؟ (نه داخل خودش/نوه‌اش، نه داخل ویجت یا
+         * شبکه‌ی حلقه، و نه عمیق‌تر از سقف تودرتویی — همان max_nesting_depth رندرر PHP)
+         * @param {string} id
+         * @param {string|null} parentId  null ⇒ ریشه (بخش)
+         * @returns {boolean}
+         */
+        _canvasCanMove(id, parentId) {
+            const idx = this._canvasNodeIndex();
+            const info = idx.get(id);
+            if (!info) return false;
+            if (!parentId) return true;
+            const p = idx.get(parentId);
+            if (!p || p.type === 'widget' || p.loop) return false;
+            for (let cur = parentId; cur; cur = (idx.get(cur) || {}).parent) if (cur === id) return false;
+            const max = Number(window.PB_MAX_NESTING_DEPTH ?? 10);
+            return p.depth + 1 + info.height <= max;
+        },
+
+        /**
+         * جابه‌جایی یک گره (کشیدن در کانواس). index در فهرست مقصد *بدون* خودِ گره حساب شده
+         * (canvas-frame.js ‹ slotIn). ویجتی که روی ریشه رها شود داخل یک کانتینر تازه می‌رود
+         * (ریشه فقط کانتینر می‌پذیرد).
+         * @param {string} id
+         * @param {string|null} parentId
+         * @param {number} index
+         */
+        _canvasMoveNode(id, parentId, index) {
+            if (!this._canvasCanMove(id, parentId)) return;
+            const info = this._canvasNodeIndex().get(id);
+            const src = info.parent ? (this.findContainer(info.parent) || {}).children : this.config.containers;
+            const from = src ? src.findIndex((n) => n.id === id) : -1;
+            if (from < 0) return;
+            if ((info.parent || null) === (parentId || null) && from === index) return;
+            const dst = parentId ? (this.findContainer(parentId) || {}).children : this.config.containers;
+            if (!dst) return;
+            const [node] = src.splice(from, 1);
+            let moved = node;
+            if (!parentId && node.type === 'widget') {
+                moved = this.defaultContainer();
+                moved.structurePickerDismissed = true;
+                moved.children.push(node);
+            }
+            dst.splice(Math.max(0, Math.min(index, dst.length)), 0, moved);
+            this.saveHistory('جابجایی');
+            this.isDirty = true;
+        },
+
+        /**
+         * پایان کشیدن دستگیره‌ی عرض: همان layout.width کانواس قدیمی (initResize)، ولی روی
+         * دستگاه فعال (setResponsiveField) — در تبلت عرض تبلت عوض می‌شود، نه دسکتاپ.
+         * @param {Object<string, number>} widths  id ⇒ درصد
+         */
+        _canvasResize(widths) {
+            let any = false;
+            Object.entries(widths || {}).forEach(([id, pct]) => {
+                const c = this.findContainer(id);
+                if (!c || !c.layout) return;
+                this.setResponsiveField(c, 'layout.width', { value: pct, unit: '%' });
+                any = true;
+            });
+            if (!any) return;
+            this.saveHistory('کانتینر عرض ویرایش‌شده');
+            this.isDirty = true;
         },
 
         /**
@@ -204,8 +360,18 @@ export function canvasV2Mixin() {
                 self.contextMenu.show = false;
                 self.widgetContextMenu.show = false;
             };
-            return {
+            const api = {
                 ready() { self._canvasRendered = {}; self._canvasOrder = []; self._canvasSync(true); },
+                /** @returns {string|null} کانتینری که انتخاب‌گر ساختارش باز است */
+                pickerId() {
+                    const id = self.activeStructurePickerId;
+                    const i = id ? self._canvasNodeIndex().get(id) : null;
+                    return i && i.picker ? id : null;
+                },
+                editLoopTemplate(pageId) { closeMenus(); self.openLoopTemplateEditor(pageId); },
+                canMove(id, parentId) { return self._canvasCanMove(id, parentId); },
+                moveNode(id, parentId, index) { closeMenus(); self._canvasMoveNode(id, parentId, index); },
+                resize(widths) { self._canvasResize(widths); },
                 has(id) { return self._canvasNodeIndex().has(id); },
                 info(id) { return self._canvasNodeIndex().get(id) || null; },
                 select(id) {
@@ -244,6 +410,8 @@ export function canvasV2Mixin() {
                     return !document.dispatchEvent(ev);
                 },
             };
+            this._canvasBridgeObj = api;
+            return api;
         },
     };
 }

@@ -176,9 +176,16 @@ layouts.app  (master — full HTML, header, footer)
 | سمت ویرایشگر | `modules/ArtMentor/Resources/js/canvas-v2.js` (mixin داخل `pageBuilder`): diff بخش‌به‌بخش config، یک درخواست در پرواز، عرض iframe = breakpoint، `window.pbCanvasBridge` |
 | سوییچ | `?canvas=v2` یا دکمه‌ی «کانواس جدید» نوار بالا (`localStorage.pbCanvasMode`)؛ پیش‌فرض هنوز نسخه‌ی ۱ |
 | تست برابری | `e2e/artmentor-canvas-parity.spec.mjs` (`PARITY_CANVAS=v1|v2`) + فهرست اختلاف شناخته‌شده‌ی هر کانواس `e2e/artmentor-canvas-parity.known.{v1,v2}.json`؛ Pest `tests/Feature/ArtMentorCanvasRenderParityTest.php` |
+| کشیدن/جابه‌جایی (فاز ج) | `canvas-frame.js` بخش ۴ (`slotIn`/`computeMove`، دستگیره‌ها + بدنه‌ی ویجت، آستانه‌ی ۶px) ⇒ `pbCanvasBridge.moveNode` ⇒ `canvas-v2.js ‹ _canvasMoveNode` (قیدها: `_canvasCanMove`) |
+| تغییر عرض (فاز ج) | `canvas-frame.js` بخش ۵ (`.resize` بین کانتینرهای کنار هم در ردیف flex) ⇒ `_canvasResize` با `setResponsiveField('layout.width')` |
+| انتخاب‌گر ساختار (فاز ج) | `partials/_structure_picker.blade.php` (قفل‌شده؛ include در `container-node` و `#pb-canvas-picker` در `index.blade.php`)؛ جا: `_canvasPickerLoop` + `agent.rectOf`/`pickerHeight` |
 
-⚠️ هر چیزی که فقط در کانواس دیده شود باید در overlay (shadow DOM) باشد، نه در HTML بخش‌ها؛ تنها استثنا دو attribute
-`data-pb-canvas-empty` (min-height برای کانتینر خالی/ویجت بی‌ارتفاع) و `data-pb-canvas-empty-page` است.
+⚠️ هر چیزی که فقط در کانواس دیده شود باید در overlay (shadow DOM) باشد، نه در HTML بخش‌ها؛ تنها استثناها
+`data-pb-canvas-empty` (min-height برای کانتینر خالی/ویجت بی‌ارتفاع)، `data-pb-canvas-empty-page`،
+`data-pb-canvas-picker` (جای انتخاب‌گر ساختار) و کلاس‌های `pb-canvas-dragging`/`pb-canvas-resizing` روی `<html>` (فقط وسط کشیدن) است.
+⚠️ `document.elementFromPoint` روی هر دکمه‌ی لایه‌ی ابزار، خودِ `<pb-canvas-overlay>` را برمی‌گرداند ⇒ برای «محتوای زیر
+موس» `contentAt()` (`elementsFromPoint` بدون میزبان لایه).
+⚠️ فهرست ریشه (`config.containers`) فقط کانتینر می‌پذیرد؛ ویجتی که آنجا رها شود داخل `defaultContainer()` تازه می‌رود.
 ⚠️ CSS «مخفی در دستگاه» (`pbHideCssOnce`) در رندر per-section فقط یک‌بار در هر درخواست چاپ می‌شود ⇒ در iframe به‌صورت
 ثابت در `_canvas_frame_head` آمده است.
 ⚠️ کلیک روی لینک/دکمه/فرم در کانواس انتخاب می‌کند، نه ناوبری/ارسال؛ دکمه‌های سبد خرید (`SIDE_EFFECTS` در
