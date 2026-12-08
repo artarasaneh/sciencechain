@@ -12,6 +12,7 @@ use Modules\Academy\Import\ImportReport;
 use Modules\Academy\Import\LegacyFiles;
 use Modules\Academy\Import\LegacyTime;
 use Modules\Academy\Import\PhoneNumber;
+use Modules\Academy\Import\SiteEmails;
 use Modules\Academy\Models\LegacyMap;
 use Modules\Academy\Models\LegacyRecord;
 use Spatie\Permission\Models\Role;
@@ -123,9 +124,7 @@ final class UserImporter
     private function load(): void
     {
         $this->mapped = LegacyMap::allFor(CatalogImporter::SOURCE, self::ENTITY);
-        foreach (DB::table('users')->get(['id', 'email']) as $user) {
-            $this->emails[mb_strtolower(trim((string) $user->email))] = (int) $user->id;
-        }
+        $this->emails = SiteEmails::map();
         $this->role = Schema::hasTable('roles')
             ? Role::query()->where('name', 'subscriber')->where('guard_name', 'web')->first()
             : null;

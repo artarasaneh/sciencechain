@@ -12,6 +12,7 @@ use Modules\Academy\Import\ImportReport;
 use Modules\Academy\Import\LegacyTime;
 use Modules\Academy\Import\PhoneNumber;
 use Modules\Academy\Import\ShopMoney;
+use Modules\Academy\Import\SiteEmails;
 use Modules\Academy\Models\Course;
 use Modules\Academy\Models\CourseEnrollment;
 use Modules\Academy\Models\LegacyMap;
@@ -109,9 +110,7 @@ final class OrderImporter
         foreach (LegacyMap::allFor(UserImporter::SOURCE, UserImporter::ENTITY) as $wpId => $map) {
             $this->users[$wpId] = $map['local_id'];
         }
-        foreach (DB::table('users')->get(['id', 'email']) as $user) {
-            $this->emails[mb_strtolower(trim((string) $user->email))] = (int) $user->id;
-        }
+        $this->emails = SiteEmails::map();
         $this->defaultCurrency = (string) ($this->tables->table('options')->where('option_name', 'woocommerce_currency')->value('option_value') ?? '');
 
         $this->tables->table('posts')->where('post_type', 'shop_order')->orderBy('ID')
