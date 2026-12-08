@@ -76,6 +76,9 @@ class AppServiceProvider extends ServiceProvider
 
         self::forceHttpsUrls();
 
+        // قالب پایه (bootstrap-classic) پشتوانه‌ی همه‌ی ویوهاست، حتی بیرون از درخواست وب — ThemeService
+        $this->app->make(ThemeService::class)->registerBaseFallback();
+
         // سئو فاز ۲ (۲۰۲۶-۱۱-۰۹): کش نقشه‌ی سایت با هر تغییر محتوا/تنظیمات پاک می‌شود — Front\SitemapController.
         // پروژه، دسته و برچسب پروژه از ۲۰۲۶-۱۲-۰۸ (نقشه‌شان را دارند ولی کش را پاک نمی‌کردند)؛ محصول در ShopServiceProvider.
         foreach ([\App\Models\Post::class, \App\Models\Page::class, \App\Models\Category::class, \App\Models\Tag::class, \App\Models\TeamMember::class, \App\Models\Setting::class, \App\Models\Project::class, \App\Models\ProjectCategory::class, \App\Models\ProjectTag::class] as $sitemapModel) {

@@ -8,7 +8,7 @@ use App\Modules\ModuleManager;
 use Illuminate\Support\Facades\Cache;
 
 /**
- * ویجت «نمونه کار» (portfolio) آرت‌منتور — بازسازی ویجت Portfolio المنتور پرو (۲۰۲۶-۱۲-۰۸).
+ * ویجت «نمونه کار» (portfolio) آرت‌منتور — رفتار ویجت Portfolio المنتور پرو با کد خودمان (۲۰۲۶-۱۲-۰۸).
  * یک ویو (widgets/portfolio.blade.php) هم سایت منتشرشده و هم endpoint پیش‌نمایش کانواس را
  * می‌سازد؛ این تست‌ها markup المنتوری، نوار فیلتر، حالت نسبت/مَیسونری و CSS دستگاه را قفل می‌کنند.
  */
@@ -71,7 +71,7 @@ test('preview endpoint requires admin auth', function () {
     $this->postJson('/api/builder/portfolio-preview', ['content' => []])->assertUnauthorized();
 });
 
-test('preview renders real posts with Elementor portfolio markup and default overlay colour', function () {
+test('preview renders real posts with our own portfolio markup and the overlay colour', function () {
     pfActingAdmin($this);
     pfPost('نمونه‌کار واقعی یک');
 
@@ -79,14 +79,14 @@ test('preview renders real posts with Elementor portfolio markup and default ove
 
     expect($html)
         ->toContain('class="pb-portfolio" id="pb-pf-w_pf"')
-        ->toContain('elementor-portfolio elementor-grid elementor-posts-container elementor-has-item-ratio')
-        ->toContain('<h3 class="elementor-portfolio-item__title">نمونه‌کار واقعی یک</h3>')
-        ->toContain('#pb-pf-w_pf a .elementor-portfolio-item__overlay{background-color:#61CE70}')
-        ->toContain('padding-bottom:calc(0.66 * 100%)')
-        ->not->toContain('elementor-portfolio__filters"');
+        ->toContain('class="pb-portfolio__grid pb-portfolio__grid--ratio"')
+        ->toContain('<h3 class="pb-portfolio__title">نمونه‌کار واقعی یک</h3>')
+        ->toContain('#pb-pf-w_pf .pb-portfolio__overlay{background-color:#61CE70}')
+        ->toContain('#pb-pf-w_pf .pb-portfolio__media{aspect-ratio:1/0.66}')
+        ->not->toContain('pb-portfolio__filters"');
 });
 
-test('filter bar lists the items\' categories sorted like Elementor (strcmp) and tags each item', function () {
+test('filter bar lists the items\' categories sorted by name and tags each item with its term ids', function () {
     pfActingAdmin($this);
     $b = Category::create(['name' => 'Branding', 'slug' => 'pf-b-' . uniqid()]);
     $a = Category::create(['name' => 'Apps', 'slug' => 'pf-a-' . uniqid()]);
@@ -97,11 +97,10 @@ test('filter bar lists the items\' categories sorted like Elementor (strcmp) and
 
     expect($html)->toContain('data-filter="__all" tabindex="0" role="button" aria-pressed="true">همه</li>')
         ->and(strpos($html, '>Apps</li>'))->toBeLessThan(strpos($html, '>Branding</li>'))
-        ->and($html)->toContain('elementor-post elementor-filter-' . $a->id . '"')
-        ->and($html)->toContain('elementor-post elementor-filter-' . $b->id . '"')
-        // پیش‌فرض‌های استایل «نوار فیلتر» (عکس 08): فاصله‌ی بینابینی ۱۰ ⇒ نصف دو طرف، فاصله ۱۰ زیر نوار
-        ->and($html)->toContain('.elementor-portfolio__filter:not(:last-child){margin-inline-end:calc(10px/2)}')
-        ->and($html)->toContain('.elementor-portfolio__filters{margin-bottom:10px}');
+        ->and($html)->toContain('class="pb-portfolio__item" data-terms="' . $a->id . '"')
+        ->and($html)->toContain('class="pb-portfolio__item" data-terms="' . $b->id . '"')
+        // پیش‌فرض‌های استایل «نوار فیلتر» (عکس 08): فاصله‌ی بینابینی ۱۰ بین دکمه‌ها، فاصله ۱۰ زیر نوار
+        ->and($html)->toContain('#pb-pf-w_pf .pb-portfolio__filters{column-gap:10px;margin-bottom:10px}');
 });
 
 test('inactive category gets no filter button', function () {
@@ -124,9 +123,9 @@ test('filter bar works with just «نمایش» on: an empty or foreign taxonomy
     // داده‌ی ذخیره‌شده‌ی قدیمی (taxonomy خالی) و طبقه‌بندیِ نوع دیگر هر دو باید نوار بگیرند (گزارش کاربر ۲۰۲۶-۱۲-۰۸).
     foreach (['', 'product_cat'] as $taxonomy) {
         expect(pfPreview($this, ['source' => 'posts', 'showFilterBar' => true, 'taxonomy' => $taxonomy]))
-            ->toContain('elementor-portfolio__filters"')
+            ->toContain('pb-portfolio__filters"')
             ->toContain('>Cat</li>')
-            ->toContain('elementor-filter-' . $cat->id);
+            ->toContain('data-terms="' . $cat->id . '"');
     }
 });
 
@@ -136,7 +135,7 @@ test('canvas explains an invisible filter bar; the site stays silent', function 
 
     expect(pfPreview($this, ['source' => 'posts', 'showFilterBar' => true, 'taxonomy' => 'category']))
         ->toContain('نوار فیلتر: آیتم‌های نمایش‌داده‌شده هیچ دسته‌ای ندارند')
-        ->not->toContain('elementor-portfolio__filters"');
+        ->not->toContain('pb-portfolio__filters"');
 
     view('artmentor::partials._render_functions')->render();
     expect(pbRenderWidget(['id' => 'w_s', 'widget' => 'portfolio', 'content' => ['source' => 'posts', 'showFilterBar' => true]]))
@@ -149,12 +148,12 @@ test('masonry drops the item ratio; ratio mode keeps it', function () {
 
     $masonry = pfPreview($this, ['source' => 'posts', 'masonry' => true]);
     expect($masonry)->toContain('data-masonry="1"')
-        ->toContain('elementor-grid elementor-posts-container">')
-        ->not->toContain('padding-bottom:calc(');
+        ->toContain('class="pb-portfolio__grid">')
+        ->not->toContain('aspect-ratio:1/');
 
     $ratio = pfPreview($this, ['source' => 'posts', 'itemRatio' => 1.2]);
-    expect($ratio)->toContain('data-masonry="0"')->toContain('data-ratio="1.2"')
-        ->toContain('padding-bottom:calc(1.2 * 100%)');
+    expect($ratio)->toContain('data-masonry="0"')->toContain('pb-portfolio__grid--ratio')
+        ->toContain('.pb-portfolio__media{aspect-ratio:1/1.2}');
 });
 
 test('device preview emits that device\'s columns without @media; desktop keeps @media', function () {
@@ -163,15 +162,15 @@ test('device preview emits that device\'s columns without @media; desktop keeps 
     $content = ['source' => 'posts', 'columns' => 4, 'columns_tablet' => 3, 'columns_mobile' => 2];
 
     $tablet = pfPreview($this, $content, 'tablet');
-    expect($tablet)->toContain('grid-template-columns:repeat(3,1fr)')
-        ->not->toContain('repeat(2,1fr)')
+    expect($tablet)->toContain('grid-template-columns:repeat(3,minmax(0,1fr))')
+        ->not->toContain('repeat(2,minmax(0,1fr))')
         ->not->toContain('@media');
 
     $mobile = pfPreview($this, $content, 'mobile');
-    expect($mobile)->toContain('repeat(2,1fr)')->not->toContain('@media');
+    expect($mobile)->toContain('repeat(2,minmax(0,1fr))')->not->toContain('@media');
 
     $desktop = pfPreview($this, $content, 'desktop');
-    expect($desktop)->toContain('repeat(4,1fr)')->toContain('@media (max-width:');
+    expect($desktop)->toContain('repeat(4,minmax(0,1fr))')->toContain('@media (max-width:');
 });
 
 test('published page path renders the same widget through pbRenderWidget', function () {
@@ -181,7 +180,7 @@ test('published page path renders the same widget through pbRenderWidget', funct
     $html = pbRenderWidget(['id' => 'w_pub', 'widget' => 'portfolio', 'content' => ['source' => 'posts', 'showTitle' => true, 'titleTag' => 'h4']]);
 
     expect($html)->toContain('id="pb-pf-w_pub"')
-        ->toContain('<h4 class="elementor-portfolio-item__title">صفحه‌ی منتشرشده</h4>')
+        ->toContain('<h4 class="pb-portfolio__title">صفحه‌ی منتشرشده</h4>')
         ->toContain('data-pb-portfolio');
 });
 
@@ -200,11 +199,24 @@ test('canvas preview lets items take :hover (overlay + title) without making the
 
     // .pb-widget-preview در کانواس pointer-events:none دارد ⇒ بدون این دو قاعده «پوشش مورد» هیچ‌وقت ظاهر نمی‌شد.
     expect(pfPreview($this, ['source' => 'posts']))
-        ->toContain('#pb-pf-w_pf .elementor-portfolio-item{pointer-events:auto}')
-        ->toContain('#pb-pf-w_pf .elementor-portfolio-item a{pointer-events:none}');
+        ->toContain('#pb-pf-w_pf .pb-portfolio__item{pointer-events:auto}')
+        ->toContain('#pb-pf-w_pf .pb-portfolio__link{pointer-events:none}');
 
     view('artmentor::partials._render_functions')->render();
     expect(pbRenderWidget(['id' => 'w_site', 'widget' => 'portfolio', 'content' => ['source' => 'posts']]))
-        ->toContain('elementor-portfolio-item__overlay')
+        ->toContain('pb-portfolio__overlay')
         ->not->toContain('pointer-events:auto');
+});
+
+test('markup, CSS and runtime carry no Elementor code (clean-room rewrite, licensing)', function () {
+    pfActingAdmin($this);
+    pfPost('بدون کد المنتور', Category::create(['name' => 'Clean', 'slug' => 'pf-cl-' . uniqid()]));
+
+    // کد GPL المنتور پرو با فروش محصول با مجوز غیر GPL نمی‌خواند (docs/MARKETPLACE-LICENSING.md).
+    foreach ([['source' => 'posts', 'showFilterBar' => true], ['source' => 'posts', 'masonry' => true]] as $content) {
+        expect(pfPreview($this, $content))->not->toContain('elementor');
+    }
+    $runtime = file_get_contents(public_path('js/artmentor/portfolio.js'));
+    expect($runtime)->not->toMatch('/elementor[-_a-z]/i')
+        ->toContain('window.pbPortfolioInit');
 });

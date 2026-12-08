@@ -13,10 +13,10 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             @foreach ($themes as $theme)
                 @php
-                    $themeCustomizeRoute = $theme->slug === 'bootstrap-classic'
-                        ? 'admin.themes.bootstrap.customizer'
-                        : 'admin.themes.customize';
-                    $canCustomize = \Illuminate\Support\Facades\Route::has($themeCustomizeRoute);
+                    // فقط قالب پایه پنل سفارشی‌سازی دارد (کاستومایزر RedShop با خود قالب حذف شد — ۲۰۲۶-۱۲-۰۸)
+                    $themeCustomizeRoute = 'admin.themes.bootstrap.customizer';
+                    $canCustomize = $theme->slug === 'bootstrap-classic'
+                        && \Illuminate\Support\Facades\Route::has($themeCustomizeRoute);
                     // «برچسب سفید» (بوت‌استرپ کاستومایزر ‹ عمومی) — نام/توضیح/تصویر/سازنده‌ی نمایشی
                     $card = \App\Support\WhiteLabel::themeCard($theme);
                 @endphp

@@ -13,9 +13,9 @@ class CommentSeeder extends Seeder
     {
         $users = User::all()->keyBy('email');
         $admin = $users['admin@example.com'];
-        $ali   = $users['ali@techblog.ir']   ?? $admin;
-        $sara  = $users['sara@techblog.ir']  ?? $admin;
-        $mina  = $users['mina@techblog.ir']  ?? $admin;
+        $ali   = $users['ali@example.com']   ?? $admin;
+        $sara  = $users['sara@example.com']  ?? $admin;
+        $mina  = $users['mina@example.com']  ?? $admin;
 
         $commentsData = [
             'laravel-11-complete-guide' => [

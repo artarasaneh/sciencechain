@@ -6,7 +6,7 @@
     "description": "ArtaCMS — سیستم مدیریت محتوای اختصاصی با پیج‌بیلدر ArtMentor",
     "keywords": ["cms", "laravel", "page-builder", "artacms", "artmentor"],
     "homepage": "https://artarasaneh.com",
-    "license": "MIT",
+    "license": "proprietary",
     "authors": [
         {
             "name": "Maryam Goharzad",

@@ -3,37 +3,31 @@
 namespace Database\Seeders;
 
 use App\Models\Theme;
+use App\Services\ThemeService;
 use Illuminate\Database\Seeder;
 
 class ThemeSeeder extends Seeder
 {
+    /**
+     * قالب پایه‌ی هسته (bootstrap-classic) را ثبت و — اگر قالب دیگری فعال نیست — فعال می‌کند.
+     * قالب‌های RedShop/«قالب نمایشی» از ۲۰۲۶-۱۲-۰۸ حذف شدند (مشتق قالب تجاری RedParts).
+     */
     public function run(): void
     {
-        Theme::firstOrCreate(
-            ['slug' => 'default-shop'],
+        $theme = Theme::firstOrCreate(
+            ['slug' => ThemeService::BASE_THEME],
             [
-                'name'          => 'Red Shop',
-                'description'   => 'قالب فروشگاهی RedShop — طراحی و توسعه توسط تیم آرتا رسانه',
-                'preview_image' => null,
-                'is_active'     => true,
-                'version'       => '1.0.0',
-                'author'        => 'آرتا رسانه',
-            ]
-        );
-
-        // قالب دوم — صرفاً برای اثبات این‌که مکانیزم فعال/غیرفعال‌سازی کامل
-        // قالب (resources/themes/{slug}/views + assets) واقعاً کار می‌کند؛
-        // طراحی مستقلی نیست، غیرفعال باقی می‌ماند مگر کاربر صراحتاً فعالش کند.
-        Theme::firstOrCreate(
-            ['slug' => 'demo-theme'],
-            [
-                'name'          => 'قالب نمایشی (تست تعویض)',
-                'description'   => 'قالب دوم برای تست واقعی مکانیزم تعویض قالب — صفحه‌ی اول را با محتوای متفاوت override می‌کند.',
+                'name'          => 'بوت‌استرپ کلاسیک',
+                'description'   => 'قالب پیش‌فرض سایت بر اساس Bootstrap 5 (self-hosted، بدون CDN).',
                 'preview_image' => null,
                 'is_active'     => false,
                 'version'       => '1.0.0',
                 'author'        => 'آرتا رسانه',
             ]
         );
+
+        if (! Theme::where('is_active', true)->exists()) {
+            $theme->update(['is_active' => true]);
+        }
     }
 }

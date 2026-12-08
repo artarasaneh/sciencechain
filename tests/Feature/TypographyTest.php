@@ -46,8 +46,9 @@ test('the admin panel itself never loads a font from a CDN (absolute rule; Googl
         // تگ واقعی <link>/@import — نه متن راهنمای پنل یا رشته‌ی آینه‌ی پیش‌نمایش
         expect($this->get($u)->assertOk()->getContent())->not->toMatch('/<link[^>]+fonts\.(googleapis|bunny)|@import[^;]+fonts\.googleapis/');
     }
-    foreach (['admin/layouts/app', 'layouts/app', 'layouts/guest', 'welcome'] as $v) {
-        expect(file_get_contents(resource_path('views/' . $v . '.blade.php')))->not->toMatch('/<link[^>]+fonts\.(googleapis|bunny)/');
+    // layouts/app ریشه (کپی RedParts) ۲۰۲۶-۱۲-۰۸ حذف شد؛ layout سایت حالا همان قالب پایه است
+    foreach (['views/admin/layouts/app', 'views/layouts/guest', 'views/welcome', 'themes/bootstrap-classic/views/layouts/app'] as $v) {
+        expect(file_get_contents(resource_path($v . '.blade.php')))->not->toMatch('/<link[^>]+fonts\.(googleapis|bunny)/');
     }
 });
 

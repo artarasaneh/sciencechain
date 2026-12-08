@@ -32,8 +32,8 @@
 
                             {{-- تصویر --}}
                             @php
-                                $placeholders = ['product-1-500x500.jpg','product-2-500x500.jpg','product-3-500x500.jpg','product-4-500x500.jpg','product-5-500x500.jpg','product-6-500x500.jpg'];
-                                $fallback = theme_asset('images/products/' . $placeholders[$product->id % 6]);
+                                // جای‌نگهدار خنثی و طراحی خودمان (تصاویر نمونه‌ی RedParts حذف شدند — ۲۰۲۶-۱۲-۰۸)
+                                $fallback = asset('images/placeholders/product.svg');
                                 $imgSrc   = $displayImage ?: $fallback;
                             @endphp
                             <div class="product-gallery product-gallery--layout--product-full product__gallery" data-layout="product-full">
