@@ -15,7 +15,7 @@
                 <div class="text-center mb-4" style="background:#f8f8f8;border-radius:8px;padding:1.25rem">
                     <div class="text-muted mb-1" style="font-size:.85rem">مبلغ قابل پرداخت</div>
                     <div class="h3 mb-0" style="color:#e52727">{{ number_format($payment->amount) }}</div>
-                    <div class="text-muted" style="font-size:.85rem">ریال</div>
+                    <div class="text-muted" style="font-size:.85rem">{{ \Modules\Shop\Support\Currency::label() }}</div>
                 </div>
 
                 <h6 class="mb-3">اطلاعات حساب</h6>

@@ -14,11 +14,14 @@
                 ['route' => 'shop.account.points',      'label' => 'امتیازات'],
                 ['route' => 'shop.account.profile',     'label' => 'پروفایل'],
             ];
+            // پیوندهای ماژول‌ها (مثل «دوره‌های من» ماژول آموزش) — App\Support\AccountMenu
+            $links = collect(\App\Support\AccountMenu::merge(collect($links)->mapWithKeys(fn ($l) => [$l['route'] => [$l['label'], route($l['route']), '']])->all()))
+                ->map(fn ($l, $route) => ['route' => $route, 'label' => $l[0], 'url' => $l[1]])->values()->all();
             @endphp
 
             @foreach($links as $link)
             <li class="account-nav__item {{ request()->routeIs($link['route']) ? 'account-nav__item--active' : '' }}">
-                <a href="{{ route($link['route']) }}">{{ $link['label'] }}</a>
+                <a href="{{ $link['url'] }}">{{ $link['label'] }}</a>
             </li>
             @endforeach
 

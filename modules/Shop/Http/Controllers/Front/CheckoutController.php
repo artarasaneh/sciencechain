@@ -29,6 +29,14 @@ class CheckoutController extends Controller
             return redirect()->route('shop.cart.index')->with('error', 'سبد خرید شما خالی است.');
         }
 
+        // سبد مجازی (دوره، فایل) نه آدرس می‌خواهد نه روش ارسال. همه‌ی پیوندهای «تسویه‌حساب» به همین
+        // گام می‌آیند، پس رد شدن همین‌جا کافی است.
+        if (! $cart->needsShipping()) {
+            $this->forgetShipping();
+
+            return redirect()->route('shop.checkout.coupon');
+        }
+
         $addresses = Address::where('user_id', auth()->id())->latest()->get();
 
         return view('shop::front.checkout.step-address', compact('cart', 'addresses'));
@@ -78,11 +86,17 @@ class CheckoutController extends Controller
     /** گام ۲ — انتخاب روش ارسال */
     public function stepShipping(): View|RedirectResponse
     {
+        $cart = $this->cartService->getCart();
+        if (! $cart->needsShipping()) {
+            $this->forgetShipping();
+
+            return redirect()->route('shop.checkout.coupon');
+        }
+
         if (! session('checkout.address_id')) {
             return redirect()->route('shop.checkout.address');
         }
 
-        $cart    = $this->cartService->getCart();
         $address = Address::find(session('checkout.address_id'));
 
         // روش‌های ارسال واقعی از ShippingService
@@ -140,14 +154,18 @@ class CheckoutController extends Controller
     /** گام ۳ — اعمال کد تخفیف */
     public function stepCoupon(): View|RedirectResponse
     {
-        if (! session('checkout.shipping_method')) {
+        $cart          = $this->cartService->getCart();
+        $needsShipping = $cart->needsShipping();
+
+        if (! $needsShipping) {
+            $this->forgetShipping();
+        } elseif (! session('checkout.shipping_method')) {
             return redirect()->route('shop.checkout.shipping');
         }
 
-        $cart    = $this->cartService->getCart();
         $summary = $this->buildSummary($cart);
 
-        return view('shop::front.checkout.step-coupon', compact('cart', 'summary'));
+        return view('shop::front.checkout.step-coupon', compact('cart', 'summary', 'needsShipping'));
     }
 
     /** پردازش گام ۳ */
@@ -169,15 +187,21 @@ class CheckoutController extends Controller
     /** گام ۴ — مرور نهایی و پرداخت */
     public function stepReview(): View|RedirectResponse
     {
-        if (! session('checkout.address_id')) {
+        $cart          = $this->cartService->getCart();
+        $needsShipping = $cart->needsShipping();
+
+        if (! $needsShipping) {
+            $this->forgetShipping();
+            $address = null;
+        } elseif (! session('checkout.address_id')) {
             return redirect()->route('shop.checkout.address');
+        } else {
+            $address = Address::findOrFail(session('checkout.address_id'));
         }
 
-        $cart    = $this->cartService->getCart();
-        $address = Address::findOrFail(session('checkout.address_id'));
         $summary = $this->buildSummary($cart);
 
-        return view('shop::front.checkout.step-review', compact('cart', 'address', 'summary'));
+        return view('shop::front.checkout.step-review', compact('cart', 'address', 'summary', 'needsShipping'));
     }
 
     /**
@@ -217,6 +241,18 @@ class CheckoutController extends Controller
     {
         return redirect()->route('shop.payment.initiate', [], 307)
             ->with('info', 'در حال انتقال به درگاه پرداخت...');
+    }
+
+    /**
+     * پاک‌کردن آدرس و ارسالِ session برای سبد مجازی، تا انتخابِ تسویه‌ی ناتمامِ قبلی (با کالای فیزیکی)
+     * به خلاصه‌ی مالی و سفارش نرسد.
+     *
+     * @return void
+     */
+    private function forgetShipping(): void
+    {
+        session()->forget(['checkout.address_id', 'checkout.shipping_method',
+                           'checkout.shipping_method_id', 'checkout.shipping_cost']);
     }
 
     /**

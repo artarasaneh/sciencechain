@@ -32,7 +32,7 @@
                     </li>
                     <li class="order-success__meta-item">
                         <span class="order-success__meta-title">مبلغ پرداختی:</span>
-                        <span class="order-success__meta-value">{{ number_format($payment->amount) }} ریال</span>
+                        <span class="order-success__meta-value">{{ number_format($payment->amount) }} {{ \Modules\Shop\Support\Currency::label() }}</span>
                     </li>
                     <li class="order-success__meta-item">
                         <span class="order-success__meta-title">درگاه پرداخت:</span>

@@ -21,13 +21,50 @@ use RuntimeException;
 
 class PaymentService
 {
-    /** @var array<string, class-string<PaymentGatewayInterface>> */
+    /** @var array<string, class-string<PaymentGatewayInterface>> درگاه‌های داخلی ماژول */
     private array $gateways = [
         'zarinpal' => ZarinpalGateway::class,
         'idpay'    => IDPayGateway::class,
         'stripe'   => StripeGateway::class,
         'offline'  => OfflineGateway::class,
     ];
+
+    /**
+     * درگاه‌هایی که ماژول‌های دیگر ثبت کرده‌اند.
+     *
+     * بدون این، افزودن یک درگاه تازه یعنی ویرایش همین آرایه‌ی خصوصی — یعنی هر
+     * درگاهِ ماژولی مجبور بود هسته را دست بزند. حالا ماژول در provider خودش
+     * `PaymentService::extend()` را صدا می‌زند و هسته دست‌نخورده می‌ماند.
+     *
+     * @var array<string, class-string<PaymentGatewayInterface>>
+     */
+    private static array $extensions = [];
+
+    /**
+     * ثبت یک درگاه از بیرونِ ماژول فروشگاه.
+     *
+     * @param  class-string<PaymentGatewayInterface>  $class
+     */
+    public static function extend(string $name, string $class): void
+    {
+        self::$extensions[strtolower($name)] = $class;
+    }
+
+    /** برداشتن یک درگاه ثبت‌شده (غیرفعال‌شدن ماژول، تست‌ها) */
+    public static function forget(string $name): void
+    {
+        unset(self::$extensions[strtolower($name)]);
+    }
+
+    /**
+     * همه‌ی درگاه‌های در دسترس: داخلی + ثبت‌شده‌ی ماژول‌ها.
+     *
+     * @return array<string, class-string<PaymentGatewayInterface>>
+     */
+    private function allGateways(): array
+    {
+        return $this->gateways + self::$extensions;
+    }
 
     /**
      * ساخت Payment جدید و شروع فرایند پرداخت
@@ -164,7 +201,7 @@ class PaymentService
      */
     public function resolveGateway(string $name): PaymentGatewayInterface
     {
-        $class = $this->gateways[strtolower($name)] ?? null;
+        $class = $this->allGateways()[strtolower($name)] ?? null;
 
         if (! $class) {
             throw new RuntimeException("درگاه پرداخت '{$name}' پشتیبانی نمی‌شود.");
@@ -183,7 +220,7 @@ class PaymentService
         $result     = [];
 
         foreach ($configured as $name => $settings) {
-            if (! empty($settings['enabled']) && isset($this->gateways[$name])) {
+            if (! empty($settings['enabled']) && isset($this->allGateways()[$name])) {
                 $result[$name] = $settings['label'] ?? $name;
             }
         }

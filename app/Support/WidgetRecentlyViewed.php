@@ -37,7 +37,7 @@ class WidgetRecentlyViewed
         // دیده بشه، نه یک گیت سخت‌گیرانه‌تر تازه).
         $hasShowRoute = Route::has('shop.show');
 
-        return Product::where('status', 'published')
+        return Product::published()
             ->whereIn('id', $ids)
             ->get()
             ->sortBy(fn (Product $p) => array_search($p->id, $ids, true))

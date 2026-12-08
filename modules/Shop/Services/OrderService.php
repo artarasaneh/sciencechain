@@ -113,6 +113,10 @@ class OrderService
     /**
      * تغییر وضعیت سفارش با اعتبارسنجی state machine
      *
+     * «مرجوع شده» یعنی پول برگشته، پس وضعیت پرداختِ «پرداخت‌شده» یا «مرجوع جزئی» هم «مرجوع» می‌شود (۲۰۲۶-۱۲-۰۸)،
+     * همان کاری که استرداد درگاه (`UpdateOrderStatus::handleRefunded`) می‌کند؛ وگرنه گزارش‌های فروش (`payment_status`
+     * پرداخت‌شده) پول برگشته را درآمد می‌شمردند.
+     *
      * @throws RuntimeException
      */
     public function changeStatus(
@@ -133,7 +137,12 @@ class OrderService
             default                 => [],
         };
 
-        $order->update(array_merge(['status' => $newStatus], $timestamps));
+        $payment = $newStatus === Order::STATUS_REFUNDED
+            && in_array($order->payment_status, [Order::PAYMENT_PAID, Order::PAYMENT_PARTIAL_REFUND], true)
+                ? ['payment_status' => Order::PAYMENT_REFUNDED]
+                : [];
+
+        $order->update(array_merge(['status' => $newStatus], $timestamps, $payment));
 
         OrderStatusHistory::create([
             'order_id'             => $order->id,
@@ -145,10 +154,10 @@ class OrderService
             'created_at'           => now(),
         ]);
 
-        event(new OrderStatusChanged($order, $fromStatus, $newStatus, $comment));
+        event(new OrderStatusChanged($order, $fromStatus, $newStatus, $comment, $notifyCustomer));
 
         if ($newStatus === Order::STATUS_SHIPPED) {
-            event(new OrderShipped($order));
+            event(new OrderShipped($order, $notifyCustomer, $comment));
         }
     }
 
@@ -175,14 +184,29 @@ class OrderService
     }
 
     /**
-     * ثبت کد رهگیری ارسال
+     * ذخیره‌ی کد رهگیری و شرکت حمل، بی تغییر وضعیت (۲۰۲۶-۱۲-۰۸؛ فرم تغییر وضعیت پنل از آن استفاده می‌کند).
+     *
+     * @param  Order   $order
+     * @param  string  $trackingCode
+     * @param  string  $carrier
+     * @return void
      */
-    public function addTracking(Order $order, string $trackingCode, string $carrier = ''): void
+    public function saveTracking(Order $order, string $trackingCode, string $carrier = ''): void
     {
         $order->update([
             'tracking_code' => $trackingCode,
             'carrier'       => $carrier,
         ]);
+    }
+
+    /**
+     * ثبت کد رهگیری ارسال، و سفارشِ «در حال پردازش» را «ارسال شده» می‌کند
+     *
+     * @throws RuntimeException
+     */
+    public function addTracking(Order $order, string $trackingCode, string $carrier = ''): void
+    {
+        $this->saveTracking($order, $trackingCode, $carrier);
 
         if ($order->status === Order::STATUS_PROCESSING) {
             $this->changeStatus($order, Order::STATUS_SHIPPED, "کد رهگیری: {$trackingCode}");
@@ -233,7 +257,9 @@ class OrderService
             'slug'         => $product?->slug,
             'sku'          => $item->variation?->sku ?? $product?->sku,
             'price'        => $item->price,
-            'image'        => $product?->mainImage?->image_path,
+            // محصول بی‌تصویر (دوره) تصویرش را از ماژول صاحبش می‌گیرد تا صفحه‌ی سفارش هم آن را نشان دهد
+            'image'        => $product?->mainImage?->image_path
+                ?? ($product ? \Modules\Shop\Support\ProductImages::pathFor($product) : null),
             'variation'    => $item->variation?->attributes,
         ];
     }

@@ -11,6 +11,8 @@
         'shop.account.points'    => ['امتیاز وفاداری', route('shop.account.points'), 'fa-medal'],
         'shop.account.profile'   => ['ویرایش پروفایل', route('shop.account.profile'), 'fa-user-pen'],
     ];
+    // پیوندهای ماژول‌ها (مثل «دوره‌های من» ماژول آموزش) — App\Support\AccountMenu
+    $bsAccountLinks = \App\Support\AccountMenu::merge($bsAccountLinks);
 @endphp
 {{-- اطلاعات کاربر (هدف «اطلاعات کاربر» در پنل Customizer) --}}
 <div class="bs-account-userinfo card border-0 shadow-sm mb-3">

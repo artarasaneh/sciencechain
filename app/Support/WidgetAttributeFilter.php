@@ -48,7 +48,7 @@ class WidgetAttributeFilter
         // شمارش واقعی: value_ids هر لینک محصولِ منتشرشده (یک کوئری، بدون JSON SQL)
         $counts = [];
         $links = \Modules\Shop\Models\ProductAttributeProduct::where('attribute_id', $attrId)
-            ->whereIn('product_id', Product::where('status', 'published')->whereNotNull('published_at')->select('id'))
+            ->whereIn('product_id', Product::published()->whereNotNull('published_at')->select('id'))
             ->get(['value_ids']);
         foreach ($links as $link) {
             foreach (array_unique(array_map('intval', (array) $link->value_ids)) as $vid) {

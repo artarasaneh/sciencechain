@@ -1,0 +1,91 @@
+{{-- «دوره‌های من» در حساب کاربری (Http/Controllers/Front/MyCoursesController). همان چیدمان صفحه‌های حساب قالب: منوی
+     حساب (shop::front.account._sidebar، اگر فروشگاه هست) در ستون کناری. --}}
+@extends('frontend.layouts.app')
+
+@section('title', 'دوره‌های من | ' . bs_site_title())
+
+@section('page-content')
+@php $acHasSidebar = view()->exists('shop::front.account._sidebar') && \Illuminate\Support\Facades\Route::has('shop.account.dashboard'); @endphp
+<div class="container py-4 bs-account-container ac-my-courses">
+    <div class="row g-4">
+        @if($acHasSidebar)
+            <div class="col-lg-3">
+                @include('shop::front.account._sidebar')
+            </div>
+        @endif
+        <div class="{{ $acHasSidebar ? 'col-lg-9' : 'col-12' }} bs-account-content">
+            <h1 class="h5 mb-4">دوره‌های من</h1>
+
+            @if($enrollments->isEmpty())
+                <div class="alert alert-light border text-center py-5">
+                    هنوز در دوره‌ای ثبت‌نام نکرده‌اید.
+                    <div class="mt-3"><a href="{{ route('academy.catalog') }}" class="btn btn-primary btn-sm">دیدن دوره‌ها</a></div>
+                </div>
+            @else
+                <div class="list-group mb-5">
+                    @foreach($enrollments as $acEnrollment)
+                        @php
+                            $acCourse = $acEnrollment->course;
+                            $acActive = $acEnrollment->isActive();
+                        @endphp
+                        <div class="list-group-item py-3">
+                            <div class="d-flex gap-3 align-items-center">
+                                <a href="{{ route('academy.course', $acCourse->slug) }}" class="flex-shrink-0 d-none d-sm-block" style="width:120px;">
+                                    @if($acCourse->cover)
+                                        <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($acCourse->cover) }}" class="rounded w-100" alt="" loading="lazy" style="aspect-ratio:16/9;object-fit:cover;">
+                                    @else
+                                        <span class="rounded d-flex align-items-center justify-content-center bg-body-secondary text-secondary" style="aspect-ratio:16/9;"><i class="fa-solid fa-graduation-cap" aria-hidden="true"></i></span>
+                                    @endif
+                                </a>
+                                <div class="flex-grow-1" style="min-width: 0;">
+                                    <a href="{{ route('academy.course', $acCourse->slug) }}" class="fw-semibold text-decoration-none d-block text-truncate">{{ $acCourse->title }}</a>
+                                    <div class="small text-secondary mb-2">
+                                        @if(! $acActive)
+                                            <span class="badge text-bg-secondary">{{ $acEnrollment->revoked_at ? 'لغو شده' : 'دسترسی تمام شده' }}</span>
+                                        @elseif($acEnrollment->expires_at)
+                                            دسترسی تا {{ \App\Support\JalaliDate::format($acEnrollment->expires_at) }}
+                                        @else
+                                            دسترسی همیشگی
+                                        @endif
+                                    </div>
+                                    <div class="progress" role="progressbar" aria-label="پیشرفت" aria-valuenow="{{ (int) $acEnrollment->progress_percent }}" aria-valuemin="0" aria-valuemax="100" style="height:6px;">
+                                        <div class="progress-bar" style="width: {{ (int) $acEnrollment->progress_percent }}%"></div>
+                                    </div>
+                                    <div class="small text-secondary mt-1">{{ (int) $acEnrollment->progress_percent }}٪ پیشرفت</div>
+                                </div>
+                                <div class="flex-shrink-0">
+                                    @if($acActive)
+                                        <a href="{{ route('academy.learn', $acCourse->slug) }}" class="btn btn-primary btn-sm">{{ $acEnrollment->last_lesson_id ? 'ادامه' : 'شروع' }}</a>
+                                    @else
+                                        <a href="{{ route('academy.course', $acCourse->slug) }}" class="btn btn-outline-secondary btn-sm">صفحه‌ی دوره</a>
+                                    @endif
+                                </div>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            @endif
+
+            @if($certificates->isNotEmpty())
+                <h2 class="h6 mb-3">گواهی‌های من</h2>
+                <div class="table-responsive">
+                    <table class="table align-middle">
+                        <thead>
+                            <tr><th>دوره</th><th>کد گواهی</th><th>تاریخ صدور</th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach($certificates as $acCertificate)
+                                <tr>
+                                    <td>{{ $acCertificate->course?->title ?? ($acCertificate->snapshot['course_title'] ?? '') }}</td>
+                                    <td dir="ltr" class="text-end"><code>{{ $acCertificate->legacy_code ?? $acCertificate->code }}</code></td>{{-- گواهی منتقل‌شده: همان کد چاپ‌شده روی گواهی قدیم --}}
+                                    <td>{{ \App\Support\JalaliDate::format($acCertificate->issued_at) }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @endif
+        </div>
+    </div>
+</div>
+@endsection

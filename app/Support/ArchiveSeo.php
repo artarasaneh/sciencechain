@@ -21,15 +21,28 @@ class ArchiveSeo
      *
      * @param  LengthAwarePaginator  $paginator
      * @param  string  $name  نام بایگانی (برای CollectionPage)
+     * @param  list<string>  $keepQuery  پارامترهای پرس‌وجویی که مجموعه‌ی نتیجه را عوض می‌کنند و در canonical/prev/next
+     *                                   می‌مانند (مثل `free=on` فهرست دوره‌ها، ۲۰۲۶-۱۲-۰۷)؛ بقیه (ترتیب و …) حذف می‌شوند
      * @return void
      */
-    public static function apply(LengthAwarePaginator $paginator, string $name): void
+    public static function apply(LengthAwarePaginator $paginator, string $name, array $keepQuery = []): void
     {
         // url()->current() (نه request()->url()): پیشوند زبان جاری را هم دارد — ماژول چندزبانگی
         // مسیر درخواست را بدون پیشوند بازنویسی می‌کند، پس آدرس خام درخواست برای canonical غلط بود
         $base = url()->current();
         $page = max(1, $paginator->currentPage());
-        $pageUrl = fn (int $n): string => $n <= 1 ? $base : $base . '?page=' . $n;
+        $kept = [];
+        foreach ($keepQuery as $key) {
+            $value = request()->query($key);
+            if (is_string($value) && $value !== '') {
+                $kept[$key] = $value;
+            }
+        }
+        $pageUrl = function (int $n) use ($base, $kept): string {
+            $query = $kept + ($n > 1 ? ['page' => $n] : []);
+
+            return $query === [] ? $base : $base . '?' . http_build_query($query, '', '&', PHP_QUERY_RFC3986);
+        };
         $canonical = $pageUrl($page);
 
         SEOMeta::setCanonical($canonical);
