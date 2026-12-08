@@ -145,10 +145,10 @@ class OrderService
             'created_at'           => now(),
         ]);
 
-        event(new OrderStatusChanged($order, $fromStatus, $newStatus, $comment));
+        event(new OrderStatusChanged($order, $fromStatus, $newStatus, $comment, $notifyCustomer));
 
         if ($newStatus === Order::STATUS_SHIPPED) {
-            event(new OrderShipped($order));
+            event(new OrderShipped($order, $notifyCustomer));
         }
     }
 

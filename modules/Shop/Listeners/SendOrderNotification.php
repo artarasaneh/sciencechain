@@ -30,6 +30,10 @@ class SendOrderNotification implements ShouldQueue
 
     public function handleStatusChanged(OrderStatusChanged $event): void
     {
+        if (! $event->notifyCustomer) {
+            return;
+        }
+
         $email = $event->order->user?->email;
         if ($email) {
             $this->inLocale($event->order->locale, fn () => Mail::to($email)->send(
@@ -45,6 +49,10 @@ class SendOrderNotification implements ShouldQueue
 
     public function handleShipped(OrderShipped $event): void
     {
+        if (! $event->notifyCustomer) {
+            return;
+        }
+
         $email = $event->order->user?->email;
         if ($email) {
             $this->inLocale($event->order->locale, fn () => Mail::to($email)

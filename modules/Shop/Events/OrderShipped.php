@@ -10,5 +10,11 @@ class OrderShipped
 {
     use Dispatchable, SerializesModels;
 
-    public function __construct(public readonly Order $order) {}
+    /**
+     * @param  bool  $notifyCustomer  همان تیک اطلاع‌رسانی تغییر وضعیت (`OrderStatusChanged`).
+     */
+    public function __construct(
+        public readonly Order $order,
+        public readonly bool  $notifyCustomer = true,
+    ) {}
 }

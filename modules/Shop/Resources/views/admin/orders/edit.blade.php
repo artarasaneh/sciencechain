@@ -48,6 +48,8 @@
         </div>
 
         <label class="flex items-center gap-2 text-sm text-gray-600">
+            {{-- چک‌باکسِ تیک‌نخورده چیزی نمی‌فرستد و کنترلر نبودنش را «بله» می‌خواند --}}
+            <input type="hidden" name="notify_customer" value="0">
             <input type="checkbox" name="notify_customer" value="1" checked class="rounded border-gray-300">
             ارسال ایمیل اطلاع‌رسانی به مشتری
         </label>
