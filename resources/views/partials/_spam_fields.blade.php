@@ -10,7 +10,7 @@
 --}}
 @php($pbCaptcha = \App\Support\SpamGuard::captchaEnabled() ? \App\Support\SpamGuard::issueCaptcha() : null)
 
-<div aria-hidden="true" style="position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden">
+<div aria-hidden="true" style="{{ \App\Support\SpamGuard::HONEYPOT_STYLE }}">
     <label>{{ __('این فیلد را خالی بگذارید') }}
         <input type="text" name="{{ \App\Support\SpamGuard::HONEYPOT }}" value="" tabindex="-1" autocomplete="off">
     </label>
