@@ -76,8 +76,9 @@ class AppServiceProvider extends ServiceProvider
 
         self::forceHttpsUrls();
 
-        // سئو فاز ۲ (۲۰۲۶-۱۱-۰۹): کش نقشه‌ی سایت با هر تغییر محتوا/تنظیمات پاک می‌شود — Front\SitemapController
-        foreach ([\App\Models\Post::class, \App\Models\Page::class, \App\Models\Category::class, \App\Models\Tag::class, \App\Models\TeamMember::class, \App\Models\Setting::class] as $sitemapModel) {
+        // سئو فاز ۲ (۲۰۲۶-۱۱-۰۹): کش نقشه‌ی سایت با هر تغییر محتوا/تنظیمات پاک می‌شود — Front\SitemapController.
+        // پروژه، دسته و برچسب پروژه از ۲۰۲۶-۱۲-۰۸ (نقشه‌شان را دارند ولی کش را پاک نمی‌کردند)؛ محصول در ShopServiceProvider.
+        foreach ([\App\Models\Post::class, \App\Models\Page::class, \App\Models\Category::class, \App\Models\Tag::class, \App\Models\TeamMember::class, \App\Models\Setting::class, \App\Models\Project::class, \App\Models\ProjectCategory::class, \App\Models\ProjectTag::class] as $sitemapModel) {
             $sitemapModel::saved(fn () => \App\Http\Controllers\Front\SitemapController::flushCache());
             $sitemapModel::deleted(fn () => \App\Http\Controllers\Front\SitemapController::flushCache());
         }
