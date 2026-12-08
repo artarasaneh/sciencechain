@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\User;
+use App\Support\UserMerge\UserMerger;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -41,7 +42,8 @@ class EnsureUserIsActive
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        $message = __('auth.inactive');
+        // حساب ادغام‌شده با `users:merge`: باید با حساب دیگرش وارد شود
+        $message = __(UserMerger::mergedInto($user) !== null ? 'auth.merged' : 'auth.inactive');
 
         if ($request->expectsJson()) {
             return response()->json(['message' => $message], 401);
