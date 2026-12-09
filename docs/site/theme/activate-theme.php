@@ -5,12 +5,14 @@
  *
  *   php docs/site/theme/activate-theme.php                 ثبت/به‌روزرسانی ردیف قالب + فعال‌سازی + منوی اصلی (فقط اگر نیست)
  *   php docs/site/theme/activate-theme.php --replace-menu  منوی اصلی را هر چه هست با چهار پیوند سایت قبلی جایگزین می‌کند
+ *   php docs/site/theme/activate-theme.php --blog-per-page=20  تعداد نوشته در هر صفحه‌ی بایگانی وبلاگ را هر چه هست N می‌کند (۱ تا ۵۰)
  *   php docs/site/theme/activate-theme.php --deactivate    برگشت به bootstrap-classic (ردیف قالب و منو دست نمی‌خورند)
  *
  * چرا اسکریپت: پنل «قالب‌ها» فقط ردیف‌های جدول themes را نشان می‌دهد و theme.json را خودش پیدا نمی‌کند.
  * بعد از یک‌بار اجرا، جابه‌جایی بین قالب‌ها از همان پنل هم ممکن است.
- * هیچ داده‌ای پاک نمی‌شود؛ تنها نوشتن‌ها: ردیف themes این قالب، is_active قالب‌ها، و منوی main_menu
- * (وقتی نیست، یا وقتی هنوز همان پیش‌فرض دست‌نخورده‌ی MenuSeeder است، یا با --replace-menu).
+ * هیچ داده‌ای پاک نمی‌شود؛ تنها نوشتن‌ها: ردیف themes این قالب، is_active قالب‌ها، منوی main_menu
+ * (وقتی نیست، یا وقتی هنوز همان پیش‌فرض دست‌نخورده‌ی MenuSeeder است، یا با --replace-menu)، و تنظیم
+ * «وبلاگ ‹ تنظیمات بایگانی ‹ تعداد پست‌ها» = ۲۰ (وقتی تنظیم نشده یا هنوز پیش‌فرض ۴ هسته است، یا با --blog-per-page=N).
  */
 
 $root = dirname(__DIR__, 3);
@@ -86,6 +88,24 @@ if ($menu === null) {
     $say('منوی اصلی از قبل تنظیم شده و دست نخورد (' . count($menu->items ?? []) . ' آیتم). برای جایگزینی: --replace-menu');
 }
 app(MenuService::class)->clearCache('main_menu');
+
+// بایگانی وبلاگ/دسته/برچسب: ۲۰ نوشته در هر صفحه در شبکه‌ی چهارستونه (درخواست صاحب سایت ۲۰۲۶-۱۲-۰۹). همان کلیدی که
+// کاستومایزر «وبلاگ ‹ تنظیمات بایگانی ‹ تعداد پست‌ها» می‌نویسد و BlogArchiveSettings::postsPerPage() می‌خواند؛ از پنل هم عوض می‌شود.
+$perPageKey = 'bootstrap_theme_blog_archive_posts_per_page';
+$perPageNow = Setting::get($perPageKey);
+$perPageArg = null;
+foreach ($args as $arg) {
+    if (preg_match('/^--blog-per-page=(\d+)$/', $arg, $m)) {
+        $perPageArg = max(1, min(50, (int) $m[1]));
+    }
+}
+if ($perPageArg !== null || $perPageNow === null || (string) $perPageNow === '' || (int) $perPageNow === 4) {
+    $perPage = $perPageArg ?? 20;
+    Setting::set($perPageKey, (string) $perPage);
+    $say("بایگانی وبلاگ: {$perPage} نوشته در هر صفحه" . ($perPageNow !== null && (string) $perPageNow !== '' ? " (پیش‌تر {$perPageNow})" : ''));
+} else {
+    $say("بایگانی وبلاگ از قبل {$perPageNow} نوشته در هر صفحه است و دست نخورد. برای عوض کردن: --blog-per-page=20");
+}
 
 Artisan::call('view:clear');
 

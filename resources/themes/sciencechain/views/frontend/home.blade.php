@@ -62,7 +62,7 @@
     $scPosts = isset($latestPosts) ? $latestPosts->take(3) : collect();
     if ($scPosts->isNotEmpty()) {
         $scPosts->loadCount(['comments as sc_comments_count' => fn ($q) => $q->approved()]);
-        $scPosts->loadMissing('user');
+        $scPosts->loadMissing(['user', 'category']);
     }
 
     $scCatalogUrl = $scAcademy ? route('academy.catalog') : null;
@@ -252,30 +252,7 @@
         <div class="row g-4">
             @foreach($scPosts as $scPost)
                 <div class="col-12 col-md-6 col-lg-4">
-                    <article class="sc-post-card">
-                        <div class="sc-post-media">
-                            <a href="{{ route('blog.show', $scPost->slug) }}" tabindex="-1" aria-hidden="true">
-                                @if($scPost->featured_image)
-                                    <img src="{{ asset('storage/' . $scPost->featured_image) }}"{!! \App\Support\ResponsiveImage::attrs($scPost->featured_image, false, \App\Support\ResponsiveImage::SIZES_CARD) !!} alt="{{ $scPost->title }}">
-                                @else
-                                    <img src="{{ theme_asset('img/logo.webp') }}" alt="" class="sc-post-noimg" loading="lazy">
-                                @endif
-                            </a>
-                            @if($scPost->published_at)
-                                <span class="sc-post-date"><i class="fa-regular fa-calendar" aria-hidden="true"></i>{{ \App\Support\JalaliDate::formatLong($scPost->published_at) }}</span>
-                            @endif
-                        </div>
-                        <div class="sc-post-body">
-                            <a href="{{ route('blog.show', $scPost->slug) }}" class="sc-course-title-link"><h3 class="sc-post-title">{{ $scPost->title }}</h3></a>
-                            @if($scPost->excerpt)
-                                <p class="sc-post-excerpt">{{ \Illuminate\Support\Str::limit(strip_tags($scPost->excerpt), 110) }}</p>
-                            @endif
-                            <div class="sc-post-foot">
-                                <span><i class="fa-regular fa-user" aria-hidden="true"></i>{{ $scPost->user?->name ?? bs_site_title() }}</span>
-                                <span><i class="fa-regular fa-comment" aria-hidden="true"></i>{{ \App\Support\JalaliDate::faDigits((string) (int) $scPost->sc_comments_count) }}</span>
-                            </div>
-                        </div>
-                    </article>
+                    @include('frontend.partials.sc._post_card', ['scPost' => $scPost])
                 </div>
             @endforeach
         </div>
