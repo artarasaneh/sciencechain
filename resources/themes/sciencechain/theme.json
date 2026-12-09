@@ -1,0 +1,8 @@
+{
+    "name": "ساینس‌چین",
+    "slug": "sciencechain",
+    "version": "1.0.0",
+    "author": "آرتا رسانه",
+    "parent": "bootstrap-classic",
+    "description": "قالب فرزند bootstrap-classic مخصوص science-chain.com: صفحه‌ی اول و سربرگ به شکل سایت قبلی (Rocket LMS) با دوره‌های ماژول Academy. هر ویو یا فایلی که این قالب ندارد از bootstrap-classic خوانده می‌شود. نصب و فعال‌سازی: docs/site/theme/README.md"
+}

@@ -1,0 +1,713 @@
+/*
+ * قالب ساینس‌چین (فرزند bootstrap-classic) — سربرگ، صفحه‌ی اول، فهرست دوره‌ها و وبلاگ به شکل سایت قبلی (Rocket LMS)؛ صفحه‌ی دوره با چیدمان roocket.ir.
+ * اندازه‌ها و رنگ‌ها از خود science-chain.com اندازه‌گیری شده‌اند (۲۰۲۶-۱۲-۰۹، getComputedStyle):
+ *   سبز اصلی #43d477، آبی تیره #1f3b64، متن تیره #171347، خاکستری #818894، کارت‌ها گوشه‌ی 15px با سایه‌ی
+ *   0 5px 12px rgba(0,0,0,.1)، فاصله‌ی بخش‌ها 120px، عنوان بخش 24px/700.
+ * فقط کلاس‌های sc-* را هدف می‌گیرد؛ هیچ قاعده‌ای از قالب پایه را بازنویسی نمی‌کند.
+ * این فایل عمداً css/theme.css نیست: theme_asset('css/theme.css') باید همچنان فایل قالب پایه را بدهد.
+ */
+
+:root {
+    --sc-primary: #43d477;
+    --sc-primary-dark: #2aba5e;
+    --sc-primary-shadow: 0 3px 6px 0 rgba(64, 213, 125, .3);
+    --sc-secondary: #1f3b64;
+    --sc-dark-blue: #171347;
+    --sc-text: #343434;
+    --sc-gray: #818894;
+    --sc-gray-100: #f7f7f7;
+    --sc-gray-200: #f1f1f1;
+    --sc-border: #ececec;
+    --sc-card-shadow: 0 5px 12px 0 rgba(0, 0, 0, .1);
+    --sc-radius: 15px;
+}
+
+/* ═══════════ عرض محتوا ═══════════
+ * حالت پیش‌فرض کاستومایزر «تمام‌عرض» است: body.layout-full-width .container با !important عرض ۱۰۰٪ و پدینگ صفر
+ * می‌گیرد (_general_layout_styles). سایت قبلی جعبه‌ای با حداکثر 1140px بود؛ پس فقط در همان حالت، سربرگ و صفحه‌ی
+ * اول و فهرست دوره‌ها و بایگانی وبلاگ (هر دو .sc-catalog) و صفحه‌ی دوره (.sc-cp) عرض‌ها و پدینگ جعبه‌ای Bootstrap را پس می‌گیرند (همان راهی که frontend/team/show قالب پایه رفته).
+ * در حالت‌های دیگر کاستومایزر («شبکه» + «عرض سایت») همان تنظیم برقرار است و این قاعده‌ها کاری نمی‌کنند. */
+body.layout-full-width :is(.sc-topbar, .sc-navbar, .sc-home, .sc-catalog, .sc-cp) .container { padding-inline: calc(var(--bs-gutter-x, 1.5rem) * .5) !important; }
+body.layout-full-width :is(.sc-topbar, .sc-navbar, .sc-home, .sc-catalog, .sc-cp) .container > .row { margin-inline: calc(-.5 * var(--bs-gutter-x)); }
+@media (min-width: 576px) { body.layout-full-width :is(.sc-topbar, .sc-navbar, .sc-home, .sc-catalog, .sc-cp) .container { max-width: 540px !important; } }
+@media (min-width: 768px) { body.layout-full-width :is(.sc-topbar, .sc-navbar, .sc-home, .sc-catalog, .sc-cp) .container { max-width: 720px !important; } }
+@media (min-width: 992px) { body.layout-full-width :is(.sc-topbar, .sc-navbar, .sc-home, .sc-catalog, .sc-cp) .container { max-width: 960px !important; } }
+@media (min-width: 1200px) { body.layout-full-width :is(.sc-topbar, .sc-navbar, .sc-home, .sc-catalog, .sc-cp) .container { max-width: 1140px !important; } }
+
+/* ═══════════ دکمه‌ها ═══════════ */
+.sc-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .4rem;
+    height: 48px;
+    padding: 0 32px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.3;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background-color .15s, border-color .15s, color .15s, box-shadow .15s;
+}
+.sc-btn-primary { background: var(--sc-primary); border-color: var(--sc-primary); color: #fff; box-shadow: var(--sc-primary-shadow); }
+.sc-btn-primary:hover, .sc-btn-primary:focus-visible { background: var(--sc-primary-dark); border-color: var(--sc-primary-dark); color: #fff; }
+.sc-btn-outline { background: #fff; border-color: var(--sc-gray-200); color: var(--sc-gray); }
+.sc-btn-outline:hover, .sc-btn-outline:focus-visible { border-color: var(--sc-primary); color: var(--sc-primary); }
+.sc-btn-pill { border-radius: 800px; }
+.sc-btn-sm { height: 36px; padding: 0 16px; border-radius: 800px; }
+
+/* ═══════════ نوار بالا ═══════════ */
+.sc-topbar { background: #fff; border-bottom: 1px solid var(--sc-border); font-size: 14px; }
+.sc-topbar-inner { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 52px; }
+.sc-topbar-search { display: flex; align-items: center; gap: 5px; margin: 0; }
+.sc-topbar-search input {
+    width: 169px;
+    height: 40px;
+    padding: 8px 16px;
+    border: 1px solid var(--sc-border);
+    border-radius: 5px;
+    background: #fff;
+    color: var(--sc-text);
+    font-size: 12px;
+    transition: width .2s, border-color .15s;
+}
+.sc-topbar-search input:focus { outline: 0; border-color: var(--sc-primary); width: 220px; }
+.sc-topbar-search button {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 40px; height: 40px; padding: 0;
+    border: 0; border-radius: 8px; background: transparent;
+    color: var(--sc-text); font-size: 16px;
+}
+.sc-topbar-search button:hover { color: var(--sc-primary); }
+.sc-topbar-actions { display: flex; align-items: center; gap: .25rem; }
+.sc-topbar-cart {
+    position: relative;
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 40px; height: 40px;
+    color: var(--sc-text); font-size: 18px; text-decoration: none;
+}
+.sc-topbar-cart:hover { color: var(--sc-primary); }
+.sc-cart-badge {
+    position: absolute; top: 2px; left: 0;
+    min-width: 18px; height: 18px; padding: 0 5px;
+    border-radius: 9px;
+    background: var(--sc-primary); color: #fff;
+    font-size: 11px; font-weight: 700; line-height: 18px; text-align: center;
+}
+.sc-topbar-sep { width: 1px; height: 22px; margin: 0 .5rem; background: var(--sc-border); }
+.sc-topbar-link { padding: 8px 10px; color: var(--sc-text); font-weight: 500; text-decoration: none; white-space: nowrap; }
+.sc-topbar-link:hover { color: var(--sc-primary); }
+.sc-topbar-link + .sc-topbar-link { border-inline-start: 1px solid var(--sc-border); }
+.sc-topbar-user {
+    display: inline-flex; align-items: center; gap: .4rem;
+    padding: 8px 10px;
+    border: 0; background: transparent;
+    color: var(--sc-text); font-size: 14px; font-weight: 500;
+}
+.sc-topbar-user i { font-size: 20px; color: var(--sc-secondary); }
+
+/* ═══════════ نوار اصلی ═══════════ */
+.sc-navbar {
+    position: sticky;
+    top: var(--bsc-admin-bar, 0px);
+    z-index: 1020;
+    background: #fff;
+    box-shadow: 0 3px 10px 0 rgba(0, 0, 0, .03);
+}
+.sc-navbar-inner { display: flex; align-items: center; gap: 20px; min-height: 70px; padding-top: 10px; padding-bottom: 10px; }
+.sc-brand { display: inline-flex; align-items: center; flex-shrink: 0; }
+.sc-brand img { display: block; width: auto; height: 39px; max-width: 190px; object-fit: contain; }
+
+.sc-cats { position: relative; flex-shrink: 0; }
+.sc-cats-btn {
+    display: inline-flex; align-items: center; gap: 10px;
+    height: 45px; padding: 12px 15px 12px 25px;
+    border: 0; border-radius: 10px;
+    background: var(--sc-gray-200);
+    color: var(--sc-secondary); font-size: 16px; font-weight: 500;
+}
+.sc-cats-btn i { font-size: 18px; }
+.sc-cats-menu {
+    min-width: 260px;
+    margin-top: 8px !important;
+    padding: 10px 0;
+    border: 0;
+    border-radius: 10px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .1);
+}
+.sc-cats-menu > li { position: relative; }
+.sc-cats-menu .dropdown-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 20px;
+    color: var(--sc-secondary); font-size: 14px; font-weight: 500;
+    white-space: normal;
+}
+.sc-cats-menu .dropdown-item img { width: 24px; height: 24px; object-fit: contain; flex-shrink: 0; }
+.sc-cats-menu .dropdown-item i { width: 24px; text-align: center; color: var(--sc-gray); flex-shrink: 0; }
+.sc-cats-menu .dropdown-item:hover, .sc-cats-menu .dropdown-item:focus { background: var(--sc-gray-100); color: var(--sc-primary); }
+.sc-cats-has-sub > .dropdown-item::after {
+    content: "\f104"; /* fa-angle-left */
+    font-family: "Font Awesome 6 Free"; font-weight: 900;
+    margin-inline-start: auto; color: var(--sc-gray); font-size: 12px;
+}
+.sc-cats-sub {
+    position: absolute; top: 0; right: 100%;
+    display: none;
+    min-width: 220px; margin: 0; padding: 10px 0;
+    list-style: none;
+    background: #fff; border-radius: 10px; box-shadow: 0 10px 30px rgba(0, 0, 0, .1);
+}
+.sc-cats-has-sub:hover > .sc-cats-sub, .sc-cats-has-sub:focus-within > .sc-cats-sub { display: block; }
+@media (min-width: 992px) {
+    .sc-cats:hover > .sc-cats-menu, .sc-cats:focus-within > .sc-cats-menu { display: block; }
+    .sc-cats:hover > .sc-cats-menu { margin-top: 0 !important; top: 100%; right: 0; }
+}
+
+.sc-menu { flex: 1 1 auto; min-width: 0; }
+.sc-menu > ul { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.sc-menu > ul > li > a {
+    display: block; padding: 8px 10px;
+    color: var(--sc-dark-blue); font-size: 14px; text-decoration: none;
+    border-radius: 6px;
+}
+.sc-menu > ul > li > a:hover, .sc-menu > ul > li > a:focus-visible { color: var(--sc-primary); }
+.sc-menu > ul > li > a.active { color: var(--sc-primary); font-weight: 500; }
+.sc-menu .dropdown-menu { border: 0; border-radius: 10px; box-shadow: 0 10px 30px rgba(0, 0, 0, .1); padding: 8px 0; }
+.sc-menu .dropdown-item { font-size: 14px; padding: 8px 18px; color: var(--sc-secondary); }
+
+.sc-start {
+    display: inline-flex; align-items: center; flex-shrink: 0;
+    height: 36px; padding: 0 16px; margin-inline-start: auto;
+    border: 1px solid var(--sc-primary); border-radius: 5px;
+    background: var(--sc-primary); box-shadow: var(--sc-primary-shadow);
+    color: #fff; font-size: 14px; font-weight: 500; text-decoration: none; white-space: nowrap;
+}
+.sc-start:hover, .sc-start:focus-visible { background: var(--sc-primary-dark); border-color: var(--sc-primary-dark); color: #fff; }
+
+.sc-burger {
+    display: inline-flex; flex-direction: column; justify-content: center; gap: 5px;
+    width: 42px; height: 42px; padding: 0 10px;
+    border: 0; border-radius: 10px; background: var(--sc-gray-200);
+}
+.sc-burger span { display: block; height: 2px; border-radius: 2px; background: var(--sc-secondary); }
+
+/* منوی کشویی موبایل */
+.sc-offcanvas { width: min(320px, 86vw) !important; }
+.sc-offcanvas .offcanvas-header { border-bottom: 1px solid var(--sc-border); }
+.sc-offcanvas .sc-brand img { height: 34px; }
+.sc-mm-list { margin: 0; padding: 0; list-style: none; }
+.sc-mm-list a {
+    display: flex; align-items: center; gap: 10px;
+    padding: 12px 4px;
+    border-bottom: 1px solid var(--sc-gray-200);
+    color: var(--sc-dark-blue); font-size: 15px; text-decoration: none;
+}
+.sc-mm-list a:hover { color: var(--sc-primary); }
+.sc-mm-list ul { margin: 0; padding: 0; padding-inline-start: 16px; list-style: none; }
+.sc-mm-list ul a { font-size: 14px; color: var(--sc-gray); }
+.sc-mm-cats img { width: 22px; height: 22px; object-fit: contain; }
+.sc-mm-title { margin: 22px 0 6px; color: var(--sc-gray); font-size: 13px; font-weight: 700; }
+
+@media (max-width: 991.98px) {
+    .sc-navbar-inner { min-height: 60px; gap: 12px; }
+    .sc-brand { margin-inline-end: auto; }
+    .sc-brand img { height: 32px; }
+    .sc-start { height: 36px; padding: 0 12px; font-size: 13px; margin-inline-start: 0; }
+    .sc-topbar-inner { min-height: 50px; gap: .5rem; }
+    .sc-topbar-search { flex: 1 1 auto; min-width: 0; }
+    .sc-topbar-search input, .sc-topbar-search input:focus { width: 100%; min-width: 0; }
+}
+@media (max-width: 575.98px) {
+    .sc-topbar-search button { display: none; } /* Enter جستجو می‌کند؛ جا برای سبد و ورود/ثبت نام */
+    .sc-topbar-cart { width: 34px; }
+    .sc-topbar-sep { margin: 0 .25rem; }
+    .sc-topbar-link { padding: 8px 6px; }
+}
+@media (max-width: 359.98px) {
+    .sc-start { display: none; }
+}
+
+/* ═══════════ صفحه‌ی اول ═══════════ */
+.sc-home { color: var(--sc-text); padding-bottom: 40px; overflow-x: clip; }
+.sc-home h1, .sc-home h2, .sc-home h3 { font-family: inherit; }
+
+/* هیرو */
+.sc-hero {
+    position: relative;
+    padding: 100px 0 150px;
+    background-image: radial-gradient(rgba(31, 59, 100, .09) 1.2px, transparent 1.3px);
+    background-size: 18px 18px;
+}
+.sc-hero::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0) 35%, #fff 80%);
+}
+.sc-hero > .container { position: relative; z-index: 1; }
+.sc-hero-title { margin: 0; color: var(--sc-secondary); font-size: 44px; font-weight: 700; line-height: 1.5; }
+.sc-hero-text { margin: 20px 0 0; color: var(--sc-gray); font-size: 20px; line-height: 1.6; text-align: justify; }
+.sc-hero-search {
+    display: flex; align-items: center; gap: 10px;
+    margin-top: 40px; padding: 10px; max-width: 480px;
+    border-radius: 38px; background: #fff; box-shadow: 0 6px 12px 0 rgba(0, 0, 0, .1);
+}
+.sc-hero-search input {
+    flex: 1 1 auto; min-width: 0; height: 48px; padding: 0 18px;
+    border: 0; background: transparent; color: var(--sc-text); font-size: 15px;
+}
+.sc-hero-search input:focus { outline: 0; }
+.sc-hero-art { text-align: center; }
+.sc-hero-art img { width: 100%; max-width: 520px; height: auto; }
+
+/* آمار */
+.sc-stats { position: relative; z-index: 2; margin-top: -60px; }
+.sc-stat {
+    display: flex; flex-direction: column; align-items: center;
+    height: 100%; padding: 30px 12px;
+    border-radius: var(--sc-radius); background: #fff;
+    box-shadow: 0 3px 30px 0 rgba(0, 0, 0, .1);
+    text-align: center;
+}
+.sc-stat-icon {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 85px; height: 85px; border-radius: 24px;
+    color: #fff; font-size: 34px;
+}
+.sc-stat-icon.is-teacher { background: linear-gradient(135deg, #3f7ef0, #62c6f7); }
+.sc-stat-icon.is-student { background: linear-gradient(135deg, #d24c9c, #8a3fb5); }
+.sc-stat-icon.is-video { background: linear-gradient(135deg, #3cc463, #93df73); }
+.sc-stat-icon.is-course { background: linear-gradient(135deg, #ef3a55, #f99aa5); }
+.sc-stat-number { margin-top: 10px; color: var(--sc-secondary); font-size: 30px; font-weight: 700; line-height: 1.25; }
+.sc-stat-title { margin-top: 4px; color: var(--sc-text); font-size: 16px; font-weight: 700; }
+.sc-stat-desc { margin-top: 10px; color: var(--sc-gray); font-size: 14px; line-height: 1.35; }
+
+/* بخش‌ها */
+.sc-section { margin-top: 120px; }
+.sc-section[id] { scroll-margin-top: calc(var(--bsc-admin-bar, 0px) + 90px); } /* «مدرسان» ← /#instructors زیر نوار چسبان نرود */
+.sc-section-tight { margin-top: 80px; }
+.sc-section-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 30px; }
+.sc-section-title { margin: 0; color: var(--sc-secondary); font-size: 24px; font-weight: 700; line-height: 1.5; }
+.sc-section-hint { margin: 5px 0 0; color: var(--sc-gray); font-size: 14px; line-height: 1.5; }
+
+/* اسلایدر (scroll-snap؛ نقطه‌ها با sciencechain.js) */
+.sc-carousel { --sc-per: 1.15; --sc-gap: 24px; position: relative; }
+.sc-carousel-track {
+    display: flex; gap: var(--sc-gap);
+    margin: -20px -12px; padding: 20px 12px 26px; /* جای سایه‌ی کارت‌ها */
+    overflow-x: auto; overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory; scroll-padding-inline: 12px;
+    scrollbar-width: none;
+}
+.sc-carousel-track::-webkit-scrollbar { display: none; }
+.sc-carousel-item {
+    flex: 0 0 calc((100% - (var(--sc-per) - 1) * var(--sc-gap)) / var(--sc-per));
+    min-width: 0; scroll-snap-align: start;
+}
+.sc-carousel-dots { display: flex; justify-content: center; gap: 14px; margin-top: 24px; }
+.sc-carousel-dots:empty { display: none; }
+.sc-carousel-dots button {
+    position: relative; width: 20px; height: 20px; padding: 0;
+    border: 1px solid #d4d4d4; border-radius: 50%; background: #fff;
+}
+.sc-carousel-dots button[aria-current="true"]::after {
+    content: ""; position: absolute; inset: 4px; border-radius: 50%; background: var(--sc-primary);
+}
+@media (max-width: 575.98px) {
+    .sc-carousel-dots { gap: 8px; }
+    .sc-carousel-dots button { width: 12px; height: 12px; }
+    .sc-carousel-dots button[aria-current="true"]::after { inset: 2px; }
+}
+@media (min-width: 576px) { .sc-carousel { --sc-per: 2; } }
+@media (min-width: 992px) { .sc-carousel { --sc-per: 3; --sc-gap: 30px; } }
+.sc-carousel-instructors { --sc-per: 1.6; }
+@media (min-width: 576px) { .sc-carousel-instructors { --sc-per: 3; } }
+@media (min-width: 992px) { .sc-carousel-instructors { --sc-per: 4; } }
+
+/* کارت دوره */
+.sc-course-card {
+    display: flex; flex-direction: column; height: 100%;
+    border-radius: var(--sc-radius); background: #fff; box-shadow: var(--sc-card-shadow);
+    transition: transform .2s, box-shadow .2s;
+}
+.sc-course-card:hover { transform: translateY(-3px); box-shadow: 0 10px 24px 0 rgba(0, 0, 0, .12); }
+.sc-course-media { position: relative; aspect-ratio: 16 / 9; border-radius: var(--sc-radius) var(--sc-radius) 0 0; overflow: hidden; background: var(--sc-gray-200); } /* کاورها اغلب ۱۶:۹اند ⇒ بی‌برش */
+.sc-course-media > a { display: block; width: 100%; height: 100%; }
+.sc-course-media img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.sc-course-noimg { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; color: #c3c7cd; font-size: 52px; }
+.sc-badge {
+    position: absolute; top: 8px; right: 8px; z-index: 1;
+    padding: 8px 15px; border-radius: 3px 15px;
+    background: var(--sc-primary); color: #fff; font-size: 12px; line-height: 1.3;
+}
+.sc-badge-sale { right: auto; left: 8px; border-radius: 15px 3px; background: #f63c3c; }
+.sc-course-body { display: flex; flex-direction: column; flex: 1 1 auto; padding: 15px 15px 20px; }
+.sc-course-instructor { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.sc-course-instructor a, .sc-course-instructor > span:last-child {
+    overflow: hidden; color: var(--sc-gray); font-size: 14px; font-weight: 500; text-decoration: none; text-overflow: ellipsis; white-space: nowrap;
+}
+.sc-course-instructor a:hover { color: var(--sc-primary); }
+.sc-avatar {
+    display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    width: 40px; height: 40px; border-radius: 50%; overflow: hidden;
+    background: var(--sc-gray-200); color: var(--sc-secondary); font-weight: 700;
+}
+.sc-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.sc-course-title-link { color: inherit; text-decoration: none; }
+.sc-course-title {
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    min-height: 48px; margin: 15px 0 0;
+    color: var(--sc-dark-blue); font-size: 16px; font-weight: 700; line-height: 24px;
+}
+.sc-course-title-link:hover .sc-course-title { color: var(--sc-primary); }
+.sc-course-cat { display: block; margin-top: 10px; color: var(--sc-text); font-size: 14px; }
+.sc-course-cat a { color: var(--sc-text); text-decoration: underline; text-underline-offset: 3px; }
+.sc-course-cat a:hover { color: var(--sc-primary); }
+.sc-course-meta { display: flex; align-items: center; flex-wrap: wrap; row-gap: 6px; margin-top: 15px; color: var(--sc-dark-blue); font-size: 14px; font-weight: 500; }
+.sc-course-meta span { display: inline-flex; align-items: center; gap: 6px; }
+.sc-course-meta i { color: var(--sc-secondary); font-size: 16px; }
+.sc-course-meta-sep { width: 2px; height: 20px; margin: 0 15px; background: var(--sc-border); }
+.sc-course-price { display: flex; align-items: baseline; gap: 10px; margin-top: auto; padding-top: 25px; }
+.sc-price { color: var(--sc-primary); font-size: 20px; font-weight: 800; line-height: 1.2; }
+.sc-price-old { color: var(--sc-gray); font-size: 14px; text-decoration: line-through; }
+
+/* بنرها */
+.sc-banner { display: block; border-radius: var(--sc-radius); overflow: hidden; }
+.sc-banner img { display: block; width: 100%; height: auto; }
+a.sc-banner { transition: transform .2s; }
+a.sc-banner:hover { transform: translateY(-2px); }
+
+/* مدرسان */
+.sc-instructor {
+    display: flex; flex-direction: column; align-items: center; height: 100%;
+    padding: 24px 16px; border-radius: 10px; background: #fff; text-align: center;
+    box-shadow: 0 19px 38px rgba(0, 0, 0, .05), 0 15px 12px rgba(0, 0, 0, .02);
+}
+.sc-instructor-avatar {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 110px; height: 110px; border-radius: 50%; overflow: hidden;
+    background: var(--sc-gray-200); color: var(--sc-secondary); font-size: 40px; font-weight: 700;
+}
+.sc-instructor-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.sc-instructor-name { margin: 12px 0 0; color: var(--sc-dark-blue); font-size: 16px; font-weight: 700; line-height: 1.5; }
+.sc-instructor-name a { color: inherit; text-decoration: none; }
+.sc-instructor-name a:hover { color: var(--sc-primary); }
+.sc-instructor-role { margin: 5px 0 0; color: var(--sc-gray); font-size: 14px; }
+.sc-instructor .sc-btn { margin-top: auto; }
+.sc-instructor-name + .sc-btn, .sc-instructor-role + .sc-btn { margin-top: 15px; }
+
+/* وبلاگ */
+.sc-post-card { display: flex; flex-direction: column; height: 100%; border-radius: var(--sc-radius); background: #fff; box-shadow: var(--sc-card-shadow); }
+.sc-post-media { position: relative; aspect-ratio: 16 / 9; border-radius: var(--sc-radius) var(--sc-radius) 0 0; overflow: hidden; background: var(--sc-gray-200); } /* کاورها اغلب ۱۶:۹اند ⇒ بی‌برش */
+.sc-post-media > a { display: block; width: 100%; height: 100%; }
+.sc-post-media img { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* نوشته‌ی بی‌تصویر (۷۲ نوشته‌ی تازه‌ی وبلاگ کاور ندارند): کاور ساده با نشان سایت و نام دسته، نه یک قاب خاکستری خالی */
+.sc-post-media.is-empty {
+    background-color: #f2faf5;
+    background-image: radial-gradient(rgba(31, 59, 100, .1) 1.2px, transparent 1.3px), linear-gradient(135deg, #e8f8ef 0%, #eef2f9 100%);
+    background-size: 16px 16px, 100% 100%;
+}
+.sc-post-noimg {
+    position: absolute; inset: 0 0 44px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+    padding: 0 12%; text-align: center;
+}
+.sc-post-media .sc-post-noimg img { width: 52%; max-width: 190px; height: auto; object-fit: contain; }
+.sc-post-noimg-cat { color: var(--sc-secondary); font-size: 13px; font-weight: 700; line-height: 1.4; }
+.sc-post-date {
+    position: absolute; bottom: 15px; right: 15px;
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 10px 15px; border-radius: 20px;
+    background: var(--sc-primary); color: #fff; font-size: 14px; line-height: 1;
+}
+.sc-post-body { display: flex; flex-direction: column; flex: 1 1 auto; padding: 15px; }
+.sc-post-title { margin: 10px 0 0; color: var(--sc-dark-blue); font-size: 16px; font-weight: 700; line-height: 1.5; }
+.sc-course-title-link:hover .sc-post-title { color: var(--sc-primary); }
+.sc-post-excerpt { margin: 20px 0 0; padding-bottom: 15px; border-bottom: 1px solid var(--sc-border); color: var(--sc-gray); font-size: 14px; line-height: 1.6; }
+.sc-post-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: auto; padding-top: 15px; color: var(--sc-gray); font-size: 14px; font-weight: 500; }
+.sc-post-foot span { display: inline-flex; align-items: center; gap: 6px; }
+
+/* ═══════════ فهرست دوره‌ها (/classes و صفحه‌ی دسته) ═══════════ */
+.sc-catalog { padding: 30px 0 70px; color: var(--sc-text); }
+.sc-catalog .breadcrumb a { color: var(--sc-gray); }
+.sc-catalog .breadcrumb a:hover { color: var(--sc-primary); }
+.sc-catalog :is(.ac-catalog, .sc-archive) > :is(.h4, h1) { color: var(--sc-secondary); font-size: 24px; font-weight: 700; }
+.sc-archive-desc { color: var(--sc-gray); font-size: 15px; line-height: 1.9; }
+.sc-catalog-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 14px; margin-bottom: 24px; }
+.sc-catalog-count { color: var(--sc-gray); font-size: 14px; }
+.sc-catalog-count-sep { margin: 0 6px; }
+.sc-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.sc-chip {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 6px 12px; border-radius: 20px;
+    background: #e7f9ee; color: #1d7a43; font-size: 13px; text-decoration: none;
+}
+.sc-chip:hover, .sc-chip:focus-visible { background: #d2f3df; color: #145c32; }
+.sc-chip i { font-size: 12px; }
+.sc-catalog-grid .sc-course-meta { font-size: 13px; }
+.sc-catalog-grid .sc-course-meta-sep { margin: 0 10px; }
+.sc-catalog-empty { padding: 60px 0; color: var(--sc-gray); text-align: center; }
+.sc-catalog-empty p { margin-bottom: 16px; }
+.sc-catalog-pages { display: flex; justify-content: center; margin-top: 44px; }
+/* صفحه‌بندی (frontend/partials/sc/_pagination): دکمه‌های جدا با گوشه‌ی گرد، در موبایل به خط بعد می‌شکند */
+.sc-pages .pagination {
+    --bs-pagination-color: var(--sc-secondary);
+    --bs-pagination-bg: #fff;
+    --bs-pagination-border-color: var(--sc-border);
+    --bs-pagination-hover-color: var(--sc-primary);
+    --bs-pagination-hover-bg: #fff;
+    --bs-pagination-hover-border-color: var(--sc-primary);
+    --bs-pagination-focus-color: var(--sc-primary);
+    --bs-pagination-focus-box-shadow: 0 0 0 .2rem rgba(67, 212, 119, .25);
+    --bs-pagination-active-bg: var(--sc-primary);
+    --bs-pagination-active-border-color: var(--sc-primary);
+    --bs-pagination-disabled-color: #c3c6cc;
+    --bs-pagination-disabled-bg: #fff;
+    --bs-pagination-disabled-border-color: var(--sc-border);
+    flex-wrap: wrap; justify-content: center; gap: 8px; margin: 0;
+}
+.sc-pages .page-link {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 42px; height: 42px; margin: 0 !important; padding: 0 10px;
+    border-radius: 10px !important; font-size: 15px; font-weight: 500;
+}
+.sc-pages .page-item.active .page-link { box-shadow: var(--sc-primary-shadow); }
+
+/* ═══════════ بایگانی وبلاگ، دسته و برچسب (/blog، frontend/partials/_blog_archive_listing) ═══════════ */
+/* چکیده در شبکه‌ی چهارستونه حداکثر سه خط، تا ردیف‌ها مرتب بمانند. خط جداکننده از چکیده به پاورقی کارت می‌رود:
+   با padding پایینِ خود چکیده، خط چهارم بریده‌شده در همان فاصله دیده می‌شد */
+.sc-blog-grid .sc-post-excerpt {
+    display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+    margin-bottom: 15px; padding-bottom: 0; border-bottom: 0;
+}
+.sc-blog-grid .sc-post-foot { border-top: 1px solid var(--sc-border); }
+.sc-blog-grid .sc-post-title { font-size: 15px; }
+
+/* ═══════════ صفحه‌ی دوره (/course/{slug}، vendor/academy/front/course) ═══════════
+ * پیشوند sc-cp-* (course page)؛ sc-course-* مال کارت دوره است. چیدمان از صفحه‌ی دوره‌ی roocket.ir گرفته شده (خواست صاحب
+ * سایت ۲۰۲۶-۱۲-۰۹)، با رنگ و فونت و کد خود ساینس‌چین: کارت‌های سفید روی زمینه‌ی روشن؛ کارت بالا (متن و دکمه‌ها، کنارش
+ * ویدیوی معرفی یا کاور، پایینش مدرس و اشتراک‌گذاری)؛ ستون اصلی با نوار بخش‌ها، توضیحات کوتاه‌شده و فصل‌های آکاردئونی؛
+ * ستون کنار با کاشی‌های مشخصات و کارت مدرس. */
+.sc-cp { padding-bottom: 80px; background: #f5f6f8; color: var(--sc-text); }
+.sc-cp-card { background: #fff; border-radius: var(--sc-radius); box-shadow: 0 2px 14px 0 rgba(23, 19, 71, .06); }
+.sc-cp-crumbs { padding: 18px 0 14px; font-size: 13px; }
+.sc-cp-crumbs .breadcrumb { --bs-breadcrumb-divider-color: #b4b9c2; --bs-breadcrumb-item-active-color: var(--sc-gray); }
+.sc-cp-crumbs a { color: var(--sc-secondary); text-decoration: none; }
+.sc-cp-crumbs a:hover { color: var(--sc-primary-dark); }
+
+/* کارت بالا: موبایل «تصویر، متن»؛ از 768px متن در سمت راست و تصویر در سمت چپ */
+.sc-cp-hero { padding: 20px; }
+.sc-cp-hero-grid { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "media" "body"; gap: 20px; }
+.sc-cp-hero-grid.no-media { grid-template-areas: "body"; }
+.sc-cp-hero-body { grid-area: body; display: flex; flex-direction: column; justify-content: center; gap: 14px; min-width: 0; }
+.sc-cp-hero-media { grid-area: media; align-self: center; overflow: hidden; aspect-ratio: 16 / 9; border-radius: 12px; background: #0d1226; }
+.sc-cp-hero-media :is(video, img) { display: block; width: 100%; height: 100%; object-fit: cover; }
+.sc-cp-title { margin: 0; font-size: 22px; font-weight: 800; line-height: 1.7; color: var(--sc-dark-blue); }
+.sc-cp-excerpt { margin: 0; font-size: 14px; line-height: 2; color: var(--sc-gray); }
+.sc-cp-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; margin-top: 4px; }
+.sc-cp-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+.sc-cp-cta form { margin: 0; }
+.sc-cp-cta .sc-btn { height: 46px; padding: 0 26px; border-radius: 10px; }
+.sc-cp-link { display: inline-flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 600; color: var(--sc-secondary); text-decoration: none; }
+.sc-cp-link i { color: var(--sc-primary); }
+.sc-cp-link:hover { color: var(--sc-primary-dark); }
+.sc-cp-price { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 24px; font-weight: 800; color: var(--sc-secondary); }
+.sc-cp-price.is-free { color: var(--sc-primary-dark); }
+.sc-cp-price del { font-size: 14px; font-weight: 400; color: var(--sc-gray); }
+.sc-cp-off { padding: 2px 8px; border-radius: 6px; background: #f63c3c; font-size: 12px; font-weight: 600; color: #fff; }
+.sc-cp-note { font-size: 13px; color: var(--sc-gray); }
+.sc-cp-progress { width: 100%; max-width: 440px; }
+.sc-cp-progress-label { display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 13px; color: var(--sc-gray); }
+.sc-cp-progress .progress { height: 8px; --bs-progress-bar-bg: var(--sc-primary); }
+.sc-cp-hero-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--sc-border); }
+.sc-cp-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; margin: 0; padding: 0; list-style: none; font-size: 13px; color: var(--sc-gray); }
+.sc-cp-meta li { display: inline-flex; align-items: center; gap: 7px; }
+.sc-cp-meta i { color: var(--sc-primary); }
+.sc-cp-meta img { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; }
+.sc-cp-meta a { font-weight: 600; color: var(--sc-secondary); text-decoration: none; }
+.sc-cp-meta a:hover { color: var(--sc-primary-dark); }
+.sc-cp-share { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; color: var(--sc-gray); }
+.sc-cp-share span { margin-inline-end: 4px; }
+.sc-cp-share a { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 50%; background: var(--sc-gray-100); font-size: 15px; color: var(--sc-secondary); text-decoration: none; transition: background-color .15s, color .15s; }
+.sc-cp-share a:hover, .sc-cp-share a:focus-visible { background: var(--sc-primary); color: #fff; }
+
+/* زیر کارت بالا: موبایل یک‌ستونه (اصلی، بعد کنار)؛ از 992px ستون اصلی سمت راست و ستون کنار سمت چپ */
+.sc-cp-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; margin-top: 24px; }
+.sc-cp-main { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+.sc-cp-side { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+
+/* نوار بخش‌ها: پیوند درون‌صفحه (نه تب)؛ بخش دیده‌شده با js/sc-course.js پررنگ می‌شود */
+.sc-cp-nav { display: flex; flex-wrap: wrap; gap: 0 30px; padding: 0 22px; }
+.sc-cp-nav a { display: inline-flex; align-items: center; gap: 8px; min-height: 54px; font-size: 14px; color: var(--sc-gray); text-decoration: none; }
+.sc-cp-nav a::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--sc-primary); opacity: 0; transition: opacity .15s; }
+.sc-cp-nav a:hover { color: var(--sc-secondary); }
+.sc-cp-nav a.is-active { font-weight: 700; color: var(--sc-secondary); }
+.sc-cp-nav a.is-active::before { opacity: 1; }
+
+.sc-cp-section { padding: 22px 18px; scroll-margin-top: 96px; }
+.sc-cp-section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-bottom: 18px; }
+.sc-cp-section-title { display: flex; align-items: center; gap: 12px; margin: 0 0 18px; font-size: 20px; font-weight: 800; color: var(--sc-secondary); }
+.sc-cp-section-head .sc-cp-section-title { margin: 0; }
+.sc-cp-section-title::before { content: ""; flex: 0 0 auto; width: 8px; height: 8px; border-radius: 50%; background: var(--sc-primary); box-shadow: 0 0 0 4px rgba(67, 212, 119, .18); }
+.sc-cp-section-hint { font-size: 13px; color: var(--sc-gray); }
+.sc-cp-empty { margin: 0; color: var(--sc-gray); }
+.sc-cp-about { font-size: 15px; line-height: 2.1; overflow-wrap: break-word; }
+.sc-cp-about img { max-width: 100%; height: auto; border-radius: 10px; }
+.sc-cp-about > :last-child { margin-bottom: 0; }
+.sc-cp-about.is-clamped { position: relative; max-height: 340px; overflow: hidden; }
+.sc-cp-about.is-clamped::after { content: ""; position: absolute; inset: auto 0 0; height: 130px; background: linear-gradient(rgba(255, 255, 255, 0), #fff 85%); pointer-events: none; }
+.sc-cp-more { display: flex; align-items: center; gap: 8px; margin: 12px auto 0; padding: 8px 22px; border: 1px solid var(--sc-gray-200); border-radius: 800px; background: #fff; font-size: 14px; font-weight: 600; color: var(--sc-secondary); transition: border-color .15s, color .15s; }
+.sc-cp-more[hidden] { display: none; }
+.sc-cp-more:hover, .sc-cp-more:focus-visible { border-color: var(--sc-primary); color: var(--sc-primary-dark); }
+.sc-cp-more i { font-size: 11px; transition: transform .2s; }
+.sc-cp-more[aria-expanded="true"] i { transform: rotate(180deg); }
+
+/* ستون کنار */
+.sc-cp-stats { padding: 14px; }
+.sc-cp-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.sc-cp-tiles.is-2col { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.sc-cp-tiles li { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 14px 6px 12px; border-radius: 12px; background: var(--sc-gray-100); text-align: center; }
+.sc-cp-tiles i { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; margin-bottom: 6px; border-radius: 10px; background: #fff; box-shadow: 0 2px 6px rgba(23, 19, 71, .07); font-size: 15px; color: var(--sc-primary); }
+.sc-cp-tile-label { font-size: 12px; color: var(--sc-gray); }
+.sc-cp-tile-value { font-size: 13px; font-weight: 700; line-height: 1.6; color: var(--sc-secondary); }
+.sc-cp-teacher { display: flex; flex-direction: column; align-items: center; padding: 26px 20px; text-align: center; }
+.sc-cp-teacher img { width: 88px; height: 88px; margin-bottom: 14px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 4px rgba(67, 212, 119, .18); }
+.sc-cp-teacher-name { margin: 0 0 4px; font-size: 16px; font-weight: 700; color: var(--sc-secondary); }
+.sc-cp-teacher-role { font-size: 13px; color: var(--sc-gray); }
+.sc-cp-teacher-bio { margin: 12px 0 0; font-size: 13px; line-height: 1.9; }
+.sc-cp-teacher .sc-btn { height: 40px; margin-top: 16px; padding: 0 20px; border-radius: 10px; }
+
+/* فصل‌ها (آکاردئون) و جلسه‌ها: سرِ ردیف جلسه = [شماره، عنوان، نشان، نوع، «پخش» یا قفل، فلش]. باز شدن جلسه‌ی باز، ویدیو را
+   همان‌جا زیر سرِ ردیف پخش می‌کند (js/sc-course.js)؛ زیرش متن جلسه و دکمه‌های «تمام شد / جلسه‌ی بعد» */
+.sc-chapters { display: flex; flex-direction: column; gap: 12px; }
+.sc-chapter { border: 1px solid var(--sc-border); border-radius: 12px; background: #fff; }
+.sc-chapter[open] { background: #fafbfc; }
+.sc-chapter-head { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 10px 14px; cursor: pointer; list-style: none; }
+.sc-chapter-head::-webkit-details-marker { display: none; }
+.sc-chapter-head:focus-visible { outline: 2px solid var(--sc-primary); outline-offset: -2px; border-radius: 12px; }
+.sc-chapter-label { flex: 0 0 auto; padding-inline-end: 12px; border-inline-end: 1px solid #e3e6ea; font-size: 14px; font-weight: 800; color: var(--sc-secondary); white-space: nowrap; }
+.sc-chapter-title { flex: 1 1 auto; min-width: 0; margin: 0; font-size: 14px; font-weight: 500; line-height: 1.8; color: var(--sc-text); }
+.sc-chapter-count { flex: 0 0 auto; font-size: 12px; color: var(--sc-gray); white-space: nowrap; }
+.sc-chapter-chevron { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 50%; background: var(--sc-gray-100); font-size: 11px; color: var(--sc-gray); transition: transform .2s; }
+.sc-chapter[open] > summary .sc-chapter-chevron { transform: rotate(180deg); background: rgba(67, 212, 119, .12); color: var(--sc-primary-dark); }
+.sc-chapter > .sc-lessons { padding: 2px 12px 12px; }
+.sc-lessons { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.sc-lesson { padding: 0 12px; border: 1px solid var(--sc-border); border-radius: 10px; background: #fff; scroll-margin-top: 96px; }
+.sc-lesson:has(> details[open]) { border-color: rgba(67, 212, 119, .55); box-shadow: 0 4px 14px rgba(67, 212, 119, .1); }
+.sc-lesson-main { min-width: 0; }
+.sc-lesson-head { display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 8px 0; }
+summary.sc-lesson-head { cursor: pointer; list-style: none; }
+summary.sc-lesson-head::-webkit-details-marker { display: none; }
+summary.sc-lesson-head:focus-visible { outline: 2px solid var(--sc-primary); outline-offset: 2px; border-radius: 6px; }
+.sc-lesson-num { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; min-width: 32px; height: 32px; padding: 0 4px; border-bottom: 2px solid #dfe3e8; border-radius: 8px; background: var(--sc-gray-100); font-size: 14px; font-weight: 700; color: var(--sc-secondary); }
+.sc-lesson.is-open .sc-lesson-num { border-bottom-color: var(--sc-primary); background: rgba(67, 212, 119, .1); color: #1d7a43; }
+.sc-lesson-title { flex: 1 1 auto; min-width: 0; font-size: 14px; font-weight: 500; line-height: 1.8; color: var(--sc-dark-blue); }
+.sc-lesson-badge { flex: 0 0 auto; padding: 2px 8px; border-radius: 6px; background: rgba(67, 212, 119, .12); font-size: 11px; font-weight: 600; color: #1d7a43; }
+.sc-lesson-done { flex: 0 0 auto; color: var(--sc-primary); }
+.sc-lesson-type { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 6px; font-size: 12px; color: var(--sc-gray); white-space: nowrap; }
+.sc-lesson-chevron { flex: 0 0 auto; font-size: 12px; color: var(--sc-gray); transition: transform .2s; }
+details[open] > summary .sc-lesson-chevron { transform: rotate(180deg); }
+.sc-lesson-body { padding-bottom: 2px; }
+.sc-lesson-text { padding: 2px 0 16px; padding-inline-start: 44px; font-size: 14px; line-height: 2; white-space: pre-line; overflow-wrap: anywhere; }
+.sc-lesson-text a { color: var(--sc-primary-dark); }
+.sc-lesson-play { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 6px; height: 32px; padding: 0 14px; border-radius: 800px; background: var(--sc-primary); box-shadow: var(--sc-primary-shadow); font-size: 13px; color: #fff; transition: background-color .15s; }
+summary:hover .sc-lesson-play { background: var(--sc-primary-dark); }
+.sc-lesson-play i { font-size: 11px; }
+details[open] > summary .sc-lesson-play { background: #fff; box-shadow: none; color: var(--sc-primary-dark); outline: 1px solid rgba(67, 212, 119, .6); }
+.sc-lesson-lock { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; background: var(--sc-gray-100); font-size: 13px; color: var(--sc-gray); }
+.sc-lesson-player { margin: 2px 0 14px; }
+.sc-lesson-player.is-video, .sc-lesson-player.is-loading { aspect-ratio: 16 / 9; }
+.sc-lesson-player.is-loading { display: flex; align-items: center; justify-content: center; border-radius: 10px; background: #0d1226; }
+.sc-lesson-player video { display: block; width: 100%; height: 100%; border-radius: 10px; background: #000; }
+.sc-lesson-player.is-message { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 14px 16px; border-radius: 10px; background: var(--sc-gray-100); }
+.sc-lesson-spinner { width: 38px; height: 38px; border: 3px solid rgba(255, 255, 255, .25); border-top-color: var(--sc-primary); border-radius: 50%; animation: sc-spin .8s linear infinite; }
+@keyframes sc-spin { to { transform: rotate(360deg); } }
+.sc-lesson-msg { margin: 0; font-size: 14px; color: var(--sc-text); }
+.sc-lesson-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; padding: 0 0 14px; }
+.sc-lesson-tools .sc-btn-sm { height: 36px; border-radius: 8px; }
+.sc-lesson-donebadge { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: #1d7a43; }
+.sc-lesson-donebadge::before { content: "\2713"; }
+
+@media (min-width: 768px) {
+    .sc-cp-hero { padding: 24px; }
+    .sc-cp-hero-grid { grid-template-columns: minmax(0, 1fr) 300px; grid-template-areas: "body media"; gap: 28px; }
+    .sc-cp-hero-grid.no-media { grid-template-columns: minmax(0, 1fr); grid-template-areas: "body"; }
+    .sc-cp-title { font-size: 24px; }
+    .sc-cp-section { padding: 26px 28px; }
+    .sc-chapter-head { padding: 10px 18px; }
+    .sc-chapter > .sc-lessons { padding: 2px 16px 16px; }
+}
+@media (min-width: 992px) {
+    .sc-cp-hero-grid { grid-template-columns: minmax(0, 1fr) 380px; }
+    .sc-cp-title { font-size: 26px; }
+    .sc-cp-layout { grid-template-columns: minmax(0, 1fr) 300px; align-items: start; }
+    /* زیر نوار اصلیِ چسبان سایت (min-height 70px) */
+    /* وقتی چسبیده است، فاصله‌ی بالایش و گوشه‌های گردش محتوای زیرین را نشان ندهند: زمینه‌ی صفحه (::before) زیر کارت سفید (::after) */
+    .sc-cp-nav { position: sticky; top: calc(var(--bsc-admin-bar, 0px) + 82px); z-index: 10; background: none; box-shadow: none; }
+    .sc-cp-nav::before, .sc-cp-nav::after { content: ""; position: absolute; z-index: -1; }
+    .sc-cp-nav::before { inset: -12px 0 0; background: #f5f6f8; }
+    .sc-cp-nav::after { inset: 0; border-radius: var(--sc-radius); background: #fff; box-shadow: 0 2px 14px 0 rgba(23, 19, 71, .06); }
+    .sc-cp-section, .sc-lesson { scroll-margin-top: 160px; }
+}
+@media (min-width: 1200px) {
+    .sc-cp-hero { padding: 28px; }
+    .sc-cp-hero-grid { grid-template-columns: minmax(0, 1fr) 420px; gap: 36px; }
+    .sc-cp-layout { grid-template-columns: minmax(0, 1fr) 320px; }
+}
+@media (max-width: 767.98px) {
+    .sc-cp-hero-body { align-items: center; text-align: center; }
+    .sc-cp-actions { flex-direction: column; justify-content: center; width: 100%; }
+    .sc-cp-cta { flex-direction: column; width: 100%; }
+    .sc-cp-cta form, .sc-cp-cta .sc-btn { width: 100%; }
+    .sc-cp-hero-foot { flex-direction: column; justify-content: center; text-align: center; }
+    .sc-cp-meta { justify-content: center; }
+    .sc-cp-nav { gap: 0 22px; padding: 0 16px; }
+    .sc-cp-section-title { font-size: 18px; }
+    .sc-chapter-head { flex-wrap: wrap; gap: 6px 10px; padding: 10px 12px; }
+    .sc-chapter-title { flex-basis: 0; }
+    .sc-chapter-count { display: none; }
+    .sc-lesson { padding: 0 10px; }
+    .sc-lesson-head { gap: 10px; }
+    .sc-lesson-type span { display: none; }
+    .sc-lesson-text { padding-inline-start: 0; }
+}
+@media (max-width: 400px) {
+    .sc-lesson-play { width: 34px; padding: 0; justify-content: center; }
+    .sc-lesson-play span { display: none; }
+}
+
+/* موبایل و تبلت */
+@media (max-width: 991.98px) {
+    .sc-hero { padding: 50px 0 100px; }
+    .sc-hero-title { font-size: 34px; }
+    .sc-hero-text { font-size: 17px; }
+    .sc-hero-art img { max-width: 380px; }
+    .sc-section { margin-top: 80px; }
+    .sc-section-tight { margin-top: 56px; }
+}
+@media (max-width: 767.98px) {
+    .sc-hero { padding: 24px 0 90px; text-align: center; }
+    .sc-hero-title { margin-top: 12px; font-size: 30px; }
+    .sc-hero-text { font-size: 15px; text-align: center; }
+    .sc-hero-search { margin: 28px auto 0; }
+    .sc-hero-search .sc-btn { padding: 0 22px; }
+    .sc-hero-art img { max-width: 260px; }
+    .sc-stats { margin-top: -50px; }
+    .sc-stat { padding: 22px 8px; }
+    .sc-stat-icon { width: 64px; height: 64px; border-radius: 18px; font-size: 26px; }
+    .sc-stat-number { font-size: 24px; }
+    .sc-stat-title { font-size: 14px; }
+    .sc-stat-desc { font-size: 12px; }
+    .sc-section { margin-top: 60px; }
+    .sc-section-tight { margin-top: 44px; }
+    .sc-section-head { align-items: flex-end; margin-bottom: 22px; }
+    .sc-section-title { font-size: 20px; }
+    .sc-section-head .sc-btn { height: 40px; padding: 0 16px; font-size: 13px; }
+    .sc-pages .pagination { gap: 4px; }
+    .sc-pages .page-link { min-width: 34px; height: 34px; padding: 0 6px; font-size: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .sc-course-card, a.sc-banner, .sc-topbar-search input, .sc-lesson-chevron, .sc-lesson-play, .sc-chapter-chevron, .sc-cp-more i, .sc-cp-share a, .sc-cp-nav a::before { transition: none; }
+    .sc-lesson-spinner { animation: none; }
+    .sc-course-card:hover, a.sc-banner:hover { transform: none; }
+}
