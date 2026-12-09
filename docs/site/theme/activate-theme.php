@@ -1,0 +1,107 @@
+<?php
+
+/*
+ * ثبت و فعال‌سازی قالب «ساینس‌چین» (resources/themes/sciencechain) روی یک نصب ArtaCMS.
+ *
+ *   php docs/site/theme/activate-theme.php                 ثبت/به‌روزرسانی ردیف قالب + فعال‌سازی + منوی اصلی (فقط اگر نیست)
+ *   php docs/site/theme/activate-theme.php --replace-menu  منوی اصلی را هر چه هست با چهار پیوند سایت قبلی جایگزین می‌کند
+ *   php docs/site/theme/activate-theme.php --deactivate    برگشت به bootstrap-classic (ردیف قالب و منو دست نمی‌خورند)
+ *
+ * چرا اسکریپت: پنل «قالب‌ها» فقط ردیف‌های جدول themes را نشان می‌دهد و theme.json را خودش پیدا نمی‌کند.
+ * بعد از یک‌بار اجرا، جابه‌جایی بین قالب‌ها از همان پنل هم ممکن است.
+ * هیچ داده‌ای پاک نمی‌شود؛ تنها نوشتن‌ها: ردیف themes این قالب، is_active قالب‌ها، و منوی main_menu
+ * (وقتی نیست، یا وقتی هنوز همان پیش‌فرض دست‌نخورده‌ی MenuSeeder است، یا با --replace-menu).
+ */
+
+$root = dirname(__DIR__, 3);
+require $root . '/vendor/autoload.php';
+$app = require $root . '/bootstrap/app.php';
+$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+
+use App\Models\Menu;
+use App\Models\Setting;
+use App\Models\Theme;
+use App\Services\MenuService;
+use App\Services\ThemeService;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Route;
+
+$args = array_slice($argv, 1);
+$themes = app(ThemeService::class);
+$say = fn (string $line) => fwrite(STDOUT, $line . PHP_EOL);
+
+if (in_array('--deactivate', $args, true)) {
+    $themes->baseTheme(); // ردیف bootstrap-classic اگر نبود ساخته می‌شود
+    $themes->activate(ThemeService::BASE_THEME);
+    Artisan::call('view:clear');
+    $say('قالب فعال: ' . ThemeService::BASE_THEME);
+    exit(0);
+}
+
+$manifestPath = $root . '/resources/themes/sciencechain/theme.json';
+$manifest = json_decode((string) @file_get_contents($manifestPath), true);
+if (! is_array($manifest) || ($manifest['slug'] ?? '') !== 'sciencechain') {
+    fwrite(STDERR, "theme.json پیدا نشد یا خراب است: {$manifestPath}" . PHP_EOL);
+    exit(1);
+}
+
+$themes->baseTheme();
+$theme = Theme::updateOrCreate(
+    ['slug' => 'sciencechain'],
+    [
+        'name'        => $manifest['name'] ?? 'sciencechain',
+        'description' => $manifest['description'] ?? null,
+        'version'     => $manifest['version'] ?? null,
+        'author'      => $manifest['author'] ?? null,
+    ]
+);
+$themes->activate($theme->slug);
+$say("قالب فعال: {$theme->slug} (نسخه‌ی {$theme->version})");
+
+// منوی اصلی: چهار پیوند سایت قبلی با نشانی‌های سایت جدید
+$catalog = Route::has('academy.catalog') ? route('academy.catalog', [], false) : '/classes';
+$blog = Route::has('blog.index') ? route('blog.index', [], false) : '/blog';
+$items = [
+    ['label' => 'خانه', 'url' => '/', 'children' => []],
+    ['label' => 'دوره ها', 'url' => $catalog, 'children' => []],
+    ['label' => 'مدرسان', 'url' => '/#instructors', 'children' => []],
+    ['label' => 'مقالات', 'url' => $blog, 'children' => []],
+];
+$seedDefault = [
+    ['label' => 'خانه',       'url' => '/',        'children' => []],
+    ['label' => 'فروشگاه',    'url' => '/shop',    'children' => []],
+    ['label' => 'وبلاگ',      'url' => '/blog',    'children' => []],
+    ['label' => 'درباره ما',  'url' => '/about',   'children' => []],
+    ['label' => 'تماس با ما', 'url' => '/contact', 'children' => []],
+];
+
+$menu = Menu::where('location', 'main_menu')->first();
+if ($menu === null) {
+    Menu::create(['name' => 'منوی اصلی سایت', 'location' => 'main_menu', 'items' => $items]);
+    $say('منوی اصلی ساخته شد: ' . implode('، ', array_column($items, 'label')));
+} elseif (in_array('--replace-menu', $args, true) || ($menu->items ?? []) == $seedDefault) {
+    $menu->update(['items' => $items]);
+    $say('منوی اصلی جایگزین شد: ' . implode('، ', array_column($items, 'label')));
+} else {
+    $say('منوی اصلی از قبل تنظیم شده و دست نخورد (' . count($menu->items ?? []) . ' آیتم). برای جایگزینی: --replace-menu');
+}
+app(MenuService::class)->clearCache('main_menu');
+
+Artisan::call('view:clear');
+
+// چیزهایی که جلوی دیده‌شدن صفحه‌ی اول این قالب را می‌گیرند (فقط گزارش؛ چیزی عوض نمی‌شود)
+$display = (string) Setting::get('bootstrap_theme_home_display', 'static-page');
+$front = (string) Setting::get('bootstrap_theme_home_front_page', '');
+if ($display === 'latest-posts') {
+    $say('هشدار: «تنظیمات صفحه خانه» روی «آخرین نوشته‌ها» است؛ صفحه‌ی اول این قالب دیده نمی‌شود.');
+} elseif (preg_match('/^page:\d+$/', $front)) {
+    $say("هشدار: یک برگه به‌عنوان صفحه‌ی اول انتخاب شده ({$front})؛ اگر منتشرشده باشد جای صفحه‌ی اول این قالب را می‌گیرد.");
+}
+if (! module_active('shop')) {
+    $say('هشدار: ماژول فروشگاه فعال نیست؛ صفحه‌ی اول از مسیر HomeController رندر نمی‌شود.');
+}
+if (! module_active('academy')) {
+    $say('هشدار: ماژول Academy فعال نیست؛ فهرست دوره‌ها و «دسته بندی ها» خالی می‌مانند.');
+}
+
+$say('تمام. صفحه‌ی اول را تازه کنید.');
