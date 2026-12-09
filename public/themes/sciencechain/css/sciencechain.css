@@ -1,5 +1,5 @@
 /*
- * قالب ساینس‌چین (فرزند bootstrap-classic) — سربرگ، صفحه‌ی اول، فهرست دوره‌ها و وبلاگ به شکل سایت قبلی (Rocket LMS)؛ صفحه‌ی دوره با چیدمان roocket.ir.
+ * قالب ساینس‌چین (فرزند bootstrap-classic) — سربرگ، صفحه‌ی اول، فهرست دوره‌ها و وبلاگ به شکل سایت قبلی (Rocket LMS)؛ صفحه‌ی دوره و صفحه‌ی نوشته‌ی وبلاگ با چیدمان roocket.ir.
  * اندازه‌ها و رنگ‌ها از خود science-chain.com اندازه‌گیری شده‌اند (۲۰۲۶-۱۲-۰۹، getComputedStyle):
  *   سبز اصلی #43d477، آبی تیره #1f3b64، متن تیره #171347، خاکستری #818894، کارت‌ها گوشه‌ی 15px با سایه‌ی
  *   0 5px 12px rgba(0,0,0,.1)، فاصله‌ی بخش‌ها 120px، عنوان بخش 24px/700.
@@ -25,14 +25,14 @@
 /* ═══════════ عرض محتوا ═══════════
  * حالت پیش‌فرض کاستومایزر «تمام‌عرض» است: body.layout-full-width .container با !important عرض ۱۰۰٪ و پدینگ صفر
  * می‌گیرد (_general_layout_styles). سایت قبلی جعبه‌ای با حداکثر 1140px بود؛ پس فقط در همان حالت، سربرگ و صفحه‌ی
- * اول و فهرست دوره‌ها و بایگانی وبلاگ (هر دو .sc-catalog) و صفحه‌ی دوره (.sc-cp) عرض‌ها و پدینگ جعبه‌ای Bootstrap را پس می‌گیرند (همان راهی که frontend/team/show قالب پایه رفته).
+ * اول و فهرست دوره‌ها و بایگانی وبلاگ (هر دو .sc-catalog) و صفحه‌ی دوره (.sc-cp) و صفحه‌ی نوشته (.sc-sp) عرض‌ها و پدینگ جعبه‌ای Bootstrap را پس می‌گیرند (همان راهی که frontend/team/show قالب پایه رفته).
  * در حالت‌های دیگر کاستومایزر («شبکه» + «عرض سایت») همان تنظیم برقرار است و این قاعده‌ها کاری نمی‌کنند. */
-body.layout-full-width :is(.sc-topbar, .sc-navbar, .sc-home, .sc-catalog, .sc-cp) .container { padding-inline: calc(var(--bs-gutter-x, 1.5rem) * .5) !important; }
-body.layout-full-width :is(.sc-topbar, .sc-navbar, .sc-home, .sc-catalog, .sc-cp) .container > .row { margin-inline: calc(-.5 * var(--bs-gutter-x)); }
-@media (min-width: 576px) { body.layout-full-width :is(.sc-topbar, .sc-navbar, .sc-home, .sc-catalog, .sc-cp) .container { max-width: 540px !important; } }
-@media (min-width: 768px) { body.layout-full-width :is(.sc-topbar, .sc-navbar, .sc-home, .sc-catalog, .sc-cp) .container { max-width: 720px !important; } }
-@media (min-width: 992px) { body.layout-full-width :is(.sc-topbar, .sc-navbar, .sc-home, .sc-catalog, .sc-cp) .container { max-width: 960px !important; } }
-@media (min-width: 1200px) { body.layout-full-width :is(.sc-topbar, .sc-navbar, .sc-home, .sc-catalog, .sc-cp) .container { max-width: 1140px !important; } }
+body.layout-full-width :is(.sc-topbar, .sc-navbar, .sc-home, .sc-catalog, .sc-cp, .sc-sp) .container { padding-inline: calc(var(--bs-gutter-x, 1.5rem) * .5) !important; }
+body.layout-full-width :is(.sc-topbar, .sc-navbar, .sc-home, .sc-catalog, .sc-cp, .sc-sp) .container > .row { margin-inline: calc(-.5 * var(--bs-gutter-x)); }
+@media (min-width: 576px) { body.layout-full-width :is(.sc-topbar, .sc-navbar, .sc-home, .sc-catalog, .sc-cp, .sc-sp) .container { max-width: 540px !important; } }
+@media (min-width: 768px) { body.layout-full-width :is(.sc-topbar, .sc-navbar, .sc-home, .sc-catalog, .sc-cp, .sc-sp) .container { max-width: 720px !important; } }
+@media (min-width: 992px) { body.layout-full-width :is(.sc-topbar, .sc-navbar, .sc-home, .sc-catalog, .sc-cp, .sc-sp) .container { max-width: 960px !important; } }
+@media (min-width: 1200px) { body.layout-full-width :is(.sc-topbar, .sc-navbar, .sc-home, .sc-catalog, .sc-cp, .sc-sp) .container { max-width: 1140px !important; } }
 
 /* ═══════════ دکمه‌ها ═══════════ */
 .sc-btn {
@@ -489,11 +489,12 @@ a.sc-banner:hover { transform: translateY(-2px); }
  * ویدیوی معرفی یا کاور، پایینش مدرس و اشتراک‌گذاری)؛ ستون اصلی با نوار بخش‌ها، توضیحات کوتاه‌شده و فصل‌های آکاردئونی؛
  * ستون کنار با کاشی‌های مشخصات و کارت مدرس. */
 .sc-cp { padding-bottom: 80px; background: #f5f6f8; color: var(--sc-text); }
-.sc-cp-card { background: #fff; border-radius: var(--sc-radius); box-shadow: 0 2px 14px 0 rgba(23, 19, 71, .06); }
-.sc-cp-crumbs { padding: 18px 0 14px; font-size: 13px; }
-.sc-cp-crumbs .breadcrumb { --bs-breadcrumb-divider-color: #b4b9c2; --bs-breadcrumb-item-active-color: var(--sc-gray); }
-.sc-cp-crumbs a { color: var(--sc-secondary); text-decoration: none; }
-.sc-cp-crumbs a:hover { color: var(--sc-primary-dark); }
+/* کارت سفید و راهنمای مسیر: صفحه‌ی نوشته (sc-sp-*) هم همین‌ها را دارد */
+:is(.sc-cp-card, .sc-sp-card) { background: #fff; border-radius: var(--sc-radius); box-shadow: 0 2px 14px 0 rgba(23, 19, 71, .06); }
+:is(.sc-cp-crumbs, .sc-sp-crumbs) { padding: 18px 0 14px; font-size: 13px; }
+:is(.sc-cp-crumbs, .sc-sp-crumbs) .breadcrumb { --bs-breadcrumb-divider-color: #b4b9c2; --bs-breadcrumb-item-active-color: var(--sc-gray); }
+:is(.sc-cp-crumbs, .sc-sp-crumbs) a { color: var(--sc-secondary); text-decoration: none; }
+:is(.sc-cp-crumbs, .sc-sp-crumbs) a:hover { color: var(--sc-primary-dark); }
 
 /* کارت بالا: موبایل «تصویر، متن»؛ از 768px متن در سمت راست و تصویر در سمت چپ */
 .sc-cp-hero { padding: 20px; }
@@ -526,10 +527,10 @@ a.sc-banner:hover { transform: translateY(-2px); }
 .sc-cp-meta img { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; }
 .sc-cp-meta a { font-weight: 600; color: var(--sc-secondary); text-decoration: none; }
 .sc-cp-meta a:hover { color: var(--sc-primary-dark); }
-.sc-cp-share { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; color: var(--sc-gray); }
-.sc-cp-share span { margin-inline-end: 4px; }
-.sc-cp-share a { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 50%; background: var(--sc-gray-100); font-size: 15px; color: var(--sc-secondary); text-decoration: none; transition: background-color .15s, color .15s; }
-.sc-cp-share a:hover, .sc-cp-share a:focus-visible { background: var(--sc-primary); color: #fff; }
+:is(.sc-cp-share, .sc-sp-share) { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; color: var(--sc-gray); }
+:is(.sc-cp-share, .sc-sp-share) span { margin-inline-end: 4px; }
+:is(.sc-cp-share, .sc-sp-share) a { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 50%; background: var(--sc-gray-100); font-size: 15px; color: var(--sc-secondary); text-decoration: none; transition: background-color .15s, color .15s; }
+:is(.sc-cp-share, .sc-sp-share) a:hover, :is(.sc-cp-share, .sc-sp-share) a:focus-visible { background: var(--sc-primary); color: #fff; }
 
 /* زیر کارت بالا: موبایل یک‌ستونه (اصلی، بعد کنار)؛ از 992px ستون اصلی سمت راست و ستون کنار سمت چپ */
 .sc-cp-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; margin-top: 24px; }
@@ -706,8 +707,174 @@ details[open] > summary .sc-lesson-play { background: #fff; box-shadow: none; co
     .sc-pages .pagination { gap: 4px; }
     .sc-pages .page-link { min-width: 34px; height: 34px; padding: 0 6px; font-size: 14px; }
 }
+/* ═══════════ صفحه‌ی نوشته‌ی وبلاگ (/blog/{slug}، frontend/posts/show) ═══════════
+ * پیشوند sc-sp-* (single post؛ sc-post-* مال کارت نوشته در صفحه‌ی اول و بایگانی است) و sc-cmt-* (دیدگاه). چیدمان از صفحه‌ی مقاله‌ی roocket.ir گرفته شده (خواست صاحب سایت
+ * ۲۰۲۶-۱۲-۰۹)، با رنگ و فونت و کد خود ساینس‌چین: کارت‌های سفید روی زمینه‌ی روشن؛ ستون اصلی (کارت نوشته، نویسنده،
+ * دیدگاه‌ها) و از 992px ستون کنار در سمت چپ (حالت تمرکز، نویسنده، تازه‌ترین‌ها، مرتبط‌ها). sc-sp-card و راهنمای مسیر و
+ * دکمه‌های اشتراک بالاتر کنار همتاهای صفحه‌ی دوره (sc-cp-*) تعریف شده‌اند. */
+.sc-sp { padding-bottom: 80px; background: #f5f6f8; color: var(--sc-text); }
+.sc-sp-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
+.sc-sp-main, .sc-sp-side { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+
+/* کارت نوشته: کاور، [دسته، زمان مطالعه]، عنوان، متن، پانویس */
+.sc-sp-article { padding: 16px 16px 0; }
+.sc-sp-cover { margin: 0 0 20px; overflow: hidden; aspect-ratio: 16 / 9; border-radius: 12px; background: var(--sc-gray-100); }
+.sc-sp-cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.sc-sp-head { display: flex; flex-direction: column; gap: 14px; margin-bottom: 24px; }
+.sc-sp-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.sc-sp-cat { display: inline-flex; align-items: center; height: 30px; padding: 0 14px; border-radius: 800px; background: rgba(67, 212, 119, .12); font-size: 13px; font-weight: 600; color: #1d7a43; text-decoration: none; transition: background-color .15s, color .15s; }
+.sc-sp-cat:hover, .sc-sp-cat:focus-visible { background: var(--sc-primary); color: #fff; }
+.sc-sp-read { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; color: var(--sc-gray); }
+.sc-sp-read i { color: var(--sc-primary); }
+.sc-sp-title { margin: 0; font-size: 21px; font-weight: 800; line-height: 1.75; color: var(--sc-dark-blue); }
+
+/* متن نوشته. کدها چپ‌به‌راست با اسکرول افقی (۶۱۲ بلوک کد در ۱۵۶ نوشته؛ بعضی با توضیح فارسی داخلشان) */
+.sc-sp-content { font-size: 15px; line-height: 2.1; color: var(--sc-text); }
+.sc-sp-content > :first-child { margin-top: 0; }
+.sc-sp-content p { margin: 0 0 1.2em; }
+.sc-sp-content :is(h2, h3, h4) { margin: 1.8em 0 .7em; line-height: 1.7; scroll-margin-top: 100px; }
+.sc-sp-content h2 { font-size: 20px; font-weight: 800; color: var(--sc-secondary); }
+.sc-sp-content h3 { font-size: 18px; font-weight: 700; color: var(--sc-dark-blue); }
+.sc-sp-content h4 { font-size: 16px; font-weight: 700; color: var(--sc-dark-blue); }
+.sc-sp-content a { color: var(--sc-primary-dark); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.sc-sp-content a:hover { color: var(--sc-secondary); }
+.sc-sp-content :is(ul, ol) { margin: 0 0 1.2em; padding-inline-start: 1.6em; }
+.sc-sp-content li { margin-bottom: .4em; }
+.sc-sp-content img { display: block; margin: 1.4em auto; border-radius: 10px; }
+.sc-sp-content hr { margin: 2em 0; border: 0; border-top: 1px dashed #dfe3e8; opacity: 1; }
+.sc-sp-content blockquote { margin: 1.4em 0; padding: 14px 18px; border-inline-start: 4px solid var(--sc-primary); border-radius: 8px; background: #f7f9fb; }
+.sc-sp-content blockquote > :last-child { margin-bottom: 0; }
+.sc-sp-content pre { direction: ltr; margin: 1.4em 0; padding: 16px 18px; border: 1px solid #e6e9ef; border-radius: 10px; background: #f6f8fa; font-size: 13.5px; line-height: 1.75; text-align: left; white-space: pre; overflow-x: auto; }
+.sc-sp-content code { direction: ltr; unicode-bidi: isolate; padding: 2px 6px; border-radius: 5px; background: #f1f3f5; font-size: .88em; color: #a8265a; }
+.sc-sp-content pre code { display: block; padding: 0; background: none; font-size: inherit; color: #24292f; unicode-bidi: normal; }
+.sc-sp-content table { display: block; width: 100%; margin: 1.4em 0; overflow-x: auto; border-collapse: collapse; font-size: 14px; }
+.sc-sp-content :is(th, td) { padding: 8px 12px; border: 1px solid #e6e9ef; }
+.sc-sp-content th { background: #f6f8fa; font-weight: 700; }
+/* اعتبار منبع (۷۳ نوشته‌ی بازنویسی‌شده از freeCodeCamp): همیشه دیده شود؛ عنوان انگلیسی جهت خودش را بگیرد */
+.sc-sp-content .ar-source-credit { margin: 2em 0 0; padding: 12px 16px; border-radius: 10px; background: #f5f6f8; font-size: 13px; line-height: 1.9; color: var(--sc-gray); }
+.sc-sp-content .ar-source-credit a { unicode-bidi: plaintext; color: var(--sc-secondary); overflow-wrap: anywhere; }
+
+/* پانویس کارت: [تاریخ، برچسب‌ها | بازدید، دیدگاه] و زیرش [اشتراک‌گذاری | کپی لینک] */
+.sc-sp-foot { margin: 28px -16px 0; border-top: 1px solid var(--sc-border); }
+.sc-sp-foot-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; padding: 14px 16px; }
+.sc-sp-foot-row + .sc-sp-foot-row { border-top: 1px solid var(--sc-border); }
+.sc-sp-info { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; font-size: 13px; color: var(--sc-gray); }
+.sc-sp-date { display: inline-flex; align-items: center; gap: 7px; }
+.sc-sp-tags { display: inline-flex; flex-wrap: wrap; gap: 6px 12px; }
+.sc-sp-tags a { color: var(--sc-secondary); text-decoration: none; }
+.sc-sp-tags a:hover { color: var(--sc-primary-dark); }
+.sc-sp-stats { display: inline-flex; align-items: center; gap: 18px; font-size: 13px; color: var(--sc-gray); }
+.sc-sp-stats > * { display: inline-flex; align-items: center; gap: 6px; color: inherit; text-decoration: none; }
+.sc-sp-stats a:hover { color: var(--sc-secondary); }
+:is(.sc-sp-date, .sc-sp-stats) i { color: var(--sc-primary); }
+.sc-sp-copy { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px; border: 1px dashed #d5dae1; border-radius: 800px; background: #fff; font-size: 13px; color: var(--sc-secondary); transition: border-color .15s, color .15s; }
+.sc-sp-copy:hover, .sc-sp-copy:focus-visible { border-color: var(--sc-primary); color: var(--sc-primary-dark); }
+.sc-sp-copy.is-done { border-style: solid; border-color: var(--sc-primary); color: var(--sc-primary-dark); }
+
+/* نویسنده */
+.sc-sp-author { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 18px; padding: 20px 16px; }
+.sc-sp-avatar { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; width: 72px; height: 72px; border-radius: 50%; background: rgba(67, 212, 119, .14); box-shadow: 0 0 0 4px rgba(67, 212, 119, .12); font-size: 26px; font-weight: 800; color: #1d7a43; object-fit: cover; }
+.sc-sp-author-body { display: flex; flex: 1 1 240px; flex-direction: column; gap: 2px; min-width: 0; }
+.sc-sp-author-label { display: block; font-size: 12px; color: var(--sc-gray); }
+.sc-sp-author-name { font-size: 17px; font-weight: 800; color: var(--sc-secondary); text-decoration: none; }
+a.sc-sp-author-name:hover { color: var(--sc-primary-dark); }
+.sc-sp-author-role { font-size: 13px; color: var(--sc-gray); }
+.sc-sp-author-bio { margin: 8px 0 0; font-size: 14px; line-height: 1.9; }
+
+/* دیدگاه‌ها: اول فرم (یا راهنمای ورود)، بعد فهرست */
+.sc-sp-comments { padding: 20px 16px; scroll-margin-top: 100px; }
+.sc-sp-section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-bottom: 18px; }
+.sc-sp-section-title { display: flex; align-items: center; gap: 12px; margin: 0; font-size: 19px; font-weight: 800; color: var(--sc-secondary); }
+.sc-sp-section-title::before { content: ""; flex: 0 0 auto; width: 8px; height: 8px; border-radius: 50%; background: var(--sc-primary); box-shadow: 0 0 0 4px rgba(67, 212, 119, .18); }
+.sc-sp-count { font-size: 13px; color: var(--sc-gray); }
+.sc-cmt-flash { margin-bottom: 16px; padding: 12px 16px; border-radius: 10px; background: rgba(67, 212, 119, .12); font-size: 14px; color: #1d7a43; }
+.sc-cmt-login { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 16px 18px; border: 1px dashed #d5dae1; border-radius: 12px; background: #fafbfc; }
+.sc-cmt-login i { font-size: 22px; color: var(--sc-primary); }
+.sc-cmt-login p { flex: 1 1 220px; margin: 0; font-size: 14px; line-height: 1.9; }
+.sc-cmt-form { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.sc-cmt-form textarea { border-color: #e3e6ea; border-radius: 12px; font-size: 14px; line-height: 1.9; }
+.sc-cmt-form textarea:focus { border-color: var(--sc-primary); box-shadow: 0 0 0 .2rem rgba(67, 212, 119, .2); }
+.sc-cmt-label { font-size: 14px; font-weight: 600; color: var(--sc-secondary); }
+.sc-cmt-note { margin: 18px 0 0; font-size: 14px; color: var(--sc-gray); }
+.sc-cmts { display: flex; flex-direction: column; gap: 14px; margin: 22px 0 0; padding: 0; list-style: none; }
+.sc-cmt { padding: 14px 16px; border: 1px solid var(--sc-border); border-radius: 12px; }
+.sc-cmt-head { display: flex; align-items: center; gap: 12px; }
+.sc-cmt-avatar { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 50%; background: var(--sc-gray-100); font-size: 15px; font-weight: 700; color: var(--sc-secondary); object-fit: cover; }
+.sc-cmt-who { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-width: 0; }
+.sc-cmt-name { font-size: 14px; color: var(--sc-dark-blue); }
+.sc-cmt-badge { padding: 1px 8px; border-radius: 6px; background: rgba(67, 212, 119, .12); font-size: 11px; font-weight: 600; color: #1d7a43; }
+.sc-cmt-date { font-size: 12px; color: var(--sc-gray); }
+.sc-cmt-text { margin: 10px 0 0; font-size: 14px; line-height: 2; white-space: pre-line; overflow-wrap: anywhere; }
+.sc-cmts.sc-cmt-replies { gap: 10px; margin-top: 12px; padding-inline-start: 16px; border-inline-start: 2px solid rgba(67, 212, 119, .35); }
+.sc-cmt-replies .sc-cmt { padding: 12px 14px; background: #fafbfc; }
+
+/* ستون کنار. «حالت تمرکز» و نویسنده‌ی کوچک فقط وقتی ستون کنار واقعاً کنار متن است (از 992px) */
+.sc-sp-focus, .sc-sp-writer { display: none; }
+.sc-sp-focus-btn { display: flex; align-items: center; gap: 14px; width: 100%; padding: 16px 18px; border: 0; border-radius: var(--sc-radius); background: none; text-align: start; color: var(--sc-secondary); }
+.sc-sp-focus-btn i { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; width: 42px; height: 42px; border-radius: 12px; background: rgba(67, 212, 119, .12); font-size: 17px; color: var(--sc-primary-dark); transition: background-color .15s, color .15s; }
+.sc-sp-focus-btn strong { display: block; font-size: 14px; }
+.sc-sp-focus-btn small { display: block; margin-top: 2px; font-size: 12px; line-height: 1.7; color: var(--sc-gray); }
+.sc-sp-focus-btn:hover i, .sc-sp-focus-btn:focus-visible i { background: var(--sc-primary); color: #fff; }
+.sc-sp-focus-btn:focus-visible { outline: 2px solid var(--sc-primary); outline-offset: -2px; }
+.sc-sp-writer { align-items: center; gap: 12px; padding: 14px 18px; }
+.sc-sp-writer .sc-sp-avatar { width: 48px; height: 48px; font-size: 18px; box-shadow: none; }
+.sc-sp-writer-name { display: block; font-size: 15px; font-weight: 700; color: var(--sc-secondary); text-decoration: none; }
+a.sc-sp-writer-name:hover { color: var(--sc-primary-dark); }
+.sc-sp-list { padding: 18px; }
+.sc-sp-side-title { margin: 0 0 14px; font-size: 16px; font-weight: 800; color: var(--sc-secondary); }
+:is(.sc-sp-recent, .sc-sp-related) { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.sc-sp-recent a { display: flex; flex-direction: column; gap: 4px; padding: 6px 12px; border-inline-start: 3px solid var(--sc-primary); border-radius: 4px; text-decoration: none; transition: background-color .15s; }
+.sc-sp-recent a:hover, .sc-sp-recent a:focus-visible { background: var(--sc-gray-100); }
+.sc-sp-recent-title { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 14px; font-weight: 600; line-height: 1.8; color: var(--sc-dark-blue); }
+.sc-sp-recent-meta { font-size: 12px; color: var(--sc-gray); }
+.sc-sp-all { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 16px; padding: 9px 12px; border: 1px solid var(--sc-gray-200); border-radius: 10px; font-size: 13px; font-weight: 600; color: var(--sc-secondary); text-decoration: none; transition: border-color .15s, color .15s; }
+.sc-sp-all:hover, .sc-sp-all:focus-visible { border-color: var(--sc-primary); color: var(--sc-primary-dark); }
+.sc-sp-all i { font-size: 11px; }
+.sc-sp-related li + li { padding-top: 10px; border-top: 1px dashed var(--sc-border); }
+.sc-sp-related a { display: flex; align-items: baseline; gap: 10px; font-size: 14px; line-height: 1.8; color: var(--sc-text); text-decoration: none; }
+.sc-sp-related a i { flex: 0 0 auto; font-size: 11px; color: var(--sc-primary); }
+.sc-sp-related a:hover { color: var(--sc-primary-dark); }
+
+/* حالت تمرکز (js/sc-sp.js): ستون کنار پنهان، متن وسط؛ دکمه‌ی خروج شناور پایین صفحه */
+.sc-sp-focus-exit { position: fixed; bottom: 24px; inset-inline-end: 24px; z-index: 1030; display: none; align-items: center; gap: 8px; height: 44px; padding: 0 20px; border: 0; border-radius: 800px; background: var(--sc-secondary); box-shadow: 0 6px 20px rgba(23, 19, 71, .25); font-size: 14px; color: #fff; }
+.sc-sp-focus-exit:hover, .sc-sp-focus-exit:focus-visible { background: var(--sc-dark-blue); }
+.sc-sp.is-focus .sc-sp-side { display: none; }
+.sc-sp.is-focus .sc-sp-focus-exit { display: inline-flex; }
+
+@media (min-width: 768px) {
+    .sc-sp-article { padding: 24px 28px 0; }
+    .sc-sp-foot { margin-inline: -28px; }
+    .sc-sp-foot-row { padding: 16px 28px; }
+    .sc-sp-title { font-size: 24px; }
+    .sc-sp-content { font-size: 16px; }
+    .sc-sp-content h2 { font-size: 22px; }
+    .sc-sp-content h3 { font-size: 19px; }
+    .sc-sp-author, .sc-sp-comments { padding: 24px 28px; }
+}
+@media (min-width: 992px) {
+    .sc-sp-layout { grid-template-columns: minmax(0, 1fr) 300px; align-items: start; }
+    .sc-sp.is-focus .sc-sp-layout { grid-template-columns: minmax(0, 820px); justify-content: center; }
+    .sc-sp-focus { display: block; }
+    .sc-sp-writer { display: flex; }
+    .sc-sp-title { font-size: 26px; }
+}
+@media (min-width: 1200px) {
+    .sc-sp-layout { grid-template-columns: minmax(0, 1fr) 320px; }
+    .sc-sp-article { padding: 28px 32px 0; }
+    .sc-sp-foot { margin-inline: -32px; }
+    .sc-sp-foot-row { padding-inline: 32px; }
+}
+@media (max-width: 767.98px) {
+    .sc-sp-head { align-items: center; text-align: center; }
+    .sc-sp-badges { justify-content: center; }
+    .sc-sp-foot-row { flex-direction: column; justify-content: center; text-align: center; }
+    .sc-sp-info { justify-content: center; }
+    .sc-sp-author { flex-direction: column; text-align: center; }
+    .sc-sp-author-body { flex-basis: auto; align-items: center; }
+}
 @media (prefers-reduced-motion: reduce) {
-    .sc-course-card, a.sc-banner, .sc-topbar-search input, .sc-lesson-chevron, .sc-lesson-play, .sc-chapter-chevron, .sc-cp-more i, .sc-cp-share a, .sc-cp-nav a::before { transition: none; }
+    .sc-course-card, a.sc-banner, .sc-topbar-search input, .sc-lesson-chevron, .sc-lesson-play, .sc-chapter-chevron, .sc-cp-more i, .sc-cp-share a, .sc-cp-nav a::before,
+    .sc-sp-share a, .sc-sp-cat, .sc-sp-copy, .sc-sp-focus-btn i, .sc-sp-recent a, .sc-sp-all { transition: none; }
     .sc-lesson-spinner { animation: none; }
     .sc-course-card:hover, a.sc-banner:hover { transform: none; }
 }
