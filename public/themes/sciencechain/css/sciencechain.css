@@ -1,5 +1,5 @@
 /*
- * قالب ساینس‌چین (فرزند bootstrap-classic) — سربرگ و صفحه‌ی اول به شکل سایت قبلی (Rocket LMS).
+ * قالب ساینس‌چین (فرزند bootstrap-classic) — سربرگ، صفحه‌ی اول، فهرست دوره‌ها، صفحه‌ی دوره و وبلاگ به شکل سایت قبلی (Rocket LMS).
  * اندازه‌ها و رنگ‌ها از خود science-chain.com اندازه‌گیری شده‌اند (۲۰۲۶-۱۲-۰۹، getComputedStyle):
  *   سبز اصلی #43d477، آبی تیره #1f3b64، متن تیره #171347، خاکستری #818894، کارت‌ها گوشه‌ی 15px با سایه‌ی
  *   0 5px 12px rgba(0,0,0,.1)، فاصله‌ی بخش‌ها 120px، عنوان بخش 24px/700.
@@ -25,14 +25,14 @@
 /* ═══════════ عرض محتوا ═══════════
  * حالت پیش‌فرض کاستومایزر «تمام‌عرض» است: body.layout-full-width .container با !important عرض ۱۰۰٪ و پدینگ صفر
  * می‌گیرد (_general_layout_styles). سایت قبلی جعبه‌ای با حداکثر 1140px بود؛ پس فقط در همان حالت، سربرگ و صفحه‌ی
- * اول و فهرست دوره‌ها و بایگانی وبلاگ (هر دو .sc-catalog) عرض‌ها و پدینگ جعبه‌ای Bootstrap را پس می‌گیرند (همان راهی که frontend/team/show قالب پایه رفته).
+ * اول و فهرست دوره‌ها و بایگانی وبلاگ (هر دو .sc-catalog) و صفحه‌ی دوره (.sc-cp) عرض‌ها و پدینگ جعبه‌ای Bootstrap را پس می‌گیرند (همان راهی که frontend/team/show قالب پایه رفته).
  * در حالت‌های دیگر کاستومایزر («شبکه» + «عرض سایت») همان تنظیم برقرار است و این قاعده‌ها کاری نمی‌کنند. */
-body.layout-full-width :is(.sc-topbar, .sc-navbar, .sc-home, .sc-catalog) .container { padding-inline: calc(var(--bs-gutter-x, 1.5rem) * .5) !important; }
-body.layout-full-width :is(.sc-topbar, .sc-navbar, .sc-home, .sc-catalog) .container > .row { margin-inline: calc(-.5 * var(--bs-gutter-x)); }
-@media (min-width: 576px) { body.layout-full-width :is(.sc-topbar, .sc-navbar, .sc-home, .sc-catalog) .container { max-width: 540px !important; } }
-@media (min-width: 768px) { body.layout-full-width :is(.sc-topbar, .sc-navbar, .sc-home, .sc-catalog) .container { max-width: 720px !important; } }
-@media (min-width: 992px) { body.layout-full-width :is(.sc-topbar, .sc-navbar, .sc-home, .sc-catalog) .container { max-width: 960px !important; } }
-@media (min-width: 1200px) { body.layout-full-width :is(.sc-topbar, .sc-navbar, .sc-home, .sc-catalog) .container { max-width: 1140px !important; } }
+body.layout-full-width :is(.sc-topbar, .sc-navbar, .sc-home, .sc-catalog, .sc-cp) .container { padding-inline: calc(var(--bs-gutter-x, 1.5rem) * .5) !important; }
+body.layout-full-width :is(.sc-topbar, .sc-navbar, .sc-home, .sc-catalog, .sc-cp) .container > .row { margin-inline: calc(-.5 * var(--bs-gutter-x)); }
+@media (min-width: 576px) { body.layout-full-width :is(.sc-topbar, .sc-navbar, .sc-home, .sc-catalog, .sc-cp) .container { max-width: 540px !important; } }
+@media (min-width: 768px) { body.layout-full-width :is(.sc-topbar, .sc-navbar, .sc-home, .sc-catalog, .sc-cp) .container { max-width: 720px !important; } }
+@media (min-width: 992px) { body.layout-full-width :is(.sc-topbar, .sc-navbar, .sc-home, .sc-catalog, .sc-cp) .container { max-width: 960px !important; } }
+@media (min-width: 1200px) { body.layout-full-width :is(.sc-topbar, .sc-navbar, .sc-home, .sc-catalog, .sc-cp) .container { max-width: 1140px !important; } }
 
 /* ═══════════ دکمه‌ها ═══════════ */
 .sc-btn {
@@ -483,6 +483,110 @@ a.sc-banner:hover { transform: translateY(-2px); }
 .sc-blog-grid .sc-post-foot { border-top: 1px solid var(--sc-border); }
 .sc-blog-grid .sc-post-title { font-size: 15px; }
 
+/* ═══════════ صفحه‌ی دوره (/course/{slug}، vendor/academy/front/course) ═══════════
+ * پیشوند sc-cp-* (course page)؛ sc-course-* مال کارت دوره است. مثل سایت قبلی: نوار تیره با کاور مات، کارت خرید که روی
+ * نوار می‌نشیند، و بدون تب: اول «ویدیوهای دوره» با متن هر جلسه در <details>، بعد «درباره‌ی این دوره». */
+.sc-cp { padding-bottom: 80px; color: var(--sc-text); }
+.sc-cp-hero { position: relative; overflow: hidden; background: var(--sc-secondary); color: #fff; }
+.sc-cp-hero-bg { position: absolute; inset: -20px; background-size: cover; background-position: center; filter: blur(8px); opacity: .3; }
+.sc-cp-hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(23, 19, 71, .45), rgba(23, 19, 71, .8)); }
+.sc-cp-hero .container { position: relative; z-index: 1; }
+.sc-cp-hero-inner { padding: 36px 0 40px; }
+.sc-cp-crumbs { margin-bottom: 14px; font-size: 13px; }
+.sc-cp-crumbs .breadcrumb { --bs-breadcrumb-divider-color: rgba(255, 255, 255, .5); --bs-breadcrumb-item-active-color: rgba(255, 255, 255, .7); }
+.sc-cp-crumbs a, .sc-cp-hero-meta a { color: #fff; text-decoration: none; }
+.sc-cp-crumbs a:hover, .sc-cp-hero-meta a:hover { color: var(--sc-primary); }
+.sc-cp-title { margin: 0 0 12px; font-size: 28px; font-weight: 700; line-height: 1.6; color: #fff; }
+.sc-cp-excerpt { margin: 0 0 22px; font-size: 15px; line-height: 2; color: rgba(255, 255, 255, .82); }
+.sc-cp-hero-meta { display: flex; flex-wrap: wrap; gap: 10px 26px; margin: 0; padding: 0; list-style: none; font-size: 14px; color: rgba(255, 255, 255, .85); }
+.sc-cp-hero-meta li { display: inline-flex; align-items: center; gap: 8px; }
+.sc-cp-hero-meta i { color: var(--sc-primary); }
+.sc-cp-hero-meta img { width: 32px; height: 32px; border: 2px solid rgba(255, 255, 255, .6); border-radius: 50%; object-fit: cover; }
+
+/* چیدمان: موبایل «خرید، اصلی، کنار»؛ از 992px دوستونه و کارت خرید روی نوار بالا */
+.sc-cp-layout { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "buy" "main" "side"; gap: 30px; padding-top: 30px; }
+.sc-cp-buy { grid-area: buy; }
+.sc-cp-main { grid-area: main; min-width: 0; }
+.sc-cp-side { grid-area: side; display: flex; flex-direction: column; gap: 30px; }
+.sc-cp-box { overflow: hidden; background: #fff; border-radius: var(--sc-radius); box-shadow: var(--sc-card-shadow); }
+
+.sc-cp-buy-media { aspect-ratio: 16 / 9; background: #000; }
+.sc-cp-buy-media :is(video, img) { display: block; width: 100%; height: 100%; object-fit: cover; }
+.sc-cp-buy-body { display: flex; flex-direction: column; gap: 12px; padding: 20px; }
+.sc-cp-buy-body form { margin: 0; }
+.sc-btn-block { display: flex; width: 100%; }
+.sc-cp-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; font-size: 24px; font-weight: 700; color: var(--sc-primary); }
+.sc-cp-price del { font-size: 15px; font-weight: 400; color: var(--sc-gray); }
+.sc-cp-off { padding: 2px 8px; border-radius: 6px; background: #f63c3c; font-size: 12px; color: #fff; }
+.sc-cp-note { font-size: 13px; color: var(--sc-gray); }
+.sc-cp-intro-link { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--sc-secondary); text-decoration: none; }
+.sc-cp-intro-link i { color: var(--sc-primary); }
+.sc-cp-progress-label { display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 13px; color: var(--sc-gray); }
+.sc-cp-progress .progress { height: 8px; --bs-progress-bar-bg: var(--sc-primary); }
+
+.sc-cp-box-title { margin: 0; padding: 18px 20px; border-bottom: 1px solid var(--sc-border); font-size: 16px; font-weight: 700; color: var(--sc-secondary); }
+.sc-cp-specs ul { margin: 0; padding: 6px 20px 12px; list-style: none; }
+.sc-cp-specs li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 0; border-bottom: 1px dashed var(--sc-border); font-size: 14px; }
+.sc-cp-specs li:last-child { border-bottom: 0; }
+.sc-cp-specs li > span:first-child { display: inline-flex; align-items: center; gap: 8px; color: var(--sc-gray); }
+.sc-cp-specs li > span:first-child i { width: 18px; text-align: center; color: var(--sc-primary); }
+.sc-cp-specs li > :last-child { font-weight: 600; color: var(--sc-dark-blue); text-align: end; }
+.sc-cp-specs a { text-decoration: none; }
+.sc-cp-specs a:hover { color: var(--sc-primary); }
+.sc-cp-teacher { display: flex; flex-direction: column; align-items: center; padding: 24px 20px; text-align: center; }
+.sc-cp-teacher img { width: 96px; height: 96px; margin-bottom: 12px; border-radius: 50%; object-fit: cover; }
+.sc-cp-teacher-name { margin: 0 0 4px; font-size: 16px; font-weight: 700; color: var(--sc-secondary); }
+.sc-cp-teacher-role { font-size: 13px; color: var(--sc-gray); }
+.sc-cp-teacher-bio { margin: 12px 0 0; font-size: 13px; line-height: 1.9; }
+.sc-cp-teacher .sc-btn { height: 40px; margin-top: 16px; padding: 0 20px; }
+
+.sc-cp-section + .sc-cp-section { margin-top: 44px; }
+.sc-cp-section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.sc-cp-section-title { margin: 0; font-size: 20px; font-weight: 700; color: var(--sc-secondary); }
+.sc-cp-section-hint { font-size: 13px; color: var(--sc-gray); }
+.sc-cp-empty { color: var(--sc-gray); }
+.sc-cp-about { padding: 24px; background: #fff; border-radius: var(--sc-radius); box-shadow: var(--sc-card-shadow); font-size: 15px; line-height: 2.1; overflow-wrap: break-word; }
+.sc-cp-about img { max-width: 100%; height: auto; border-radius: 10px; }
+.sc-cp-about > :last-child { margin-bottom: 0; }
+
+/* فصل‌ها و جلسه‌ها: ردیف جلسه = [آیکون، عنوان، نشان، فلش آکاردئون] + دکمه‌ی پخش یا قفل */
+.sc-chapter { padding: 16px; background: #fff; border-radius: var(--sc-radius); box-shadow: var(--sc-card-shadow); }
+.sc-chapter + .sc-chapter { margin-top: 20px; }
+.sc-chapter-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.sc-chapter-icon { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 10px; background: rgba(67, 212, 119, .12); color: var(--sc-primary); }
+.sc-chapter-title { flex: 1 1 auto; margin: 0; font-size: 16px; font-weight: 700; line-height: 1.7; color: var(--sc-secondary); }
+.sc-chapter-count { font-size: 12px; color: var(--sc-gray); white-space: nowrap; }
+.sc-lessons { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.sc-lesson { display: flex; align-items: flex-start; gap: 10px; padding: 0 12px; border: 1px solid var(--sc-border); border-radius: 10px; background: #fff; }
+.sc-lesson:has(> details[open]) { border-color: rgba(67, 212, 119, .5); }
+.sc-lesson-main { flex: 1 1 auto; min-width: 0; }
+.sc-lesson-head { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 8px 0; }
+summary.sc-lesson-head { cursor: pointer; list-style: none; }
+summary.sc-lesson-head::-webkit-details-marker { display: none; }
+summary.sc-lesson-head:focus-visible { outline: 2px solid var(--sc-primary); outline-offset: 2px; border-radius: 6px; }
+.sc-lesson-icon { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 50%; background: var(--sc-gray-100); font-size: 13px; color: var(--sc-gray); }
+.sc-lesson.is-open .sc-lesson-icon { background: rgba(67, 212, 119, .12); color: var(--sc-primary); }
+.sc-lesson-title { flex: 1 1 auto; min-width: 0; font-size: 14px; font-weight: 500; line-height: 1.8; color: var(--sc-dark-blue); }
+.sc-lesson-badge { flex: 0 0 auto; padding: 2px 8px; border-radius: 6px; background: rgba(67, 212, 119, .12); font-size: 11px; font-weight: 600; color: #1d7a43; }
+.sc-lesson-done { flex: 0 0 auto; color: var(--sc-primary); }
+.sc-lesson-chevron { flex: 0 0 auto; font-size: 12px; color: var(--sc-gray); transition: transform .2s; }
+details[open] > summary .sc-lesson-chevron { transform: rotate(180deg); }
+.sc-lesson-text { padding: 2px 0 16px; padding-inline-start: 44px; font-size: 14px; line-height: 2; white-space: pre-line; overflow-wrap: anywhere; }
+.sc-lesson-text a { color: var(--sc-primary-dark); }
+.sc-lesson-action { display: flex; flex: 0 0 auto; align-items: center; min-height: 56px; }
+.sc-lesson-play { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 14px; border-radius: 800px; background: var(--sc-primary); box-shadow: var(--sc-primary-shadow); font-size: 13px; color: #fff; text-decoration: none; }
+.sc-lesson-play:hover, .sc-lesson-play:focus-visible { background: var(--sc-primary-dark); color: #fff; }
+.sc-lesson-play i { font-size: 11px; }
+.sc-lesson-lock { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; background: var(--sc-gray-100); font-size: 13px; color: var(--sc-gray); }
+
+@media (min-width: 992px) {
+    .sc-cp-hero-inner { min-height: 250px; padding: 50px 0 60px; max-width: calc(100% - 400px); }
+    .sc-cp-title { font-size: 30px; }
+    .sc-cp-layout { grid-template-columns: minmax(0, 1fr) 370px; grid-template-rows: auto 1fr; grid-template-areas: "main buy" "main side"; padding-top: 40px; }
+    .sc-cp-buy { position: relative; z-index: 2; margin-top: -210px; }
+    .sc-cp-side { align-self: start; }
+}
+
 /* موبایل و تبلت */
 @media (max-width: 991.98px) {
     .sc-hero { padding: 50px 0 100px; }
@@ -512,8 +616,17 @@ a.sc-banner:hover { transform: translateY(-2px); }
     .sc-section-head .sc-btn { height: 40px; padding: 0 16px; font-size: 13px; }
     .sc-pages .pagination { gap: 4px; }
     .sc-pages .page-link { min-width: 34px; height: 34px; padding: 0 6px; font-size: 14px; }
+    .sc-cp-title { font-size: 22px; }
+    .sc-cp-hero-meta { gap: 8px 18px; font-size: 13px; }
+    .sc-chapter { padding: 12px; }
+    .sc-lesson { padding: 0 10px; }
+    .sc-lesson-text { padding-inline-start: 0; }
+}
+@media (max-width: 400px) {
+    .sc-lesson-play { width: 34px; padding: 0; justify-content: center; }
+    .sc-lesson-play span { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-    .sc-course-card, a.sc-banner, .sc-topbar-search input { transition: none; }
+    .sc-course-card, a.sc-banner, .sc-topbar-search input, .sc-lesson-chevron { transition: none; }
     .sc-course-card:hover, a.sc-banner:hover { transform: none; }
 }
