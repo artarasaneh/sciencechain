@@ -25,14 +25,14 @@
 /* ═══════════ عرض محتوا ═══════════
  * حالت پیش‌فرض کاستومایزر «تمام‌عرض» است: body.layout-full-width .container با !important عرض ۱۰۰٪ و پدینگ صفر
  * می‌گیرد (_general_layout_styles). سایت قبلی جعبه‌ای با حداکثر 1140px بود؛ پس فقط در همان حالت، سربرگ و صفحه‌ی
- * اول عرض‌ها و پدینگ جعبه‌ای Bootstrap را پس می‌گیرند (همان راهی که frontend/team/show قالب پایه رفته).
+ * اول و فهرست دوره‌ها عرض‌ها و پدینگ جعبه‌ای Bootstrap را پس می‌گیرند (همان راهی که frontend/team/show قالب پایه رفته).
  * در حالت‌های دیگر کاستومایزر («شبکه» + «عرض سایت») همان تنظیم برقرار است و این قاعده‌ها کاری نمی‌کنند. */
-body.layout-full-width :is(.sc-topbar, .sc-navbar, .sc-home) .container { padding-inline: calc(var(--bs-gutter-x, 1.5rem) * .5) !important; }
-body.layout-full-width :is(.sc-topbar, .sc-navbar, .sc-home) .container > .row { margin-inline: calc(-.5 * var(--bs-gutter-x)); }
-@media (min-width: 576px) { body.layout-full-width :is(.sc-topbar, .sc-navbar, .sc-home) .container { max-width: 540px !important; } }
-@media (min-width: 768px) { body.layout-full-width :is(.sc-topbar, .sc-navbar, .sc-home) .container { max-width: 720px !important; } }
-@media (min-width: 992px) { body.layout-full-width :is(.sc-topbar, .sc-navbar, .sc-home) .container { max-width: 960px !important; } }
-@media (min-width: 1200px) { body.layout-full-width :is(.sc-topbar, .sc-navbar, .sc-home) .container { max-width: 1140px !important; } }
+body.layout-full-width :is(.sc-topbar, .sc-navbar, .sc-home, .sc-catalog) .container { padding-inline: calc(var(--bs-gutter-x, 1.5rem) * .5) !important; }
+body.layout-full-width :is(.sc-topbar, .sc-navbar, .sc-home, .sc-catalog) .container > .row { margin-inline: calc(-.5 * var(--bs-gutter-x)); }
+@media (min-width: 576px) { body.layout-full-width :is(.sc-topbar, .sc-navbar, .sc-home, .sc-catalog) .container { max-width: 540px !important; } }
+@media (min-width: 768px) { body.layout-full-width :is(.sc-topbar, .sc-navbar, .sc-home, .sc-catalog) .container { max-width: 720px !important; } }
+@media (min-width: 992px) { body.layout-full-width :is(.sc-topbar, .sc-navbar, .sc-home, .sc-catalog) .container { max-width: 960px !important; } }
+@media (min-width: 1200px) { body.layout-full-width :is(.sc-topbar, .sc-navbar, .sc-home, .sc-catalog) .container { max-width: 1140px !important; } }
 
 /* ═══════════ دکمه‌ها ═══════════ */
 .sc-btn {
@@ -331,7 +331,7 @@ body.layout-full-width :is(.sc-topbar, .sc-navbar, .sc-home) .container > .row {
     transition: transform .2s, box-shadow .2s;
 }
 .sc-course-card:hover { transform: translateY(-3px); box-shadow: 0 10px 24px 0 rgba(0, 0, 0, .12); }
-.sc-course-media { position: relative; aspect-ratio: 16 / 10; border-radius: var(--sc-radius) var(--sc-radius) 0 0; overflow: hidden; background: var(--sc-gray-200); }
+.sc-course-media { position: relative; aspect-ratio: 16 / 9; border-radius: var(--sc-radius) var(--sc-radius) 0 0; overflow: hidden; background: var(--sc-gray-200); } /* کاورها اغلب ۱۶:۹اند ⇒ بی‌برش */
 .sc-course-media > a { display: block; width: 100%; height: 100%; }
 .sc-course-media img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .sc-course-noimg { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; color: #c3c7cd; font-size: 52px; }
@@ -398,7 +398,7 @@ a.sc-banner:hover { transform: translateY(-2px); }
 
 /* وبلاگ */
 .sc-post-card { display: flex; flex-direction: column; height: 100%; border-radius: var(--sc-radius); background: #fff; box-shadow: var(--sc-card-shadow); }
-.sc-post-media { position: relative; aspect-ratio: 16 / 10; border-radius: var(--sc-radius) var(--sc-radius) 0 0; overflow: hidden; background: var(--sc-gray-200); }
+.sc-post-media { position: relative; aspect-ratio: 16 / 9; border-radius: var(--sc-radius) var(--sc-radius) 0 0; overflow: hidden; background: var(--sc-gray-200); } /* کاورها اغلب ۱۶:۹اند ⇒ بی‌برش */
 .sc-post-media > a { display: block; width: 100%; height: 100%; }
 .sc-post-media img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .sc-post-media img.sc-post-noimg { object-fit: contain; padding: 18%; opacity: .5; }
@@ -414,6 +414,37 @@ a.sc-banner:hover { transform: translateY(-2px); }
 .sc-post-excerpt { margin: 20px 0 0; padding-bottom: 15px; border-bottom: 1px solid var(--sc-border); color: var(--sc-gray); font-size: 14px; line-height: 1.6; }
 .sc-post-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: auto; padding-top: 15px; color: var(--sc-gray); font-size: 14px; font-weight: 500; }
 .sc-post-foot span { display: inline-flex; align-items: center; gap: 6px; }
+
+/* ═══════════ فهرست دوره‌ها (/classes و صفحه‌ی دسته) ═══════════ */
+.sc-catalog { padding: 30px 0 70px; color: var(--sc-text); }
+.sc-catalog .breadcrumb a { color: var(--sc-gray); }
+.sc-catalog .breadcrumb a:hover { color: var(--sc-primary); }
+.sc-catalog .ac-catalog > .h4, .sc-catalog .ac-catalog > h1 { color: var(--sc-secondary); font-size: 24px; font-weight: 700; }
+.sc-catalog-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 14px; margin-bottom: 24px; }
+.sc-catalog-count { color: var(--sc-gray); font-size: 14px; }
+.sc-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.sc-chip {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 6px 12px; border-radius: 20px;
+    background: #e7f9ee; color: #1d7a43; font-size: 13px; text-decoration: none;
+}
+.sc-chip:hover, .sc-chip:focus-visible { background: #d2f3df; color: #145c32; }
+.sc-chip i { font-size: 12px; }
+.sc-catalog-grid .sc-course-meta { font-size: 13px; }
+.sc-catalog-grid .sc-course-meta-sep { margin: 0 10px; }
+.sc-catalog-empty { padding: 60px 0; color: var(--sc-gray); text-align: center; }
+.sc-catalog-empty p { margin-bottom: 16px; }
+.sc-catalog-pages { display: flex; justify-content: center; margin-top: 44px; }
+.sc-catalog-pages nav { width: 100%; }
+.sc-catalog-pages .pagination {
+    --bs-pagination-color: var(--sc-secondary);
+    --bs-pagination-hover-color: var(--sc-primary);
+    --bs-pagination-focus-color: var(--sc-primary);
+    --bs-pagination-active-bg: var(--sc-primary);
+    --bs-pagination-active-border-color: var(--sc-primary);
+    --bs-pagination-border-radius: 8px;
+    margin-bottom: 0;
+}
 
 /* موبایل و تبلت */
 @media (max-width: 991.98px) {
