@@ -113,7 +113,9 @@ if (!function_exists('pbVideoPlayIconHtml')) {
         if ($type === 'library' && !empty($content['playIconClass'])) {
             return '<i class="' . htmlspecialchars($content['playIconClass']) . '" style="font-size:' . $size . ';color:' . $color . '"></i>';
         }
-        return '<i class="mdi mdi-play-circle" style="font-size:' . $size . ';color:' . $color . '"></i>';
+        // 🐛 ۲۰۲۶-۱۲-۰۸: فونت MDI فقط در پنل مدیریت (resources/js/app.js) لود می‌شود، نه روی سایت ⇒ این آیکون پیش‌فرض
+        // روی صفحه‌ی منتشرشده (و کانواس نسخه‌ی ۲ که همان صفحه است) خالی بود. حالا SVG درون‌خطی (شکل Tabler، MIT).
+        return '<svg viewBox="0 0 24 24" width="' . $size . '" height="' . $size . '" style="display:block;width:' . $size . ';height:' . $size . ';color:' . $color . '" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M10 8.5v7l5.5-3.5z" fill="rgba(0,0,0,.55)"/></svg>';
     }
 }
 
@@ -193,6 +195,8 @@ if (!function_exists('pbPointerAnimationCss')) {
                 'grow'      => 'opacity:1;transform:scaleX(0)',
                 'drop-in'   => 'opacity:0;transform:translateY(-6px)',
                 'drop-out'  => 'opacity:0;transform:translateY(6px)',
+                // «None» المنتور: بدون حرکت، فقط ظاهر شدن (transition بعد از خودِ قانون پایه ⇒ این غالب است)
+                'none'      => 'opacity:0;transform:none;transition:none',
             ];
             $hoverByAnim = [
                 'fade'      => 'opacity:1',
@@ -200,6 +204,7 @@ if (!function_exists('pbPointerAnimationCss')) {
                 'grow'      => 'transform:scaleX(1)',
                 'drop-in'   => 'opacity:1;transform:translateY(0)',
                 'drop-out'  => 'opacity:1;transform:translateY(0)',
+                'none'      => 'opacity:1',
             ];
             $rest  = $restByAnim[$animation]  ?? $restByAnim['grow'];
             $hover = $hoverByAnim[$animation] ?? $hoverByAnim['grow'];
@@ -334,6 +339,7 @@ if (!function_exists('pbLoopGridManualQuery')) {
 
         $q = pbLoopGridModelQueryFor($itemType)->whereIn('id', $ids)
             ->orderByRaw('FIELD(id,' . implode(',', $ids) . ')');
+        if (!empty($loopGrid['_taxFilter'])) \Modules\ArtMentor\Support\TaxonomyFilter::apply($q, $itemType, (array) $loopGrid['_taxFilter']);
         $total = (clone $q)->count();
         $items = $q->skip(($page - 1) * $perPage)->take($perPage)->get();
         return [$items, $total];
@@ -349,6 +355,8 @@ if (!function_exists('pbLoopGridRelatedQuery')) {
     function pbLoopGridRelatedQuery(array $loopGrid, int $page, int $perPage): array {
         $itemType = $loopGrid['itemType'] ?? 'posts';
         $refId = (int) ($loopGrid['relatedRefId'] ?? 0);
+        // محصول بدون مرجع دستی ⇒ محصول جاری صفحه‌ی محصول (قالب تک‌محصول، ۲۰۲۶-۱۲-۰۸)
+        if (!$refId && $itemType === 'products') $refId = (int) (\Modules\ArtMentor\Support\ProductTemplate::current()?->id ?? 0);
         if (!$refId) return [collect(), 0];
 
         $dateColumn = 'published_at';
@@ -392,6 +400,7 @@ if (!function_exists('pbLoopGridRelatedQuery')) {
         elseif ($orderBy === 'menu_order' && $itemType === 'pages') $q->orderBy('order_column', $order);
         elseif ($orderBy === 'comment_count' && $itemType === 'posts') $q->withCount('comments')->orderBy('comments_count', $order);
         else $q->orderBy($dateColumn, $order);
+        if (!empty($loopGrid['_taxFilter'])) \Modules\ArtMentor\Support\TaxonomyFilter::apply($q, $itemType, (array) $loopGrid['_taxFilter']);
 
         $total = (clone $q)->count();
         $items = $q->skip(($page - 1) * $perPage)->take($perPage)->get();
@@ -470,6 +479,10 @@ if (!function_exists('pbLoopGridQuery')) {
             // Post سوار می‌شه (همون مفهوم «سنجاق‌شده»، تأییدشده با Schema).
             if (($loopGrid['ignoreSticky'] ?? true) === false) {
                 $q->orderByDesc('is_featured');
+            }
+            // ۲۰۲۶-۱۲-۰۸ — «فقط نوشته‌های ویژه» ویجت «نوشته‌ها» (از ادغام «شبکه/لیست مطالب»، مرتب‌سازی «ویژه»)
+            if (!empty($loopGrid['featuredOnly'])) {
+                $q->where('is_featured', true);
             }
 
             if ($orderBy === 'random') $q->inRandomOrder();
@@ -558,6 +571,14 @@ if (!function_exists('pbLoopGridQuery')) {
         } else {
             return [collect(), 0];
         }
+        // ۲۰۲۶-۱۲-۰۹ — نتایج زنده‌ی ویجت «جستجو» (Support\SearchWidget::find): عبارت جستجو روی همین کوئری
+        if (isset($loopGrid['_search']) && in_array($source, ['posts', 'current_query', 'products', 'projects', 'pages'], true)) {
+            \Modules\ArtMentor\Support\SearchWidget::applyKeyword($q, $source === 'current_query' ? 'posts' : $source, (string) $loopGrid['_search']);
+        }
+        // ۲۰۲۶-۱۲-۰۹ — ویجت «فیلتر طبقه‌بندی» (Support\TaxonomyFilter؛ pbRenderLoopGridItems فیلترهای آدرس را می‌گذارد)
+        if (!empty($loopGrid['_taxFilter'])) {
+            \Modules\ArtMentor\Support\TaxonomyFilter::apply($q, $source === 'current_query' ? 'posts' : $source, (array) $loopGrid['_taxFilter']);
+        }
 
         $total = (clone $q)->count();
         $items = $q->skip($offset + ($page - 1) * $perPage)->take($perPage)->get();
@@ -574,6 +595,9 @@ if (!function_exists('pbProductsQuery')) {
     // «کوئری فعلی» طبق تصمیم کاربر دقیقاً معادل «آخرین محصولات» رفتار
     // می‌کنه (این پروژه صفحه‌ی آرشیو/دسته‌بندیِ قابل‌بیلد ندارد که معنای
     // واقعی Current Query المنتور رو داشته باشه).
+    // ۲۰۲۶-۱۲-۰۸ (ادغام «محصولات حرفه‌ای»/«شبکه محصولات»): منبع «بالاترین امتیاز» و «مرتب با»/«ترتیب»
+    // اضافه شد. orderBy خالی = همان ترتیب قبلی هر منبع (ویجت‌های موجود دست نمی‌خورند)؛ منبع‌هایی که خودشان
+    // ترتیب دارند (پرفروش‌ترین/بالاترین امتیاز/بخش دستی) orderBy را نادیده می‌گیرند.
     function pbProductsQuery(array $content, int $page, int $perPage): array
     {
         $source = $content['querySource'] ?? 'current_query';
@@ -595,7 +619,8 @@ if (!function_exists('pbProductsQuery')) {
 
         if ($source === 'related') {
             $refId = (int) ($content['relatedRefProductId'] ?? 0);
-            $ref   = $refId ? \Modules\Shop\Models\Product::find($refId) : null;
+            // بدون محصول مرجع دستی ⇒ محصول جاری صفحه‌ی محصول (قالب تک‌محصول، ۲۰۲۶-۱۲-۰۸) — «محصولات مرتبط»
+            $ref   = $refId ? \Modules\Shop\Models\Product::find($refId) : \Modules\ArtMentor\Support\ProductTemplate::current();
             if (!$ref) return [collect(), 0];
             $catIds = $ref->categories()->pluck('product_categories.id')->all();
             if (empty($catIds)) return [collect(), 0];
@@ -603,6 +628,7 @@ if (!function_exists('pbProductsQuery')) {
             $q = \Modules\Shop\Models\Product::with('mainImage')->published()
                 ->where('id', '!=', $ref->id)
                 ->whereHas('categories', fn ($c) => $c->whereIn('product_categories.id', $catIds));
+            pbProductsApplyOrder($q, $content);
             $total = (clone $q)->count();
             $items = $q->skip(($page - 1) * $perPage)->take($perPage)->get();
             return [$items, $total];
@@ -615,7 +641,11 @@ if (!function_exists('pbProductsQuery')) {
             $q->featured();
         } elseif ($source === 'best_selling') {
             $q->bestSelling();
-        } else {
+        } elseif ($source === 'top_rated') {
+            $q->topRated();
+        }
+        $ordered = in_array($source, ['best_selling', 'top_rated'], true) || pbProductsApplyOrder($q, $content);
+        if (!$ordered && !in_array($source, ['on_sale', 'featured'], true)) {
             // 'current_query' و 'latest' — هر دو یکسان (توضیح بالا)
             $q->orderByDesc('published_at');
         }
@@ -651,138 +681,97 @@ if (!function_exists('pbProductsQuery')) {
     }
 }
 
-if (!function_exists('pbProductsProQuery')) {
-    // ادامه ۱۸۰ — ویجت مستقل «محصولات حرفه‌ای». برخلاف pbProductsQuery()
-    // (شامل/محروم + شرط/نویسنده + بخش‌دستی/مرتبط)، اینجا فقط یک
-    // queryType واحد انتخاب می‌شه — شکل دیتای این دو ویجت کاملاً فرق
-    // داره، برای همین یک تابع کاملاً جداست، نه گسترش تابع قبلی. هر
-    // گزینه‌ی queryType مستقیم به یک scope/ستون واقعی روی
-    // Modules\Shop\Models\Product وصل می‌شه (تأییدشده با خوندن مستقیم
-    // مدل، نه حدس): featured()، onSale()، bestSelling()، topRated().
-    // «محصولات جدید» نیازی به scope جدا نداره — یعنی تازه‌ترین‌ها، که با
-    // مرتب‌سازی روی published_at به دست میاد. گزینه‌ی «محصولات خاص»
-    // (طبق تأیید کاربر) عمداً ساخته نشد — هیچ فلگ/ستون واقعی‌ای براش
-    // وجود نداره.
-    function pbProductsProQuery(array $content): \Illuminate\Support\Collection
+if (!function_exists('pbProductsApplyOrder')) {
+    /**
+     * «مرتب با»/«ترتیب» ویجت «محصولات» (از «محصولات حرفه‌ای» آمد؛ «قیمت» از «شبکه محصولات»).
+     *
+     * @param  \Illuminate\Database\Eloquent\Builder  $q
+     * @param  array<string, mixed>  $content
+     * @return bool  آیا ترتیبی اعمال شد (orderBy خالی ⇒ false ⇒ ترتیب پیش‌فرض منبع)
+     */
+    function pbProductsApplyOrder($q, array $content): bool
     {
-        $q = \Modules\Shop\Models\Product::with('mainImage')->published();
+        $orderBy = (string) ($content['orderBy'] ?? '');
+        $order   = ($content['order'] ?? 'desc') === 'asc' ? 'asc' : 'desc';
+        match ($orderBy) {
+            'date'       => $q->orderBy('published_at', $order),
+            'id'         => $q->orderBy('id', $order),
+            'title'      => $q->orderBy('title', $order),
+            'price'      => $q->orderBy('price', $order),
+            'popularity' => $q->orderBy('views_count', $order),
+            'random'     => $q->inRandomOrder(),
+            'rating'     => $q->withAvg(['reviews' => fn ($r) => $r->where('status', 'approved')], 'rating')
+                              ->orderBy('reviews_avg_rating', $order),
+            default      => null,
+        };
 
-        $queryType = $content['queryType'] ?? 'all';
-        // ⚠️ 'best_selling' و 'top' هرکدوم به یکی از دو scope
-        // bestSelling()/topRated() وابسته‌ن که خودشون یک ORDER BY
-        // اجباری دارن (این‌ها صرفاً فیلتر نیستن، اساساً «مرتب‌سازی»ان
-        // — bestSelling() حتی هیچ WHERE ای هم نداره). این ORDER اولویت
-        // داره و روی «مرتب با»/«ترتیب» زیر غالب می‌شه؛ برای بقیه‌ی
-        // queryType ها (که فقط فیلترن، نه مرتب‌ساز)، «مرتب با»/«ترتیب»
-        // به‌طور کامل و تمیز اعمال می‌شه.
-        $hasIntrinsicOrder = false;
-        if ($queryType === 'featured') {
-            $q->featured();
-        } elseif ($queryType === 'sale') {
-            $q->onSale();
-        } elseif ($queryType === 'best_selling') {
-            $q->bestSelling();
-            $hasIntrinsicOrder = true;
-        } elseif ($queryType === 'top') {
-            // «حراج» (topCriterion) تعیین می‌کنه منظور از «برتر» دقیقاً
-            // چیه — پرفروش‌ترین‌ها یا بالاترین‌امتیازها (تأییدشده مستقیم
-            // با کاربر: «وقتی حراج رو روی پرفروش می‌ذاریم، محصولات
-            // پرفروش رو نشون می‌ده؛ همین معادله برای امتیاز هم صادقه»).
-            $criterion = $content['topCriterion'] ?? 'best_selling';
-            if ($criterion === 'top_rated') {
-                $q->topRated();
-            } else {
-                $q->bestSelling();
-            }
-            $hasIntrinsicOrder = true;
-        }
-        // 'new' و 'all' → بدون scope خاص، فقط با مرتب‌سازی زیر مشخص می‌شن.
-
-        // فیلتر دسته‌بندی — فقط دسته (نه برچسب؛ طبق درخواست صریح کاربر:
-        // «بر اساس دسته‌بندی محصولات»).
-        $catIds = array_values(array_filter(array_map('intval', array_column((array) ($content['termItems'] ?? []), 'id'))));
-        if ($catIds) {
-            $q->whereHas('categories', fn ($c) => $c->whereIn('product_categories.id', $catIds));
-        }
-
-        if (!$hasIntrinsicOrder) {
-            $orderBy = $content['orderBy'] ?? 'date';
-            $order   = ($content['order'] ?? 'desc') === 'asc' ? 'asc' : 'desc';
-            if ($orderBy === 'random') {
-                $q->inRandomOrder();
-            } elseif ($orderBy === 'popularity') {
-                $q->orderBy('views_count', $order);
-            } elseif ($orderBy === 'title') {
-                $q->orderBy('title', $order);
-            } elseif ($orderBy === 'id') {
-                $q->orderBy('id', $order);
-            } elseif ($orderBy === 'rating') {
-                $q->withAvg(['reviews' => fn ($r) => $r->where('status', 'approved')], 'rating')
-                  ->orderBy('reviews_avg_rating', $order);
-            } else { // 'date'
-                $q->orderBy('published_at', $order);
-            }
-        }
-
-        $limit = max(1, min((int) ($content['limit'] ?? 8), 50));
-
-        return $q->take($limit)->get();
+        return in_array($orderBy, ['date', 'id', 'title', 'price', 'popularity', 'random', 'rating'], true);
     }
 }
 
-if (!function_exists('pbRenderProductsProCard')) {
-    // ادامه ۱۸۱ — کارت محصول به یک هلپر مستقل استخراج شد (قبلاً فقط داخل
-    // pbRenderProductsProGridInner() هاردکد بود) تا هم حالت گرید هم حالت
-    // کاروسل (pbRenderProductsProCarousel) از یک منبع واحد کارت بسازن —
-    // بدون این استخراج، دو رندرر جدا برای کارت داشتیم که می‌تونستن با هم
-    // واگرا بشن، دقیقاً همون کلاس باگ dual-render-path که این پروژه چندبار
-    // بهش برخورده.
-    // ادامه ۱۸۶ — 🐛 رفع باگ واقعی: «یافتن عرض به‌صورت اتوماتیک» اشتباه
-    // به‌عنوان یک تغییر اندازه‌ی خودِ اسلاید تعبیر شده بود. رفتار واقعی
-    // (طبق توضیح دقیق کاربر): وقتی خاموشه (پیش‌فرض)، عنوان محصول همیشه
-    // **یک خط** با «...» جایی که فضا تموم شد نشون داده می‌شه (ارتفاع
-    // ثابت)؛ وقتی روشنه، عنوان کامل (حتی چندخطی) نشون داده می‌شه و
-    // ارتفاع باکسِ همون محصولِ خاص، مستقل از بقیه، بیشتر می‌شه.
-    function pbRenderProductsProCard($prod, bool $truncateTitle = false): string
+if (!function_exists('pbRenderProductCard')) {
+    /**
+     * کارت محصول ویجت «محصولات» — یک منبع برای حالت شبکه و چرخ‌وفلک (و پیش‌نمایش کانواس).
+     *
+     * ۲۰۲۶-۱۲-۰۸ (ادغام «محصولات حرفه‌ای»/«شبکه محصولات»): ظاهر همان کارت قبلی «محصولات» است (تصویر ۲۰۰px،
+     * عنوان/قیمت ۱۴px) به‌علاوه‌ی قلاب‌های `data-pp-part` تب استایل «محصولات حرفه‌ای». گوشه‌ی بالای تصویر با
+     * border-radius خودِ <img> گرد می‌شود و ارتفاع روی خودِ تصویر است (نه لینک دورش) تا «اندازه‌ها»ی بخش «تصویر»
+     * واقعاً اثر کند. overflow:hidden کارت قدیمی می‌ماند (در ستون باریک، متن بلند مثل قبل بریده شود نه این‌که
+     * کارت را پهن کند) مگر وقتی یکی از بخش‌های داخل کارت سایه دارد — آن‌وقت مثل «محصولات حرفه‌ای» حذف می‌شود
+     * تا سایه بریده نشود ($clip، pbProductsCardClips()).
+     *
+     * @param  \Modules\Shop\Models\Product  $prod
+     * @param  bool  $truncateTitle  عنوان یک‌خطی با «…» (چرخ‌وفلک، وقتی «یافتن عرض به‌صورت اتوماتیک» خاموش است)
+     * @param  bool  $showAddToCart  دکمه‌ی «افزودن به سبد خرید» (از «شبکه محصولات»)
+     * @param  bool  $clip  overflow:hidden روی کارت
+     */
+    function pbRenderProductCard($prod, bool $truncateTitle = false, bool $showAddToCart = false, bool $clip = true): string
     {
         $url     = route('shop.show', $prod->slug);
         $imgPath = $prod->mainImage->image_path ?? null;
-        // ادامه ۱۸۹ — data-pp-part روی نقاط موجود، برای پاپ‌آپ عمومیِ
-        // استایلِ اجزا در تب استایل (۱۹ بخش، PART_STYLE_KEYS در
-        // pagebuilder.js). فقط بخش‌هایی که واقعاً مارک‌آپ دارن attribute
-        // می‌گیرن — بقیه (ستاره‌ها/نشان‌حراجی/سبد/آیکون‌ها/نمایش‌سریع/
-        // علاقه‌مندی‌ها) طبق تأیید صریح کاربر فعلاً بدون hook می‌مونن.
-        // 🐛 باگ واقعی رفع شد (گزارش کاربر، هنوز باز مونده بود بعد از تلاش
-        // قبلی): «overflow:hidden» — چه مستقیم روی «کانتینر» چه یک wrapper
-        // داخلیِ دورِ کل محتوا — هر سایه‌ای رو که روی *هر* بخشِ داخلِ همون
-        // overflow باشه می‌بره (نه فقط سایه‌ی خودِ کانتینر؛ سایه‌ی تصویر/
-        // عنوان/قیمت هم اگه داخل یک overflow:hidden مشترک باشن، بریده
-        // می‌شن). رفع نهایی: هیچ‌جای این کارت دیگه overflow:hidden نداره.
-        // برای گردکردن گوشه‌ی بالای تصویر (تنها دلیل اصلیِ وجود اون
-        // overflow قبلی)، به‌جای clip با یک wrapper، مستقیم border-radius
-        // روی خودِ <img>/پلیس‌هولدر اعمال می‌شه — برای یک المان جایگزین‌شونده
-        // (replaced element) مثل <img>، border-radius خودش محتوای تصویر رو
-        // به شکل گرد clip می‌کنه، بدون نیاز به overflow:hidden؛ و برخلاف
-        // overflow:hidden، border-radius هیچ‌وقت سایه‌ی خودِ همون المان رو
-        // نمی‌بره — یعنی هم گوشه‌ی گرد هم سایه‌ی آزاد، هر دو با هم، روی
-        // همون یک المان.
         $imgHtml = $imgPath
-            ? "<a href=\"{$url}\" style=\"display:block;height:180px\"><img data-pp-part=\"image\" src=\"" . asset('storage/' . $imgPath) . "\" alt=\"" . htmlspecialchars($prod->title) . "\" loading=\"lazy\" style=\"width:100%;height:100%;object-fit:cover;display:block;border-radius:10px 10px 0 0\"></a>"
-            : "<div data-pp-part=\"image\" style=\"background:#f1f5f9;height:180px;display:flex;align-items:center;justify-content:center;border-radius:10px 10px 0 0\"><i class=\"fa-solid fa-box\" style=\"font-size:28px;color:#94a3b8\"></i></div>";
+            ? "<a href=\"{$url}\" style=\"display:block\"><img data-pp-part=\"image\" src=\"" . asset('storage/' . $imgPath) . "\" alt=\"" . htmlspecialchars($prod->title) . "\" loading=\"lazy\"" . pbImageSizeAttrs($imgPath) . " style=\"width:100%;height:200px;object-fit:cover;display:block;border-radius:10px 10px 0 0\"></a>"
+            : "<div data-pp-part=\"image\" style=\"background:#f1f5f9;height:200px;display:flex;align-items:center;justify-content:center;border-radius:10px 10px 0 0\"><i class=\"fa-solid fa-box\" style=\"font-size:32px;color:#94a3b8\"></i></div>";
         $cmpHtml = '';
         if ($prod->compare_price && $prod->compare_price > $prod->price) {
-            $cmpHtml = "<span data-pp-part=\"price-regular\" style=\"font-size:11px;color:#94a3b8;text-decoration:line-through;margin-right:6px\">" . number_format($prod->compare_price) . " تومان</span>";
+            $cmpHtml = "<span data-pp-part=\"price-regular\" style=\"font-size:11px;color:#94a3b8;text-decoration:line-through;margin-right:6px\">" . \App\Support\Price::format($prod->compare_price) . "</span>";
         }
-        $titleStyle = 'font-size:13px;font-weight:700;color:#1e293b;line-height:1.4';
+        $titleStyle = 'font-size:14px;font-weight:700;color:#1e293b;line-height:1.4';
         if ($truncateTitle) {
             $titleStyle .= ';white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
         }
-        return "<div data-pp-part=\"container\" style=\"border:1px solid #e2e8f0;border-radius:10px;background:#fff;height:100%\">"
+        // پیوند به صفحه‌ی محصول (رفتار «شبکه محصولات» قدیمی): محصول متغیر بدون انتخاب گزینه به سبد نمی‌رود
+        $cartHtml = $showAddToCart
+            ? "<a data-pp-part=\"add-to-cart\" href=\"{$url}\" title=\"افزودن به سبد خرید\" style=\"display:block;margin-top:10px;background:#1967d2;color:#fff;border-radius:6px;padding:8px;text-align:center;font-size:12px;text-decoration:none;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis\">افزودن به سبد خرید</a>"
+            : '';
+        // box-sizing صریح: height:100% در خانه‌ی گرید + کادر ۱px بدون آن (قالب بدون reset) ۲px بیرون می‌زد
+        $clipCss = $clip ? 'overflow:hidden;' : '';
+        return "<div data-pp-part=\"container\" style=\"box-sizing:border-box;{$clipCss}border:1px solid #e2e8f0;border-radius:10px;background:#fff;height:100%\">"
              . $imgHtml
              . "<div style=\"padding:12px\">"
              . "<a href=\"{$url}\" style=\"text-decoration:none\"><div data-pp-part=\"title\" style=\"{$titleStyle}\">" . htmlspecialchars($prod->title) . "</div></a>"
-             . "<div style=\"margin-top:6px\">{$cmpHtml}<span data-pp-part=\"price-current\" style=\"font-size:13px;color:#1967d2;font-weight:700\">" . number_format($prod->price) . " تومان</span></div>"
+             . "<div style=\"margin-top:6px\">{$cmpHtml}<span data-pp-part=\"price-current\" style=\"font-size:14px;color:#1967d2;font-weight:700\">" . \App\Support\Price::format($prod->price) . "</span></div>"
+             . $cartHtml
              . "</div></div>";
+    }
+}
+
+if (!function_exists('pbProductsCardClips')) {
+    /**
+     * آیا کارت محصول overflow:hidden بگیرد؟ نه، اگر یکی از بخش‌های داخل کارت (تصویر/عنوان/قیمت‌ها/دکمه) در
+     * «استایل اجزا» سایه دارد (همان رفع «سایه‌ی بریده» محصولات حرفه‌ای).
+     *
+     * @param  array<string, mixed>  $content
+     */
+    function pbProductsCardClips(array $content): bool
+    {
+        foreach (['image', 'title', 'priceRegular', 'priceCurrent', 'addToCart'] as $part) {
+            if (pbShadowMaxExtent((array) ($content['partStyles'][$part] ?? [])) > 0) {
+                return false;
+            }
+        }
+
+        return true;
     }
 }
 
@@ -892,21 +881,20 @@ if (!function_exists('pbBuildProductsProDotsHtml')) {
     }
 }
 
-if (!function_exists('pbRenderProductsProCarousel')) {
+if (!function_exists('pbRenderProductsCarousel')) {
     // ادامه ۱۸۱ — آکاردئون «چرخ و فلک». عیناً همون معماری
     // pbRenderLoopCarouselItems() (کلون‌پدینگ برای حلقه‌ی بی‌نهایت واقعی +
     // موتور JS/CSS از‌قبل‌ساخته‌شده‌ی .pb-loop-carousel-*)، فقط به‌جای
-    // «رکورد قالب حلقه»، مستقیم کارت محصول واقعی (pbRenderProductsProCard)
+    // «رکورد قالب حلقه»، مستقیم کارت محصول واقعی (pbRenderProductCard)
     // به‌عنوان اسلاید. موتور JS در render.blade.php کاملاً عمومیه (فقط با
     // id/کلاس/data-* کار می‌کنه، هیچ فرضی درباره‌ی loop-grid نداره) — پس
     // اینجا هیچ کد JS جدیدی لازم نیست، فقط باید همون ساختار HTML دقیق
     // تولید بشه.
-    function pbRenderProductsProCarousel(array $content, string $widgetId = ''): string
+    // ۲۰۲۶-۱۲-۰۸ — از «محصولات حرفه‌ای» به «محصولات» منتقل شد؛ محصولات را pbRenderProductsGridInner() می‌دهد.
+    function pbRenderProductsCarousel(array $content, string $widgetId, \Illuminate\Support\Collection $items): string
     {
-        $items = pbProductsProQuery($content);
-        if ($items->isEmpty()) {
-            return '<div style="text-align:center;padding:40px 20px;color:#94a3b8">موردی برای نمایش وجود ندارد</div>';
-        }
+        $showCart = !empty($content['showAddToCart']);
+        $clip     = pbProductsCardClips($content);
 
         $c          = $content['carousel'] ?? [];
         $spv        = max(1, (int) ($c['slidesPerView'] ?? 4));
@@ -964,14 +952,14 @@ if (!function_exists('pbRenderProductsProCarousel')) {
         $crossAxisSafe = $vertical ? 'min-height:0' : 'min-width:0';
         $truncateTitle = !$autoWidth;
 
-        $renderSlide = function (array $group, bool $isClone) use ($slideFlex, $crossAxisSafe, $rows, $gap, $vertical, $truncateTitle) {
+        $renderSlide = function (array $group, bool $isClone) use ($slideFlex, $crossAxisSafe, $rows, $gap, $vertical, $truncateTitle, $showCart, $clip) {
             $ariaHidden = $isClone ? ' aria-hidden="true"' : '';
             if ($rows <= 1) {
-                $inner = pbRenderProductsProCard($group[0], $truncateTitle);
+                $inner = pbRenderProductCard($group[0], $truncateTitle, $showCart, $clip);
             } else {
                 $cardsHtml = '';
                 foreach ($group as $p) {
-                    $cardsHtml .= '<div style="margin-bottom:' . $gap . 'px">' . pbRenderProductsProCard($p, $truncateTitle) . '</div>';
+                    $cardsHtml .= '<div style="margin-bottom:' . $gap . 'px">' . pbRenderProductCard($p, $truncateTitle, $showCart, $clip) . '</div>';
                 }
                 $cardsHtml = rtrim($cardsHtml, '');
                 $inner = '<div style="display:flex;flex-direction:column">' . $cardsHtml . '</div>';
@@ -1145,7 +1133,7 @@ if (!function_exists('pbPartStyleSelectorSuffix')) {
     {
         return match ($key) {
             'container'     => '[data-pp-part="container"]',
-            'collection'    => $carouselMode ? '.pb-loop-carousel-track' : '.pb-products-pro-grid',
+            'collection'    => $carouselMode ? '.pb-loop-carousel-track' : '.pb-products-grid',
             'image'         => '[data-pp-part="image"]',
             'title'         => '[data-pp-part="title"]',
             'priceRegular'  => '[data-pp-part="price-regular"]',
@@ -1156,7 +1144,8 @@ if (!function_exists('pbPartStyleSelectorSuffix')) {
             'arrowNext'     => '[data-pp-part="arrow-next"]',
             'dotsContainer' => '.pb-loop-carousel-dots',
             'dot'           => '.pb-loop-carousel-dot',
-            default         => null, // stars/saleBadge/addToCart/viewCart/icons/quickView/wishlist
+            'addToCart'     => '[data-pp-part="add-to-cart"]',
+            default         => null, // stars/saleBadge/viewCart/icons/quickView/wishlist
         };
     }
 }
@@ -1206,7 +1195,7 @@ if (!function_exists('pbPartStyleDeclarations')) {
     // آرایه‌ی "property:value !important" تبدیل می‌کنه. فقط فیلدهای
     // واقعاً پرشده رو emit می‌کنه (خالی/null = بدون اثر، همون قرارداد
     // سراسری پروژه). $important همیشه true — چون این قوانین باید روی
-    // inline styleِ از‌قبل‌موجودِ pbRenderProductsProCard() غالب بشن
+    // inline styleِ از‌قبل‌موجودِ pbRenderProductCard() غالب بشن
     // (دقیقاً همون دلیلِ !important در pbBuildCustomCss/pbBuildResponsiveCss).
     function pbPartStyleDeclarations(array $side, ?string $bp): array
     {
@@ -1378,17 +1367,17 @@ if (!function_exists('pbPartStyleDeclarations')) {
     }
 }
 
-if (!function_exists('pbBuildProductsProPartStyleCss')) {
+if (!function_exists('pbBuildProductsPartStyleCss')) {
     // ادامه ۱۸۹ — تب استایل «محصولات حرفه‌ای»، پاپ‌آپ عمومیِ استایلِ
     // اجزا. یک <style> کامل (عادی + هاور واقعی + @media تبلت/موبایل)
-    // مستقیم داخل خروجی pbRenderProductsProGridInner() تزریق می‌شه —
+    // مستقیم داخل خروجی pbRenderProductsGridInner() تزریق می‌شه —
     // چون هم سایت منتشرشده هم endpoint پیش‌نمایش کانواس از همین یک تابع
-    // می‌خونن (productsProPreview()، معماری از‌قبل‌تأییدشده)، این CSS
+    // می‌خونن (productsPreview()، معماری از‌قبل‌تأییدشده)، این CSS
     // بدون هیچ مکانیزم JS جدا هم روی سایت هم کانواس اعمال می‌شه؛ و چون
     // این HTML واقعیه (نه یک شبیه‌سازیِ JS-templated)، هاورِ واقعیِ موس
     // در کانواس هم خودش‌به‌خود همین قانون :hover رو trigger می‌کنه —
     // نیازی به مکانیزم hoverPreviewId مصنوعی نیست.
-    function pbBuildProductsProPartStyleCss(array $content, string $widgetId): string
+    function pbBuildProductsPartStyleCss(array $content, string $widgetId): string
     {
         $partStyles = $content['partStyles'] ?? [];
         if (empty($partStyles) || $widgetId === '') return '';
@@ -1475,37 +1464,6 @@ if (!function_exists('pbBuildProductsProPartStyleCss')) {
     }
 }
 
-if (!function_exists('pbRenderProductsProGridInner')) {
-    // ادامه ۱۸۰/۱۸۱ — رندر «محصولات حرفه‌ای». وقتی «چرخ فلک؟» فعاله،
-    // دیسپچ کامل به pbRenderProductsProCarousel() می‌شه (همون یک منبع
-    // مشترک که هم سایت منتشرشده هم پیش‌نمایش کانواس صدا می‌زنن —
-    // canvas-live-parity رایگان، بدون نیاز به یک مسیر جدا). ادامه ۱۸۹ —
-    // pbBuildProductsProPartStyleCss() همیشه اول صدا زده می‌شه (چه گرید
-    // چه کاروسل) تا CSS اجزا هم به هر دو حالت برسه.
-    function pbRenderProductsProGridInner(array $content, string $widgetId = ''): string
-    {
-        $partCss = pbBuildProductsProPartStyleCss($content, $widgetId);
-
-        if (!empty($content['carouselEnabled'])) {
-            return $partCss . pbRenderProductsProCarousel($content, $widgetId);
-        }
-
-        $items = pbProductsProQuery($content);
-
-        if ($items->isEmpty()) {
-            return '<div style="text-align:center;padding:40px 20px;color:#94a3b8">موردی برای نمایش وجود ندارد</div>';
-        }
-
-        $html = $partCss . '<div class="pb-products-pro-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px">' . "\n";
-        foreach ($items as $prod) {
-            $html .= pbRenderProductsProCard($prod) . "\n";
-        }
-        $html .= "</div>\n";
-
-        return $html;
-    }
-}
-
 if (!function_exists('pbRenderProductsGridInner')) {
     // ادامه ۱۷۸ — قانون دائمی canvas-live-parity: این تابع خودِ محتوای
     // گرید محصولات رو تولید می‌کنه (بدون هیچ wrapper سطح-ویجتی — نه
@@ -1525,29 +1483,34 @@ if (!function_exists('pbRenderProductsGridInner')) {
         $pPageParam  = 'products_page_' . $widgetId;
         $pPage       = $pPagination ? max(1, (int) request()->query($pPageParam, 1)) : 1;
 
+        $pCarousel   = !empty($content['carouselEnabled']);
+        if ($pCarousel) {
+            $pPagination = false;
+            $pPage       = 1;
+        }
+
         [$pItems, $pTotal] = pbProductsQuery($content, $pPage, $pPerPage);
 
         if ($pItems->isEmpty()) {
+            // «محصولات مرتبط» بی‌نتیجه (۲۰۲۶-۱۲-۰۸): روی سایت کل بخشش (با تیتر «محصولات مرتبط») پنهان می‌شود
+            // (runtime.css با :has)؛ فقط کانواس این یادداشت را نشان می‌دهد (_canvas_frame_head) تا بخش قابل انتخاب بماند.
+            if (($content['querySource'] ?? '') === 'related') {
+                return '<div class="pb-related-empty" data-pb-related-empty>محصول مرتبطی برای این محصول نیست؛ این بخش روی سایت نمایش داده نمی‌شود.</div>';
+            }
             return '<div style="text-align:center;padding:40px 20px;color:#94a3b8">موردی برای نمایش وجود ندارد</div>';
         }
 
-        $html = "<div class=\"pb-products-grid\" style=\"display:grid;grid-template-columns:repeat({$pColumns},1fr);gap:16px\">\n";
+        // تب استایل (۱۹ بخش، از «محصولات حرفه‌ای») — هم شبکه هم چرخ‌وفلک
+        $html = pbBuildProductsPartStyleCss($content, $widgetId);
+        if ($pCarousel) {
+            return $html . pbRenderProductsCarousel($content, $widgetId, $pItems);
+        }
+
+        $pShowCart = !empty($content['showAddToCart']);
+        $pClip     = pbProductsCardClips($content);
+        $html .= "<div class=\"pb-products-grid\" style=\"display:grid;grid-template-columns:repeat({$pColumns},minmax(0,1fr));gap:16px\">\n";
         foreach ($pItems as $pProd) {
-            $pUrl     = route('shop.show', $pProd->slug);
-            $pImgPath = $pProd->mainImage->image_path ?? null;
-            $pImgHtml = $pImgPath
-                ? "<a href=\"{$pUrl}\" style=\"display:block;overflow:hidden;height:200px\"><img src=\"" . asset('storage/' . $pImgPath) . "\" alt=\"" . htmlspecialchars($pProd->title) . "\" loading=\"lazy\"" . pbImageSizeAttrs($pImgPath) . " style=\"width:100%;height:100%;object-fit:cover;display:block\"></a>"
-                : "<div style=\"background:#f1f5f9;height:200px;display:flex;align-items:center;justify-content:center\"><i class=\"fa-solid fa-box\" style=\"font-size:32px;color:#94a3b8\"></i></div>";
-            $pCmpHtml = '';
-            if ($pProd->compare_price && $pProd->compare_price > $pProd->price) {
-                $pCmpHtml = "<span style=\"font-size:11px;color:#94a3b8;text-decoration:line-through;margin-right:6px\">" . number_format($pProd->compare_price) . " تومان</span>";
-            }
-            $html .= "<div style=\"border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;background:#fff\">"
-                   . $pImgHtml
-                   . "<div style=\"padding:12px\">"
-                   . "<a href=\"{$pUrl}\" style=\"text-decoration:none\"><div style=\"font-size:14px;font-weight:700;color:#1e293b;line-height:1.4\">" . htmlspecialchars($pProd->title) . "</div></a>"
-                   . "<div style=\"margin-top:6px\">{$pCmpHtml}<span style=\"font-size:14px;color:#1967d2;font-weight:700\">" . number_format($pProd->price) . " تومان</span></div>"
-                   . "</div></div>\n";
+            $html .= pbRenderProductCard($pProd, false, $pShowCart, $pClip) . "\n";
         }
         $html .= "</div>\n";
 
@@ -1583,219 +1546,6 @@ if (!function_exists('pbRenderProductsGridInner')) {
     }
 }
 
-if (!function_exists('pbRenderPostsGridInner')) {
-    // ۲۰۲۶-۱۰-۱۸ — همون قانون canvas-live-parity: این تابع خودِ محتوای شبکه‌ی
-    // مطالب رو تولید می‌کنه؛ هم pbRenderWidget()'s case 'posts-grid' (سایت
-    // منتشرشده) هم PageBuilderController::postsGridPreview() (endpoint
-    // پیش‌نمایش زنده‌ی کانواس) از همین یک تابع مشترک استفاده می‌کنن — قبلاً
-    // این منطق inline داخل همون case بود و کانواس به‌جاش یک placeholder
-    // ساختگی («عنوان مطلب نمونه») نشون می‌داد.
-    function pbRenderPostsGridInner(array $content): string
-    {
-        $html = '';
-        $pgCount      = max(1, min((int)($content['count']     ?? 6), 24));
-        $pgColumns    = max(1, min((int)($content['columns']   ?? 3), 6));
-        $pgOrderBy    = $content['orderBy']   ?? 'latest';
-        $pgCatSlug    = trim($content['category'] ?? '');
-        $pgShowImg    = ($content['showImage']    ?? true) !== false;
-        $pgShowExc    = ($content['showExcerpt']  ?? true) !== false;
-        $pgShowDate   = ($content['showDate']     ?? true) !== false;
-        $pgShowCat    = ($content['showCategory'] ?? true) !== false;
-        $pgShowAuth   = !empty($content['showAuthor']);
-        $pgBtnText    = htmlspecialchars($content['btnText']   ?? 'بیشتر بخوانید');
-        $pgTitle      = htmlspecialchars($content['title']     ?? '');
-        $pgCardBg     = htmlspecialchars($content['cardBg']    ?? '#ffffff');
-        $pgCardRadius = (int)($content['cardRadius'] ?? 10);
-
-        // کوئری مطالب از دیتابیس
-        $pgQuery = \App\Models\Post::published()->with(['category', 'user']);
-        if ($pgCatSlug) {
-            $pgCat = \App\Models\Category::where('slug', $pgCatSlug)->first();
-            if ($pgCat) $pgQuery->where('category_id', $pgCat->id);
-        }
-        if ($pgOrderBy === 'popular')  $pgQuery->orderByDesc('view_count');
-        elseif ($pgOrderBy === 'featured') $pgQuery->where('is_featured', true)->orderByDesc('published_at');
-        else $pgQuery->orderByDesc('published_at');
-        $pgPosts = $pgQuery->limit($pgCount)->get();
-        if ($pgPosts->isEmpty()) return '';
-
-        if ($pgTitle) {
-            $html .= "<h2 style=\"font-size:22px;font-weight:700;color:#1e293b;margin:0 0 20px;text-align:right\">{$pgTitle}</h2>\n";
-        }
-        $html .= "<div style=\"display:grid;grid-template-columns:repeat({$pgColumns},1fr);gap:20px\">\n";
-        foreach ($pgPosts as $pgPost) {
-            $pgUrl    = route('blog.show', $pgPost->slug);
-            $pgImgHtml = '';
-            if ($pgShowImg) {
-                if ($pgPost->featured_image) {
-                    $pgImgUrl  = asset('storage/' . $pgPost->featured_image);
-                    $pgImgHtml = "<a href=\"{$pgUrl}\" style=\"display:block;overflow:hidden;height:180px\">"
-                               . "<img src=\"{$pgImgUrl}\" alt=\"" . htmlspecialchars($pgPost->title) . "\" loading=\"lazy\""
-                               . pbImageSizeAttrs($pgPost->featured_image)
-                               . " style=\"width:100%;height:100%;object-fit:cover;display:block\"></a>";
-                } else {
-                    $pgImgHtml = "<div style=\"background:#f1f5f9;height:180px;display:flex;align-items:center;justify-content:center\">"
-                               . "<i class=\"fa-regular fa-image\" style=\"font-size:32px;color:#94a3b8\"></i></div>";
-                }
-            }
-            $pgCatHtml = '';
-            if ($pgShowCat && $pgPost->category) {
-                $pgCatUrl  = route('category.show', $pgPost->category->slug);
-                $pgCatHtml = "<a href=\"{$pgCatUrl}\" style=\"font-size:12px;color:#6366f1;text-decoration:none;font-weight:600\">"
-                           . htmlspecialchars($pgPost->category->name) . "</a>";
-            }
-            $pgDateHtml = '';
-            if ($pgShowDate && $pgPost->published_at) {
-                $pgDateHtml = "<div style=\"font-size:11px;color:#94a3b8;margin-top:4px\">"
-                            . $pgPost->published_at->format('Y/m/d') . "</div>";
-            }
-            $pgExcHtml = '';
-            if ($pgShowExc && $pgPost->excerpt) {
-                $pgExcHtml = "<div style=\"font-size:13px;color:#6b7280;line-height:1.7;margin-top:6px\">"
-                           . htmlspecialchars(\Illuminate\Support\Str::limit($pgPost->excerpt, 80)) . "</div>";
-            }
-            $pgAuthHtml = '';
-            if ($pgShowAuth && $pgPost->user) {
-                $pgAuthHtml = "<div style=\"font-size:11px;color:#6b7280;margin-top:4px\">"
-                            . htmlspecialchars($pgPost->user->name) . "</div>";
-            }
-            $html .= "<div style=\"border:1px solid #e2e8f0;border-radius:{$pgCardRadius}px;overflow:hidden;background:{$pgCardBg}\">"
-                   . $pgImgHtml
-                   . "<div style=\"padding:14px\">"
-                   . ($pgCatHtml   ? "<div style=\"margin-bottom:5px\">{$pgCatHtml}</div>" : '')
-                   . "<a href=\"{$pgUrl}\" style=\"text-decoration:none\">"
-                   . "<div style=\"font-size:15px;font-weight:700;color:#1e293b;line-height:1.5\">" . htmlspecialchars($pgPost->title) . "</div>"
-                   . "</a>"
-                   . $pgDateHtml . $pgAuthHtml . $pgExcHtml
-                   . "<a href=\"{$pgUrl}\" style=\"display:inline-block;margin-top:10px;font-size:12px;color:#6366f1;font-weight:600\">{$pgBtnText} &larr;</a>"
-                   . "</div></div>\n";
-        }
-        $html .= "</div>\n";
-
-        return $html;
-    }
-}
-
-if (!function_exists('pbRenderPostsListInner')) {
-    // ۲۰۲۶-۱۰-۱۸ — عیناً همون canvas-live-parity بالا، برای ویجت «لیست
-    // مطالب». $widgetId فقط برای ساخت query-param صفحه‌بندی
-    // (posts_page_{id}) لازم است — عیناً همون قرارداد pbRenderProductsGridInner.
-    function pbRenderPostsListInner(array $content, string $widgetId = ''): string
-    {
-        $html = '';
-        $plCount        = max(1, min((int)($content['count']     ?? 5), 20));
-        $plOrderBy      = $content['orderBy']   ?? 'latest';
-        $plCatSlug      = trim($content['category'] ?? '');
-        $plShowImg      = ($content['showImage']    ?? true) !== false;
-        $plShowExc      = ($content['showExcerpt']  ?? true) !== false;
-        $plShowDate     = ($content['showDate']     ?? true) !== false;
-        $plShowCat      = ($content['showCategory'] ?? true) !== false;
-        $plShowAuth     = !empty($content['showAuthor']);
-        $plDivider      = ($content['divider'] ?? true) !== false;
-        $plImgW         = (int)($content['imageWidth'] ?? 120);
-        $plImgH         = (int)($content['imgHeight']  ?? 90);
-        $plExcWords       = max(1, (int)($content['excerptWords'] ?? 20));
-        $plShowReadMore   = ($content['showReadMore'] ?? true) !== false;
-        $plBtnText        = htmlspecialchars($content['btnText'] ?? 'بیشتر بخوانید');
-        $plNoResultsMsg   = htmlspecialchars($content['noResultsMessage'] ?? 'موردی یافت نشد');
-        $plPaginationType = $content['paginationType'] ?? 'none';
-
-        $plQuery = \App\Models\Post::published()->with(['category', 'user']);
-        if ($plCatSlug) {
-            $plCatM = \App\Models\Category::where('slug', $plCatSlug)->first();
-            if ($plCatM) $plQuery->where('category_id', $plCatM->id); else $plQuery->whereRaw('1=0');
-        }
-        if ($plOrderBy === 'popular')  $plQuery->orderByDesc('view_count');
-        elseif ($plOrderBy === 'featured') $plQuery->where('is_featured', true)->orderByDesc('published_at');
-        else $plQuery->orderByDesc('published_at');
-
-        $plPageParam = 'posts_page_' . $widgetId;
-        $plPage = 1;
-        if ($plPaginationType === 'numbers') {
-            $plPage = max(1, (int) request()->query($plPageParam, 1));
-        }
-        $plTotal = (clone $plQuery)->count();
-        $plPosts = $plQuery->skip(($plPage - 1) * $plCount)->limit($plCount)->get();
-
-        if ($plPosts->isEmpty()) {
-            $html .= '<div style="text-align:center;padding:30px 20px;color:#94a3b8;font-size:13px">' . $plNoResultsMsg . '</div>';
-            return $html;
-        }
-
-        $html .= "<div>\n";
-        foreach ($plPosts as $idx => $plPost) {
-            $plUrl       = route('blog.show', $plPost->slug);
-            $plBorder    = ($plDivider && $idx < $plPosts->count() - 1) ? 'border-bottom:1px solid #f1f5f9' : '';
-            $plImgHtml   = '';
-            if ($plShowImg) {
-                if ($plPost->featured_image) {
-                    $plImgSrc  = asset('storage/' . $plPost->featured_image);
-                    $plImgHtml = "<a href=\"{$plUrl}\" style=\"display:block;flex-shrink:0;width:{$plImgW}px;height:{$plImgH}px;overflow:hidden;border-radius:6px\">"
-                               . "<img src=\"{$plImgSrc}\" alt=\"" . htmlspecialchars($plPost->title) . "\" loading=\"lazy\""
-                               . " style=\"width:100%;height:100%;object-fit:cover;display:block\"></a>";
-                } else {
-                    $plImgHtml = "<div style=\"flex-shrink:0;width:{$plImgW}px;height:{$plImgH}px;background:#f1f5f9;border-radius:6px;"
-                               . "display:flex;align-items:center;justify-content:center\">"
-                               . "<i class=\"fa-regular fa-image\" style=\"font-size:20px;color:#94a3b8\"></i></div>";
-                }
-            }
-            $plCatHtml  = '';
-            if ($plShowCat && $plPost->category) {
-                $plCatUrl  = route('category.show', $plPost->category->slug);
-                $plCatHtml = "<a href=\"{$plCatUrl}\" style=\"font-size:11px;color:#6366f1;text-decoration:none;font-weight:600;display:block;margin-bottom:3px\">"
-                           . htmlspecialchars($plPost->category->name) . "</a>";
-            }
-            $plDateHtml  = '';
-            if ($plShowDate && $plPost->published_at) {
-                $plDateHtml = "<div style=\"font-size:10px;color:#94a3b8;margin-top:3px\">"
-                            . $plPost->published_at->format('Y/m/d') . "</div>";
-            }
-            $plAuthHtml = '';
-            if ($plShowAuth && $plPost->user) {
-                $plAuthHtml = "<div style=\"font-size:10px;color:#6b7280;margin-top:2px\">"
-                            . htmlspecialchars($plPost->user->name) . "</div>";
-            }
-            $plExcHtml   = '';
-            if ($plShowExc && $plPost->excerpt) {
-                $plExcHtml = "<div style=\"font-size:12px;color:#6b7280;line-height:1.6;margin-top:3px\">"
-                           . htmlspecialchars(\Illuminate\Support\Str::words($plPost->excerpt, $plExcWords, '...')) . "</div>";
-            }
-            $plReadMoreHtml = '';
-            if ($plShowReadMore) {
-                $plReadMoreHtml = "<a href=\"{$plUrl}\" style=\"display:inline-block;margin-top:5px;font-size:12px;color:#6366f1;font-weight:600\">{$plBtnText} &larr;</a>";
-            }
-            $html .= "<div style=\"display:flex;gap:12px;align-items:flex-start;padding:12px 0;{$plBorder}\">"
-                   . $plImgHtml
-                   . "<div style=\"flex:1;min-width:0\">"
-                   . $plCatHtml
-                   . "<a href=\"{$plUrl}\" style=\"text-decoration:none\">"
-                   . "<div style=\"font-size:14px;font-weight:700;color:#1e293b;line-height:1.4\">" . htmlspecialchars($plPost->title) . "</div>"
-                   . "</a>"
-                   . $plDateHtml . $plAuthHtml . $plExcHtml . $plReadMoreHtml
-                   . "</div></div>\n";
-        }
-        $html .= "</div>\n";
-
-        if ($plPaginationType === 'numbers' && $plTotal > $plCount) {
-            $plTotalPages = (int) ceil($plTotal / $plCount);
-            $html .= '<div style="display:flex;justify-content:center;gap:6px;margin-top:16px">';
-            for ($p = 1; $p <= $plTotalPages; $p++) {
-                $plQs     = array_merge(request()->query(), [$plPageParam => $p]);
-                $plHref   = htmlspecialchars(request()->url() . '?' . http_build_query($plQs));
-                $plActive = $p === $plPage;
-                $plStyle  = 'display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:34px;'
-                          . 'border-radius:6px;text-decoration:none;font-size:13px;' . ($plActive
-                              ? 'background:#1967d2;color:#fff'
-                              : 'background:#f1f5f9;color:#334155');
-                $html .= "<a href=\"{$plHref}\" style=\"{$plStyle}\">{$p}</a>";
-            }
-            $html .= '</div>';
-        }
-
-        return $html;
-    }
-}
-
 if (!function_exists('pbRenderPostsMetaItems')) {
     // چیپ‌های «داده‌ها» (تاریخ/نویسنده) مشترک هر سه پوسته‌ی ویجت
     // «نوشته‌ها» — طبق Capture363: یک فیلد تکیِ «فاصله جداساز» سراسری
@@ -1818,12 +1568,69 @@ if (!function_exists('pbRenderPostsMetaItems')) {
                 $parts[] = '<span>' . \App\Support\JalaliDate::format($post->published_at) . '</span>';
             } elseif ($type === 'readtime') {
                 $parts[] = '<span>' . \App\Support\JalaliDate::faDigits((string) \App\Support\JalaliDate::readMinutes($post->content)) . ' دقیقه مطالعه</span>';
+            } elseif ($type === 'updated' && $post->updated_at) {
+                // ۲۰۲۶-۱۲-۰۸ — این دو گزینه از ۲۰۲۶-۱۱-۱۶ در پنل «داده‌ها» بودند ولی این‌جا شاخه نداشتند ⇒ بی‌صدا هیچ نمایش نمی‌دادند
+                $parts[] = '<span>' . $post->updated_at->format('Y/m/d') . '</span>';
+            } elseif ($type === 'jupdated' && $post->updated_at) {
+                $parts[] = '<span>' . \App\Support\JalaliDate::format($post->updated_at) . '</span>';
+            } elseif ($type === 'category' && $post->category) {
+                // ۲۰۲۶-۱۲-۰۸ — از ادغام «شبکه/لیست مطالب»: پیوند به بایگانی دسته، هم‌رنگ بقیه‌ی داده‌ها
+                $parts[] = '<a href="' . route('category.show', $post->category->slug) . '" style="color:inherit;text-decoration:none">' . htmlspecialchars($post->category->name) . '</a>';
             }
         }
         if (!$parts) return '';
         $sepColorCss = $sepColor !== '' ? htmlspecialchars($sepColor) : '#cbd5e1';
         $sepHtml = $separator !== '' ? '<span style="color:' . $sepColorCss . '">' . htmlspecialchars($separator) . '</span>' : '';
-        return '<div style="font-size:11px;color:#94a3b8;display:flex;gap:6px;align-items:center;margin-bottom:4px;' . $extraCss . '">' . implode($sepHtml, $parts) . '</div>';
+        return '<div style="font-size:11px;color:#94a3b8;display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:4px;' . $extraCss . '">' . implode($sepHtml, $parts) . '</div>';
+    }
+}
+
+if (!function_exists('pbPostsResolutionMaxWidth')) {
+    /**
+     * «رزولوشن تصویر» ویجت «نوشته‌ها» ⇐ سقف عرض CSS. «کامل (اصلی)» = بدون سقف.
+     *
+     * 🐛 ۲۰۲۶-۱۲-۰۸: قبلاً `[... 'full' => null][$res] ?? 300` بود؛ `??` مقدار null را «غایب» می‌بیند ⇒
+     * «کامل» هم مثل «متوسط» به ۳۰۰px محدود می‌شد.
+     */
+    function pbPostsResolutionMaxWidth(string $res): ?int
+    {
+        $map = ['thumbnail' => 150, 'medium' => 300, 'medium_large' => 768, 'large' => 1024, 'full' => null];
+
+        return array_key_exists($res, $map) ? $map[$res] : 300;
+    }
+}
+
+if (!function_exists('pbPostsImageBox')) {
+    /**
+     * عرض/ارتفاع تصویر پوسته‌های «کلاسیک» و «کارت‌ها»ی ویجت «نوشته‌ها». ۲۰۲۶-۱۲-۰۸ (ادغام «شبکه/لیست مطالب»):
+     * واحد عرض (٪ یا px) و «ارتفاع تصویر» ثابت با object-fit:cover اضافه شد؛ ارتفاع خالی ⇒ همان ارتفاع طبیعی قبلی.
+     *
+     * @param  array<string, mixed>  $content
+     * @return array{width: string, height: int|null}
+     */
+    function pbPostsImageBox(array $content): array
+    {
+        $px = ($content['imageWidthUnit'] ?? '%') === 'px';
+        $w  = (int) ($content['imageWidth'] ?? 100);
+        $w  = $px ? max(0, min(1200, $w)) : max(0, min(100, $w));
+        $h  = (int) ($content['imageHeight'] ?? 0);
+
+        return ['width' => 'width:' . $w . ($px ? 'px' : '%') . ';', 'height' => $h > 0 ? min($h, 2000) : null];
+    }
+}
+
+if (!function_exists('pbPostsNothingFoundHtml')) {
+    /**
+     * پیام «موردی یافت نشد» ویجت «نوشته‌ها» (هر سه پوسته) — ۲۰۲۶-۱۲-۰۸، فیلد «پیام عدم وجود نتیجه» در
+     * آکاردئون «کوئری» (معادل Nothing Found Message المنتور). خالی ⇒ همان متن ثابت قبلی.
+     *
+     * @param  array<string, mixed>  $content
+     */
+    function pbPostsNothingFoundHtml(array $content): string
+    {
+        $msg = trim((string) ($content['nothingFoundMessage'] ?? ''));
+
+        return '<div style="text-align:center;padding:30px 20px;color:#94a3b8;font-size:13px">' . htmlspecialchars($msg !== '' ? $msg : 'موردی یافت نشد') . '</div>';
     }
 }
 
@@ -2112,7 +1919,7 @@ if (!function_exists('pbRenderPostsInner')) {
     // canvas-live-parity: هم pbRenderWidget()'s case 'posts' (سایت
     // منتشرشده) هم PageBuilderController::postsPreview()/postsWidgetPage()
     // (پیش‌نمایش زنده‌ی کانواس + AJAX صفحه‌بندی سایت منتشرشده) فقط از همین
-    // تابع استفاده می‌کنن). مستقل از posts-grid/posts-list بالا.
+    // تابع استفاده می‌کنن). «شبکه/لیست مطالب» قدیمی از ۲۰۲۶-۱۲-۰۸ با LegacyWidgets به همین ویجت تبدیل می‌شوند.
     // $onlyItems=true یعنی فقط آیتم‌های خودِ صفحه برگردونده بشه (بدون
     // wrapper/pagination) — فقط برای «روی کلیک بارگذاری کنید»/«اسکرول
     // بی‌نهایت» که آیتم‌های صفحه‌ی بعد رو به انتهای گرید موجود append
@@ -2230,7 +2037,7 @@ if (!function_exists('pbRenderPostsClassicInner')) {
         $imgPos      = in_array($content['imagePosition'] ?? 'top', ['top', 'left', 'right', 'none'], true) ? ($content['imagePosition'] ?? 'top') : 'top';
         $masonry     = !empty($content['masonry']);
         $imgRes      = $content['imageResolution'] ?? 'medium';
-        $imgWidthPct = max(0, min(100, (int) ($content['imageWidth'] ?? 100)));
+        $imgBox      = pbPostsImageBox($content);
         $showTitle   = ($content['showTitle'] ?? true) !== false;
         $titleTag    = preg_match('/^(h[1-6]|div|span|p)$/', (string) ($content['titleTag'] ?? 'h3')) ? ($content['titleTag'] ?? 'h3') : 'h3';
         $showExcerpt = ($content['showExcerpt'] ?? true) !== false;
@@ -2245,7 +2052,7 @@ if (!function_exists('pbRenderPostsClassicInner')) {
         // (یک featured_image خام در دیتابیس)؛ «رزولوشن تصویر» این‌جا به یک
         // محدودیت CSS واقعی (max-width) روی خودِ <img> اعمال می‌شه — تصمیم
         // معماری، نه حدس روی محتوای ویدیو.
-        $resMaxW = ['thumbnail' => 150, 'medium' => 300, 'medium_large' => 768, 'large' => 1024, 'full' => null][$imgRes] ?? 300;
+        $resMaxW = pbPostsResolutionMaxWidth((string) $imgRes);
 
         // کوئری واقعی — آکاردئون «کوئری» (شامل/محروم، شامل بر اساس
         // دسته‌بندی/برچسب/نویسنده، تاریخ، مرتب‌سازی) از همون
@@ -2254,12 +2061,12 @@ if (!function_exists('pbRenderPostsClassicInner')) {
         // صفر reimplementation جدا، صفر واگرایی ممکن با شبکه حلقه.
         // صفحه‌ی فعلی از همون query-param‌ای خونده می‌شه که
         // pbRenderPostsPagination() خودش تولید می‌کنه (دقیقاً الگوی
-        // pbRenderPostsListInner بالاتر همین فایل).
+        // قرارداد posts_page_{id} «لیست مطالب» قدیمی، ادغام‌شده ۲۰۲۶-۱۲-۰۸).
         $pageParam = ($content['pageParam'] ?? '') !== '' ? (string) $content['pageParam'] : (!empty($content['pagination']['perInstance']) ? ('posts_page_' . $widgetId) : 'posts_page');
         $page      = ($content['paginationType'] ?? 'none') !== 'none' ? max(1, (int) request()->query($pageParam, 1)) : 1;
         [$posts, $postsTotal] = pbLoopGridQuery($content, $page, $perPage);
         if ($posts->isEmpty()) {
-            return $onlyItems ? '' : '<div style="text-align:center;padding:30px 20px;color:#94a3b8;font-size:13px">موردی یافت نشد</div>';
+            return $onlyItems ? '' : pbPostsNothingFoundHtml($content);
         }
 
         $target    = $newTab ? ' target="_blank" rel="noopener"' : '';
@@ -2271,7 +2078,7 @@ if (!function_exists('pbRenderPostsClassicInner')) {
         $gridAlign = in_array($content['postsStyle']['align'] ?? '', ['right', 'center', 'left'], true) ? ';justify-items:' . $content['postsStyle']['align'] : '';
         $gridStyle = $masonry
             ? "column-count:{$cols};{$gapCss}"
-            : "display:grid;grid-template-columns:repeat({$cols},1fr);{$gapCss}{$gridAlign}";
+            : "display:grid;grid-template-columns:repeat({$cols},minmax(0,1fr));{$gapCss}{$gridAlign}";
 
         $html = $onlyItems ? '' : "<div class=\"pb-posts-grid\" style=\"{$gridStyle}\">\n";
         $pbPostIdx = 0;
@@ -2281,17 +2088,17 @@ if (!function_exists('pbRenderPostsClassicInner')) {
 
             $imgHtml = '';
             if ($imgPos !== 'none') {
-                $imgStyle = "width:{$imgWidthPct}%;";
+                $imgStyle = $imgBox['width'];
                 if ($resMaxW) $imgStyle .= "max-width:{$resMaxW}px;";
                 if ($ps['imgSpacingVal'] !== null) $imgStyle .= 'margin:0 0 ' . $ps['imgSpacingVal'] . ';';
                 if ($post->featured_image) {
-                    $imgStyle .= 'height:auto;object-fit:cover;display:block;' . (($ps['imgRadiusCss'] ?? '') ?: 'border-radius:8px;');
+                    $imgStyle .= 'height:' . ($imgBox['height'] !== null ? $imgBox['height'] . 'px' : 'auto') . ';object-fit:cover;display:block;' . (($ps['imgRadiusCss'] ?? '') ?: 'border-radius:8px;');
                     $imgHtml = "<a href=\"{$url}\"{$target} style=\"display:block;flex-shrink:0\">"
                              . "<img src=\"" . asset('storage/' . $post->featured_image) . "\" alt=\"" . htmlspecialchars($post->title) . "\""
                              . \App\Support\ResponsiveImage::attrs($post->featured_image, false, \App\Support\ResponsiveImage::SIZES_CARD)
                              . " style=\"{$imgStyle}\"></a>";
                 } else {
-                    $imgStyle .= 'height:160px;object-fit:cover;display:block;' . (($ps['imgRadiusCss'] ?? '') ?: 'border-radius:8px;');
+                    $imgStyle .= 'height:' . ($imgBox['height'] ?? 160) . 'px;object-fit:cover;display:block;' . (($ps['imgRadiusCss'] ?? '') ?: 'border-radius:8px;');
                     $imgHtml = "<div style=\"{$imgStyle};background:#f1f5f9;display:flex;align-items:center;justify-content:center;flex-shrink:0\">"
                              . '<i class="fa-regular fa-image" style="font-size:24px;color:#94a3b8"></i></div>';
                 }
@@ -2299,7 +2106,7 @@ if (!function_exists('pbRenderPostsClassicInner')) {
 
             $titleHtml = '';
             if ($showTitle) {
-                $titleHtml = "<a href=\"{$url}\"{$target} style=\"text-decoration:none\"><{$titleTag} style=\"font-size:16px;font-weight:700;color:#1e293b;margin:0 0 6px;line-height:1.4\">"
+                $titleHtml = "<a href=\"{$url}\"{$target} style=\"text-decoration:none\"><{$titleTag} style=\"font-size:16px;font-weight:700;color:#1e293b;margin:0 0 6px;line-height:1.4;overflow-wrap:break-word\">"
                            . htmlspecialchars($post->title) . "</{$titleTag}></a>";
             }
 
@@ -2342,7 +2149,7 @@ if (!function_exists('pbRenderPostsCardsInner')) {
         $showImage   = ($content['showImage'] ?? true) !== false;
         $equalHeight = !empty($content['equalHeight']);
         $imgRes      = $content['imageResolution'] ?? 'medium';
-        $imgWidthPct = max(0, min(100, (int) ($content['imageWidth'] ?? 100)));
+        $imgBox      = pbPostsImageBox($content);
         $showTitle   = ($content['showTitle'] ?? true) !== false;
         $titleTag    = preg_match('/^(h[1-6]|div|span|p)$/', (string) ($content['titleTag'] ?? 'h3')) ? ($content['titleTag'] ?? 'h3') : 'h3';
         $showExcerpt = ($content['showExcerpt'] ?? true) !== false;
@@ -2353,7 +2160,7 @@ if (!function_exists('pbRenderPostsCardsInner')) {
         $metaItems   = is_array($content['metaItems'] ?? null) ? $content['metaItems'] : [];
         $metaSep     = (string) ($content['metaSeparator'] ?? '');
 
-        $resMaxW = ['thumbnail' => 150, 'medium' => 300, 'medium_large' => 768, 'large' => 1024, 'full' => null][$imgRes] ?? 300;
+        $resMaxW = pbPostsResolutionMaxWidth((string) $imgRes);
 
         // کوئری واقعی — آکاردئون «کوئری» (شامل/محروم، شامل بر اساس
         // دسته‌بندی/برچسب/نویسنده، تاریخ، مرتب‌سازی) از همون
@@ -2364,7 +2171,7 @@ if (!function_exists('pbRenderPostsCardsInner')) {
         $page      = ($content['paginationType'] ?? 'none') !== 'none' ? max(1, (int) request()->query($pageParam, 1)) : 1;
         [$posts, $postsTotal] = pbLoopGridQuery($content, $page, $perPage);
         if ($posts->isEmpty()) {
-            return $onlyItems ? '' : '<div style="text-align:center;padding:30px 20px;color:#94a3b8;font-size:13px">موردی یافت نشد</div>';
+            return $onlyItems ? '' : pbPostsNothingFoundHtml($content);
         }
 
         $target    = $newTab ? ' target="_blank" rel="noopener"' : '';
@@ -2381,7 +2188,7 @@ if (!function_exists('pbRenderPostsCardsInner')) {
             : 'gap:20px';
         $gridAlign = in_array($content['postsStyle']['align'] ?? '', ['right', 'center', 'left'], true) ? ';justify-items:' . $content['postsStyle']['align'] : '';
 
-        $html = $onlyItems ? '' : ("<div class=\"pb-posts-grid\" style=\"display:grid;grid-template-columns:repeat({$cols},1fr);{$gapCss}{$gridAlign}"
+        $html = $onlyItems ? '' : ("<div class=\"pb-posts-grid\" style=\"display:grid;grid-template-columns:repeat({$cols},minmax(0,1fr));{$gapCss}{$gridAlign}"
               . ($equalHeight ? ';align-items:stretch' : '') . "\">\n");
         $pbPostIdx = 0;
         foreach ($posts as $post) {
@@ -2389,7 +2196,7 @@ if (!function_exists('pbRenderPostsCardsInner')) {
 
             $imgHtml = '';
             if ($showImage) {
-                $imgStyle = "width:{$imgWidthPct}%;";
+                $imgStyle = $imgBox['width'];
                 if ($resMaxW) $imgStyle .= "max-width:{$resMaxW}px;";
                 if ($ps['imgRadiusCss']) $imgStyle .= $ps['imgRadiusCss'];
                 $badgeHtml = '';
@@ -2400,16 +2207,16 @@ if (!function_exists('pbRenderPostsCardsInner')) {
                 if ($post->featured_image) {
                     $imgInner = '<img src="' . asset('storage/' . $post->featured_image) . '" alt="' . htmlspecialchars($post->title) . '"'
                             . \App\Support\ResponsiveImage::attrs($post->featured_image, false, \App\Support\ResponsiveImage::SIZES_CARD)
-                            . ' style="' . $imgStyle . 'height:auto;object-fit:cover;display:block">';
+                            . ' style="' . $imgStyle . 'height:' . ($imgBox['height'] !== null ? $imgBox['height'] . 'px' : 'auto') . ';object-fit:cover;display:block">';
                 } else {
-                    $imgInner = "<div style=\"{$imgStyle}height:160px;object-fit:cover;display:flex;align-items:center;justify-content:center;background:#f1f5f9\"><i class=\"fa-regular fa-image\" style=\"font-size:28px;color:#94a3b8\"></i></div>";
+                    $imgInner = "<div style=\"{$imgStyle}height:" . ($imgBox['height'] ?? 160) . "px;object-fit:cover;display:flex;align-items:center;justify-content:center;background:#f1f5f9\"><i class=\"fa-regular fa-image\" style=\"font-size:28px;color:#94a3b8\"></i></div>";
                 }
                 $imgHtml = "<a href=\"{$url}\"{$target} style=\"display:block;position:relative\">{$imgInner}{$badgeHtml}</a>";
             }
 
             $titleHtml = '';
             if ($showTitle) {
-                $titleHtml = "<a href=\"{$url}\"{$target} style=\"text-decoration:none\"><{$titleTag} style=\"font-size:16px;font-weight:700;color:#1e293b;margin:0 0 6px;line-height:1.4\">"
+                $titleHtml = "<a href=\"{$url}\"{$target} style=\"text-decoration:none\"><{$titleTag} style=\"font-size:16px;font-weight:700;color:#1e293b;margin:0 0 6px;line-height:1.4;overflow-wrap:break-word\">"
                            . htmlspecialchars($post->title) . "</{$titleTag}></a>";
             }
 
@@ -2464,7 +2271,7 @@ if (!function_exists('pbRenderPostsFullContentInner')) {
         $page      = ($content['paginationType'] ?? 'none') !== 'none' ? max(1, (int) request()->query($pageParam, 1)) : 1;
         [$posts, $postsTotal] = pbLoopGridQuery($content, $page, $perPage);
         if ($posts->isEmpty()) {
-            return $onlyItems ? '' : '<div style="text-align:center;padding:30px 20px;color:#94a3b8;font-size:13px">موردی یافت نشد</div>';
+            return $onlyItems ? '' : pbPostsNothingFoundHtml($content);
         }
 
         $target = $newTab ? ' target="_blank" rel="noopener"' : '';
@@ -2502,89 +2309,6 @@ if (!function_exists('pbRenderPostsFullContentInner')) {
         if ($onlyItems) return $html;
         $html .= "</div>\n";
         $html .= pbRenderPostsPagination($content, $widgetId, $page, $postsTotal, $perPage, $pageParam);
-
-        return $html;
-    }
-}
-
-if (!function_exists('pbRenderProductsGridWidgetInner')) {
-    // ۲۰۲۶-۱۰-۱۸ — عیناً همون canvas-live-parity بالا، برای ویجت مستقل
-    // «شبکه محصولات» (products-grid). ⚠️ اسم تابع عمداً ...WidgetInner است،
-    // نه pbRenderProductsGridInner — آن اسم از قبل برای ویجت جداگانه‌ی
-    // 'products' گرفته شده (بالاتر همین فایل).
-    function pbRenderProductsGridWidgetInner(array $content): string
-    {
-        $html = '';
-        $prCount     = max(1, min((int)($content['count']    ?? 8), 24));
-        $prColumns   = max(1, min((int)($content['columns']  ?? 4), 6));
-        $prOrderBy   = $content['orderBy']  ?? 'latest';
-        $prCatId     = (int)($content['category'] ?? 0);
-        $prShowImg   = ($content['showImage']       ?? true) !== false;
-        $prShowPrice = ($content['showPrice']       ?? true) !== false;
-        $prShowCmp   = ($content['showComparePrice'] ?? true) !== false;
-        $prShowCart  = ($content['showAddToCart']   ?? true) !== false;
-        $prTitle     = htmlspecialchars($content['title']    ?? '');
-        $prCardBg    = htmlspecialchars($content['cardBg']   ?? '#ffffff');
-        $prCardRad   = (int)($content['cardRadius'] ?? 10);
-
-        // استفاده از مدل ماژول Shop که رابطه categories() و mainImage صحیح دارد
-        $prQuery = \Modules\Shop\Models\Product::with('mainImage')->published();
-        if ($prCatId > 0) {
-            $prQuery->whereHas('categories', fn ($q) => $q->where('product_categories.id', $prCatId));
-        }
-        if ($prOrderBy === 'price_asc')  $prQuery->orderBy('price', 'asc');
-        elseif ($prOrderBy === 'price_desc') $prQuery->orderBy('price', 'desc');
-        elseif ($prOrderBy === 'featured')   $prQuery->where('is_featured', true)->orderByDesc('created_at');
-        else $prQuery->orderByDesc('created_at');
-        $prProducts = $prQuery->limit($prCount)->get();
-        if ($prProducts->isEmpty()) return '';
-
-        if ($prTitle) {
-            $html .= "<h2 style=\"font-size:22px;font-weight:700;color:#1e293b;margin:0 0 20px;text-align:right\">{$prTitle}</h2>\n";
-        }
-        $html .= "<div style=\"display:grid;grid-template-columns:repeat({$prColumns},1fr);gap:16px\">\n";
-        foreach ($prProducts as $prProd) {
-            $prUrl     = route('shop.show', $prProd->slug);
-            $prImgHtml = '';
-            if ($prShowImg) {
-                $prImgPath = $prProd->mainImage->image_path ?? null;
-                if ($prImgPath) {
-                    $prImgSrc  = asset('storage/' . $prImgPath);
-                    $prImgHtml = "<a href=\"{$prUrl}\" style=\"display:block;overflow:hidden;height:200px\">"
-                               . "<img src=\"{$prImgSrc}\" alt=\"" . htmlspecialchars($prProd->title) . "\" loading=\"lazy\""
-                               . pbImageSizeAttrs($prImgPath)
-                               . " style=\"width:100%;height:100%;object-fit:cover;display:block\"></a>";
-                } else {
-                    $prImgHtml = "<div style=\"background:#f1f5f9;height:200px;display:flex;align-items:center;justify-content:center\">"
-                               . "<i class=\"fa-solid fa-box\" style=\"font-size:32px;color:#94a3b8\"></i></div>";
-                }
-            }
-            $prPriceHtml = '';
-            if ($prShowPrice) {
-                $prCmpHtml = '';
-                if ($prShowCmp && $prProd->compare_price && $prProd->compare_price > $prProd->price) {
-                    $prCmpHtml = "<span style=\"font-size:11px;color:#94a3b8;text-decoration:line-through;margin-right:6px\">"
-                               . number_format($prProd->compare_price) . " تومان</span>";
-                }
-                $prPriceHtml = "<div style=\"margin-top:6px\">{$prCmpHtml}"
-                             . "<span style=\"font-size:14px;color:#6366f1;font-weight:700\">"
-                             . number_format($prProd->price) . " تومان</span></div>";
-            }
-            $prCartHtml = '';
-            if ($prShowCart) {
-                $prCartHtml = "<a href=\"{$prUrl}\" style=\"display:block;margin-top:10px;background:#6366f1;color:#fff;border-radius:6px;"
-                            . "padding:8px;text-align:center;font-size:12px;text-decoration:none;font-weight:600\">افزودن به سبد خرید</a>";
-            }
-            $html .= "<div style=\"border:1px solid #e2e8f0;border-radius:{$prCardRad}px;overflow:hidden;background:{$prCardBg}\">"
-                   . $prImgHtml
-                   . "<div style=\"padding:12px\">"
-                   . "<a href=\"{$prUrl}\" style=\"text-decoration:none\">"
-                   . "<div style=\"font-size:14px;font-weight:700;color:#1e293b;line-height:1.4\">" . htmlspecialchars($prProd->title) . "</div>"
-                   . "</a>"
-                   . $prPriceHtml . $prCartHtml
-                   . "</div></div>\n";
-        }
-        $html .= "</div>\n";
 
         return $html;
     }
@@ -2848,11 +2572,40 @@ if (!function_exists('pbRenderAddToCartInner')) {
         $acFlexDir = $acLayout === 'stacked' ? 'column' : 'row';
 
         $isInStock = $product ? $product->isInStock() : true;
+        // قالب تک‌محصول (۲۰۲۶-۱۲-۰۸): محصول متغیر ⇒ انتخاب متغیر بالای دکمه (widgets/_product-variations).
+        // موجودی/سقف تعداد از متغیر انتخاب‌شده؛ بدون متغیر پیش‌فرض، دکمه تا انتخاب کامل غیرفعال است و
+        // product.js با هر انتخاب آن را فعال/غیرفعال می‌کند (پس onclick همیشه هست و رنگ واقعی می‌ماند).
+        $acVars = null;
+        $acSelVar = null;
+        // کلید نبود (ویجت ذخیره‌شده‌ی قبلی) ⇒ فقط برای محصول جاری صفحه‌ی محصول روشن؛ کارت‌های حلقه‌ی سایت‌های
+        // موجود همان دکمه‌ی ساده‌ی قبلی می‌مانند.
+        // «انتخاب متغیر»: show/hide صریح؛ '' (خودکار) = فقط وقتی این دکمه مال محصولِ همین صفحه است (قالب تک‌محصول)
+        $acSV = $content['showVariations'] ?? '';
+        $acShowVars = in_array($acSV, [true, 'show'], true) ? true
+            : (in_array($acSV, [false, 'hide'], true) ? false
+                : ($product !== null && request()->attributes->get(\Modules\ArtMentor\Support\ProductTemplate::CURRENT) === $product));
+        if ($product && $acShowVars) {
+            $acAll = $product->relationLoaded('variations') ? $product->variations : $product->variations()->get();
+            $acAll = $acAll->where('is_active', true);
+            if ($acAll->isNotEmpty()) {
+                $acVars = $acAll;
+                $acSelVar = $acAll->firstWhere('is_default', true);
+                $isInStock = $acSelVar ? $acSelVar->isInStock() : true;
+            }
+        }
+        $acStockSrc = $acSelVar ?? $product;
+        $acMaxQty = ($acStockSrc && $acStockSrc->manage_stock) ? max(1, min(100, (int) $acStockSrc->stock)) : 100;
+        // انتخاب ناقص متغیر دکمه را غیرفعال نمی‌کند (۲۰۲۶-۱۲-۰۸، Baymard): product.js کلیک را می‌گیرد و زیر ویژگی
+        // انتخاب‌نشده «لطفاً … را انتخاب کنید» می‌نویسد. فقط متغیر/محصول ناموجود دکمه را غیرفعال می‌کند.
         $acDisabled = !$product || !$isInStock;
+        // «جعبه‌ی خرید» صفحه‌ی محصول (محصولِ همین صفحه یا با انتخاب متغیر): تعداد، دکمه و آیکون‌ها هم‌قد ۴۸px و دکمه
+        // باقی عرض را می‌گیرد؛ دکمه‌ی کارت‌های حلقه همان اندازه‌ی جمع‌وجور قبلی می‌ماند.
+        $acBuy = $acVars !== null || ($product !== null && request()->attributes->get(\Modules\ArtMentor\Support\ProductTemplate::CURRENT) === $product);
+        $acH = $acBuy ? 48 : 38;
         $acBtnText = !$product ? '[محصول]' : (!$isInStock ? 'ناموجود' : $acText);
         // بدون رنگ سفارشی/محصول نامعتبر → همون خاکستریِ غیرفعال قدیمی؛
         // وگرنه رنگ/گرادیانتِ واقعیِ تنظیم‌شده در تب استایل.
-        $acBtnBgCss = $acDisabled ? 'background-color:#94a3b8' : $acBgCss;
+        $acBtnBgCss = ($acDisabled && $acVars === null) ? 'background-color:#94a3b8' : $acBgCss;
 
         $acBtnInner = $acIconType !== 'none' && $acIconHtml
             ? ($content['iconPosition'] === 'end'
@@ -2868,11 +2621,16 @@ if (!function_exists('pbRenderAddToCartInner')) {
         }
 
         $btnStyle = "display:inline-flex;align-items:center;justify-content:center;gap:4px;"
+            . ($acBuy ? 'min-height:48px;flex:1 1 auto;min-width:0;' : '')
             . "{$acBtnBgCss};color:{$acTextColor};{$acBorderCss};{$acRadiusCss};{$acPadCss};"
-            . 'cursor:' . ($acDisabled ? 'not-allowed' : 'pointer') . ';white-space:nowrap' . $acShadowCss . $acTypoCss . $acTextShadowCss . ';';
+            . 'cursor:' . (($acDisabled && $acVars === null) ? 'not-allowed' : 'pointer') . ';white-space:nowrap' . $acShadowCss . $acTypoCss . $acTextShadowCss . ';';
 
-        $acBtnHtml = "<button type=\"button\" class=\"pb-cart-add-btn\"{$btnIdAttr} data-product-id=\"{$productId}\""
-               . ($acDisabled ? ' disabled' : " onclick=\"pbCartAdd(this)\"")
+        $acVarAttrs = $acVars !== null
+            ? ' data-variation-id="' . ($acSelVar ? (int) $acSelVar->id : '') . '" data-label="' . $acText . '"'
+            : '';
+        $acBtnHtml = "<button type=\"button\" class=\"pb-cart-add-btn\"{$btnIdAttr} data-product-id=\"{$productId}\"{$acVarAttrs}"
+               . ($acDisabled ? ' disabled' : '')
+               . (!$acDisabled || $acVars !== null ? " onclick=\"pbCartAdd(this)\"" : '')
                . " style=\"{$btnStyle}\">{$acBtnInner}</button>\n";
 
         // طبق دستور دقیق کاربر: باکس مقدار سمت راستِ دکمه می‌شینه (یعنی
@@ -2883,22 +2641,46 @@ if (!function_exists('pbRenderAddToCartInner')) {
         $acSideIconsHtml = '';
         if (!empty($content['showQuantity'])) {
             $qtyDefault = max(1, (int) ($content['quantityDefault'] ?? 1));
-            $acQtyHtml = "<div class=\"pb-cart-qty\" style=\"display:flex;align-items:center;border:1px solid #e2e8f0;border-radius:8px;overflow:hidden\">"
-                   . "<button type=\"button\" onclick=\"pbCartQtyStep(this,1)\" style=\"width:30px;height:38px;border:none;background:#f8fafc;cursor:pointer;font-size:16px;color:#374151\">+</button>"
-                   . "<input type=\"number\" class=\"pb-cart-qty-input\" value=\"{$qtyDefault}\" min=\"1\" style=\"width:44px;height:38px;border:none;border-right:1px solid #e2e8f0;border-left:1px solid #e2e8f0;text-align:center;font-size:13px;color:#1e293b\">"
-                   . "<button type=\"button\" onclick=\"pbCartQtyStep(this,-1)\" style=\"width:30px;height:38px;border:none;background:#f8fafc;cursor:pointer;font-size:16px;color:#374151\">−</button>"
+            // جعبه‌ی خرید: کادر ۴۸px (داخل ۴۶ + خط ۱px دو طرف) هم‌قد دکمه؛ دکمه‌های +/− برچسب صفحه‌خوان دارند
+            $acIn = $acH - 2;
+            $acStepW = $acBuy ? 40 : 30;
+            $acQtyHtml = "<div class=\"pb-cart-qty\" style=\"display:flex;flex:none;align-items:center;border:1px solid " . ($acBuy ? '#d0d5dd' : '#e2e8f0') . ";border-radius:" . ($acBuy ? 10 : 8) . "px;overflow:hidden\">"
+                   . "<button type=\"button\" onclick=\"pbCartQtyStep(this,1)\" aria-label=\"افزایش تعداد\" style=\"width:{$acStepW}px;height:{$acIn}px;border:none;background:#f8fafc;cursor:pointer;font-size:16px;color:#374151\">+</button>"
+                   . "<input type=\"number\" class=\"pb-cart-qty-input\" value=\"" . min($qtyDefault, $acMaxQty) . "\" min=\"1\" max=\"{$acMaxQty}\" aria-label=\"تعداد\" inputmode=\"numeric\" style=\"width:" . ($acBuy ? 48 : 44) . "px;height:{$acIn}px;border:none;border-right:1px solid #e2e8f0;border-left:1px solid #e2e8f0;text-align:center;font-size:" . ($acBuy ? 15 : 13) . "px;color:#1e293b\">"
+                   . "<button type=\"button\" onclick=\"pbCartQtyStep(this,-1)\" aria-label=\"کاهش تعداد\" style=\"width:{$acStepW}px;height:{$acIn}px;border:none;background:#f8fafc;cursor:pointer;font-size:16px;color:#374151\">−</button>"
                    . "</div>\n";
-            $acSideIconsHtml = "<button type=\"button\" class=\"pb-cart-wishlist-btn\" data-product-id=\"{$productId}\" onclick=\"pbWishlistToggle(this)\" title=\"افزودن به علاقه‌مندی‌ها\""
-                   . " style=\"width:38px;height:38px;border:1px solid #e2e8f0;border-radius:8px;background:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#374151\">"
-                   . "<i class=\"mdi mdi-heart-outline\" aria-hidden=\"true\"></i></button>\n"
-                   . "<button type=\"button\" class=\"pb-cart-compare-btn\" onclick=\"pbCompareClick(this)\" title=\"افزودن برای مقایسه\""
-                   . " style=\"width:38px;height:38px;border:1px solid #e2e8f0;border-radius:8px;background:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#374151\">"
-                   . "<i class=\"mdi mdi-compare-horizontal\" aria-hidden=\"true\"></i></button>\n";
+            $acSideBtn = "width:{$acH}px;height:{$acH}px;flex:none;border:1px solid " . ($acBuy ? '#d0d5dd' : '#e2e8f0') . ";border-radius:" . ($acBuy ? 10 : 8) . "px;background:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#374151";
+            $acSideIconsHtml = "<button type=\"button\" class=\"pb-cart-wishlist-btn\" data-product-id=\"{$productId}\" onclick=\"pbWishlistToggle(this)\" title=\"افزودن به علاقه‌مندی‌ها\" aria-label=\"افزودن به علاقه‌مندی‌ها\""
+                   . " style=\"{$acSideBtn}\">"
+                   . "<svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572\"/></svg></button>\n"
+                   . "<button type=\"button\" class=\"pb-cart-compare-btn\" onclick=\"pbCompareClick(this)\" title=\"افزودن برای مقایسه\" aria-label=\"افزودن برای مقایسه\""
+                   . " style=\"{$acSideBtn}\">"
+                   . "<svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M7 10h14l-4 -4\"/><path d=\"M17 14h-14l4 4\"/></svg></button>\n";
         }
 
-        $html = "<div class=\"pb-add-to-cart\" style=\"display:flex;flex-direction:{$acFlexDir};align-items:center;justify-content:{$acWrapJustify}{$acWrapWidthCss};gap:10px\" data-widget-id=\"" . htmlspecialchars($widgetId) . "\">\n";
+        $html = "<div class=\"pb-add-to-cart" . ($acBuy ? ' pb-add-to-cart--buy' : '') . "\" style=\"display:flex;flex-direction:{$acFlexDir};align-items:" . ($acBuy && $acFlexDir === 'column' ? 'stretch' : 'center') . ";justify-content:{$acWrapJustify}" . ($acBuy ? ';flex-wrap:wrap;width:100%;gap:8px' : $acWrapWidthCss . ';gap:10px') . "\" data-widget-id=\"" . htmlspecialchars($widgetId) . "\">\n";
         $html .= $acQtyHtml . $acBtnHtml . $acSideIconsHtml;
         $html .= "</div>\n";
+        if ($acVars !== null) {
+            \Modules\ArtMentor\Support\ProductTemplate::load($product);
+            $acUid = 'pbv-' . (preg_replace('/[^A-Za-z0-9_-]/', '', $widgetId) ?: $productId);
+            $html = view('artmentor::widgets._product-helpers')->render()
+                . '<div class="pb-atc" data-pb-atc>'
+                . view('artmentor::widgets._product-variations', ['product' => $product, 'uid' => $acUid, 'selected' => $acSelVar, 'style' => $content['variationStyle'] ?? 'select'])->render()
+                . $html . '</div>' . pbProductAssets();
+        }
+        // نوار چسبان خرید موبایل (۲۰۲۶-۱۲-۰۸): فقط دکمه‌ی محصولِ خودِ صفحه‌ی محصول، یک نوار در هر صفحه
+        $acIsCurrent = $product !== null && request()->attributes->get(\Modules\ArtMentor\Support\ProductTemplate::CURRENT) === $product;
+        if ($acIsCurrent && ($content['stickyMobile'] ?? true) !== false && !request()->attributes->get('pb_buybar')) {
+            request()->attributes->set('pb_buybar', true);
+            $html .= view('artmentor::widgets._product-buy-bar', [
+                'product' => $product, 'variation' => $acSelVar, 'label' => $acBtnText, 'disabled' => $acDisabled,
+                'btnCss' => $acBtnBgCss . ';color:' . $acTextColor,
+            ])->render();
+            if ($acVars === null) {
+                $html .= view('artmentor::widgets._product-helpers')->render() . pbProductAssets();
+            }
+        }
         return $html;
     }
 }
@@ -2936,20 +2718,31 @@ if (!function_exists('pbRenderCartMenuInner')) {
             return '<div class="pb-cart-menu" data-cart-menu-id="' . htmlspecialchars($widgetId) . '" style="display:none"></div>' . "\n";
         }
 
+        // ── ۲۰۲۶-۱۲-۰۸: اندازه/رنگ آیکون، رنگ حباب، متن «سبد خرید» و حالت «لینک به صفحه‌ی سبد» از
+        // ویجت ادغام‌شده‌ی «سبد خرید» هدر (header-cart). مقدار خالی = همان ظاهر قبلی این ویجت.
+        $iconSizePx = (int) ($content['iconSize'] ?? 0);
+        $iconSizePx = $iconSizePx > 0 ? min(64, max(10, $iconSizePx)) : 22;
+        $iconColor  = htmlspecialchars(trim((string) ($content['iconColor'] ?? '')));
+        $badgeColor = htmlspecialchars(trim((string) ($content['badgeColor'] ?? ''))) ?: '#ef4444';
+        $triggerColor = $iconColor ?: '#1e293b';
+
         // ── آیکون اصلی ──────────────────────────────────────────────
         $iconType = $content['iconType'] ?? 'library';
         $iconHtml = '';
         if ($iconType === 'svg' && !empty($content['iconSvg'])) {
-            $iconHtml = '<img src="' . htmlspecialchars($content['iconSvg']) . '" alt="" style="width:22px;height:22px;object-fit:contain;display:inline-block">';
+            $iconHtml = '<img src="' . htmlspecialchars($content['iconSvg']) . '" alt="" style="width:' . $iconSizePx . 'px;height:' . $iconSizePx . 'px;object-fit:contain;display:inline-block">';
         } elseif ($iconType === 'library' && !empty($content['iconClass'])) {
-            $iconHtml = '<i class="' . htmlspecialchars($content['iconClass']) . '" style="font-size:22px" aria-hidden="true"></i>';
+            $iconHtml = '<i class="' . htmlspecialchars($content['iconClass']) . '" style="font-size:' . $iconSizePx . 'px' . ($iconColor ? ';color:' . $iconColor : '') . '" aria-hidden="true"></i>';
         }
+        $labelHtml = !empty($content['showLabel'])
+            ? '<span class="pb-cart-menu-label" style="font-size:13px;font-weight:500;color:' . $triggerColor . ';margin-left:6px">سبد خرید</span>'
+            : '';
 
         // ── نمایش تعداد ─────────────────────────────────────────────
         $showCount = $content['showCount'] ?? 'bubble';
         $countHtml = '';
         if ($showCount === 'bubble') {
-            $countHtml = '<span class="pb-cart-menu-count pb-cart-menu-count--bubble" style="position:absolute;top:-6px;left:-6px;min-width:18px;height:18px;border-radius:9px;background:#ef4444;color:#fff;font-size:11px;line-height:18px;text-align:center;padding:0 4px">' . $count . '</span>';
+            $countHtml = '<span class="pb-cart-menu-count pb-cart-menu-count--bubble" style="position:absolute;top:-6px;left:-6px;min-width:18px;height:18px;border-radius:9px;background:' . $badgeColor . ';color:#fff;font-size:11px;line-height:18px;text-align:center;padding:0 4px">' . $count . '</span>';
         } elseif ($showCount === 'simple') {
             $countHtml = '<span class="pb-cart-menu-count pb-cart-menu-count--simple" style="font-size:13px;color:#374151;margin-right:4px">(' . $count . ')</span>';
         }
@@ -2957,7 +2750,7 @@ if (!function_exists('pbRenderCartMenuInner')) {
         // ── زیرمجموعه ────────────────────────────────────────────────
         $subtotalHtml = '';
         if (!empty($content['showSubtotal'])) {
-            $subtotalHtml = '<span class="pb-cart-menu-subtotal" style="font-size:13px;color:#374151;margin-right:6px">' . number_format($cart->subtotal()) . ' تومان</span>';
+            $subtotalHtml = '<span class="pb-cart-menu-subtotal" style="font-size:13px;color:#374151;margin-right:6px">' . \App\Support\Price::format($cart->subtotal()) . '</span>';
         }
 
         // ── ترازبندی ────────────────────────────────────────────────
@@ -2968,11 +2761,25 @@ if (!function_exists('pbRenderCartMenuInner')) {
         $cartPosition = $content['cartPosition'] ?? 'right';
         $openTrigger  = $content['openTrigger'] ?? 'click';
 
+        // «لینک به صفحه‌ی سبد» (۲۰۲۶-۱۲-۰۸): آیکون یک لینک ساده است و پنل/آیتم‌ها اصلاً ساخته نمی‌شوند
+        // (runtime بدون پنل کاری نمی‌کند؛ «بروزرسانی خودکار» همچنان تعداد را تازه می‌کند).
+        if ($cartType === 'link') {
+            $cartUrl = trim((string) ($content['cartUrl'] ?? ''));
+            if ($cartUrl === '' || !preg_match('#^(/(?!/)|https?://)#i', $cartUrl)) {
+                $cartUrl = \Illuminate\Support\Facades\Route::has('shop.cart.index') ? route('shop.cart.index') : '/cart';
+            }
+            $html  = '<div class="pb-cart-menu" data-cart-menu-id="' . htmlspecialchars($widgetId) . '" data-open-trigger="click" data-cart-type="link" data-cart-position="' . htmlspecialchars($cartPosition) . '" data-auto-open="0" data-auto-update="' . (!empty($content['autoUpdateCart']) ? 1 : 0) . '" style="position:relative;display:inline-flex;align-items:center;justify-content:' . $justify . '">' . "\n";
+            $html .= '<a href="' . htmlspecialchars($cartUrl) . '" class="pb-cart-menu-trigger" style="position:relative;display:inline-flex;align-items:center;color:' . $triggerColor . ';text-decoration:none;padding:6px">' . $labelHtml . '<span style="position:relative;display:inline-flex">' . $iconHtml . $countHtml . '</span></a>' . "\n";
+            $html .= $subtotalHtml;
+
+            return $html . '</div>' . "\n";
+        }
+
         // ── آیکون بستن (شرطی) ────────────────────────────────────────
         $closeHtml = '';
         if (!empty($content['closeIconEnabled'])) {
             $closeIconType  = $content['closeIconType'] ?? 'library';
-            $closeIconInner = '<i class="mdi mdi-close" aria-hidden="true"></i>';
+            $closeIconInner = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M18 6l-12 12"/><path d="M6 6l12 12"/></svg>';
             if ($closeIconType === 'svg' && !empty($content['closeIconSvg'])) {
                 $closeIconInner = '<img src="' . htmlspecialchars($content['closeIconSvg']) . '" alt="" style="width:16px;height:16px;object-fit:contain">';
             } elseif ($closeIconType === 'library' && !empty($content['closeIconClass'])) {
@@ -2997,16 +2804,16 @@ if (!function_exists('pbRenderCartMenuInner')) {
             $img       = htmlspecialchars($product->main_image_url ?? '');
             $title     = htmlspecialchars($product->title ?? '');
             // 🐛 قبلاً lineTotal() (قیمت × تعداد) بود ⇒ «۲ × ۵۰۰,۰۰۰» برای کالای ۲۵۰,۰۰۰؛ کنار «تعداد ×» قیمت واحد درسته
-            $unitPrice = number_format((int) $item->price);
+            $unitPrice = \App\Support\Price::format((int) $item->price);
             $qty       = (int) $item->quantity;
 
             $removeHtml = '';
             if ($removeIconEnabled) {
-                $removeHtml = '<button type="button" class="pb-cart-menu-remove" data-cart-item-id="' . (int) $item->id . '" onclick="pbCartMenuRemoveItem(this)" style="align-self:' . $removeItemPlacement . ';width:24px;height:24px;border:none;background:transparent;cursor:pointer;color:#94a3b8;display:flex;align-items:center;justify-content:center;flex:none"><i class="mdi mdi-close" aria-hidden="true"></i></button>';
+                $removeHtml = '<button type="button" class="pb-cart-menu-remove" data-cart-item-id="' . (int) $item->id . '" onclick="pbCartMenuRemoveItem(this)" style="align-self:' . $removeItemPlacement . ';width:24px;height:24px;border:none;background:transparent;cursor:pointer;color:#94a3b8;display:flex;align-items:center;justify-content:center;flex:none" aria-label="حذف از سبد"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M18 6l-12 12"/><path d="M6 6l12 12"/></svg></button>';
             }
 
             $priceQtyStyle = 'font-size:12px;color:#64748b' . ($priceQtyPosition === 'bottom' ? ';margin-top:auto' : '');
-            $priceQtyHtml  = '<div class="pb-cart-menu-item-price" style="' . $priceQtyStyle . '">' . $qty . ' × ' . $unitPrice . ' تومان</div>';
+            $priceQtyHtml  = '<div class="pb-cart-menu-item-price" style="' . $priceQtyStyle . '">' . \App\Support\Price::number($qty) . ' × ' . $unitPrice . '</div>';
 
             $itemBorder = $cartDivider ? ';border-bottom:1px solid #e6e9ec' : '';
             $itemsHtml .= '<div class="pb-cart-menu-item" style="display:flex;gap:8px;padding:10px 0' . $itemBorder . '">'
@@ -3053,7 +2860,8 @@ if (!function_exists('pbRenderCartMenuInner')) {
                 : 'position:absolute;top:calc(100% + 8px);right:0;width:320px;max-height:70vh;opacity:0;visibility:hidden;transform:translateY(-6px);transition:opacity .2s ease,transform .2s ease');
 
         $html  = '<div class="pb-cart-menu" data-cart-menu-id="' . htmlspecialchars($widgetId) . '" data-open-trigger="' . htmlspecialchars($openTrigger) . '" data-cart-type="' . htmlspecialchars($cartType) . '" data-cart-position="' . htmlspecialchars($cartPosition) . '" data-auto-open="' . (!empty($content['autoOpenCart']) ? 1 : 0) . '" data-auto-update="' . (!empty($content['autoUpdateCart']) ? 1 : 0) . '" style="position:relative;display:inline-flex;align-items:center;justify-content:' . $justify . '">' . "\n";
-        $html .= '<button type="button" class="pb-cart-menu-trigger" onclick="pbCartMenuTriggerClick(this)" style="position:relative;background:none;border:none;cursor:pointer;display:inline-flex;align-items:center;color:#1e293b;padding:6px">' . $iconHtml . $countHtml . '</button>' . "\n";
+
+        $html .= '<button type="button" class="pb-cart-menu-trigger" onclick="pbCartMenuTriggerClick(this)" style="position:relative;background:none;border:none;cursor:pointer;display:inline-flex;align-items:center;color:' . $triggerColor . ';padding:6px">' . $labelHtml . ($labelHtml !== '' ? '<span style="position:relative;display:inline-flex">' . $iconHtml . $countHtml . '</span>' : $iconHtml . $countHtml) . '</button>' . "\n";
         $html .= $subtotalHtml;
         $html .= '<div class="pb-cart-menu-panel" style="' . $panelSideCss . ';background:#fff;box-shadow:0 8px 30px rgba(0,0,0,0.12);border-radius:' . ($cartType === 'mini' ? '10px' : '0') . ';z-index:9999;display:flex;flex-direction:column;overflow:hidden">' . "\n";
         $html .= '<div class="pb-cart-menu-header" style="display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid #e6e9ec;font-size:14px;font-weight:600;color:#1e293b"><span>سبد خرید</span>' . $closeHtml . '</div>' . "\n";
@@ -3182,7 +2990,7 @@ if (!function_exists('pbLoopRecordField')) {
                 case 'jupdated': return $m->updated_at ? \App\Support\JalaliDate::format($m->updated_at) : '';
                 case 'author':   return '';
                 case 'category': $c = $m->categories->first() ?? null; return $c->name ?? '';
-                case 'price':    return $m->price ? number_format((float) $m->price) . ' تومان' : '';
+                case 'price':    return $m->price ? \App\Support\Price::format($m->price) : '';
                 case 'image':    $p = $m->mainImage->image_path ?? null; return $p ? asset('storage/' . $p) : '';
                 case 'link':     return route('shop.show', $m->slug);
             }
@@ -3701,7 +3509,57 @@ if (!function_exists('pbRenderWidget')) {
     // renderContainer() به‌صورت recursive پاس داده می‌شه — همیشه null
     // برای هر رندر عادیِ خارج از یک loop-grid). فقط heading/image/button
     // (فیلدهای dynamicSource/dynamicLink) بهش نگاه می‌کنن.
-    function pbRenderWidget(array $widget, $parentAlign = null, ?array $loopRecord = null): string {
+    // $depth (۲۰۲۶-۱۲-۰۸): عمق خودِ این ویجت در درخت — ویجت‌های تودرتو (تب‌بندی/آکاردئون/کاروسل)
+    // کانتینرهای پنلشان را با renderContainer($pane, $depth + 1) می‌سازند.
+    /**
+     * استایل لایه‌ی «روکش پس‌زمینه» (تب استایل) — مشترک کانتینر و ویجت؛ خاموش ⇒ ''.
+     *
+     * @param  array<string, mixed>  $overlay
+     */
+    function pbOverlayStyle(array $overlay): string {
+        if (empty($overlay['enabled'])) {
+            return '';
+        }
+        $oOpacity = number_format((float)($overlay['opacity'] ?? 50) / 100, 2);
+        $oType    = $overlay['type'] ?? 'color';
+        if ($oType === 'gradient') {
+            $og    = $overlay['gradient'] ?? [];
+            $stops = implode(', ', array_map(
+                fn ($st) => ($st['color'] ?? '#000') . ' ' . ($st['position'] ?? 0) . '%',
+                $og['stops'] ?? []
+            ));
+            $obg = (($og['type'] ?? 'linear') === 'linear')
+                ? "linear-gradient(" . ($og['angle'] ?? 135) . "deg,{$stops})"
+                : "radial-gradient(circle,{$stops})";
+            $overlayStyle = "background:{$obg};opacity:{$oOpacity}";
+        } elseif ($oType === 'image' && !empty($overlay['image']['src'])) {
+            $oImg         = $overlay['image'];
+            $oImgSrc      = htmlspecialchars($oImg['src']);
+            $oImgPosition = htmlspecialchars($oImg['position']   ?? 'center center');
+            $oImgSize     = htmlspecialchars($oImg['size']       ?? 'cover');
+            $oImgRepeat   = htmlspecialchars($oImg['repeat']     ?? 'no-repeat');
+            $oImgAttach   = htmlspecialchars($oImg['attachment'] ?? 'scroll');
+            $overlayStyle = "background-image:url('{$oImgSrc}');background-position:{$oImgPosition};"
+                      . "background-size:{$oImgSize};background-repeat:{$oImgRepeat};"
+                      . "background-attachment:{$oImgAttach};opacity:{$oOpacity}";
+        } else {
+            $oColor       = htmlspecialchars($overlay['color'] ?? 'rgba(0,0,0,0.5)');
+            $overlayStyle = "background:{$oColor};opacity:{$oOpacity}";
+        }
+        return $overlayStyle;
+    }
+
+    function pbRenderWidget(array $widget, $parentAlign = null, ?array $loopRecord = null, int $depth = 0): string {
+        // ۲۰۲۶-۱۲-۰۸ — ویجت حذف‌شده در ادغام تکراری‌ها (دیتایی که migration ندیده: تب باز قبل از آپدیت،
+        // قالب واردشده، خروجی دستیار) همین‌جا به ویجت باقی‌مانده تبدیل می‌شود. منطق: LegacyWidgets.
+        // تب‌بندی/آکاردئون متنی قدیمی هم همین‌جا تودرتو می‌شود (NestedWidgets::upgradeLegacy).
+        if (\Modules\ArtMentor\Support\LegacyWidgets::needsUpgrade($widget)) {
+            $pbUp = '';
+            foreach (\Modules\ArtMentor\Support\LegacyWidgets::upgrade($widget) as $pbUpWidget) {
+                $pbUp .= pbRenderWidget($pbUpWidget, $parentAlign, $loopRecord, $depth);
+            }
+            return $pbUp;
+        }
         $wType    = $widget['widget']   ?? 'html';
         $content  = $widget['content']  ?? [];
         $adv      = $widget['advanced'] ?? [];
@@ -3712,7 +3570,11 @@ if (!function_exists('pbRenderWidget')) {
         $hideClasses = pbHideClasses($adv);
 
         $idAttr   = $cssId ? ' id="' . htmlspecialchars($cssId) . '"' : '';
-        $allClass = trim('pb-widget ' . $cssClass . $hideClasses);
+        // ۲۰۲۶-۱۲-۰۹ — «پاپ‌آپ»: wrapper در جریان صفحه بی‌اندازه است (کادر fixed و هنگام باز شدن به <body> می‌رود)؛
+        // پس‌زمینه/روکش/حاشیه/سایه/جدا کننده‌ی تب استایل روی خودِ کادر (widgets/popup.blade.php، Support\Popup).
+        // ۲۰۲۶-۱۲-۰۹ — «پنل کناری» (off-canvas) همان قلاب‌های پاپ‌آپ را دارد (widgets/off-canvas.blade.php، Support\OffCanvas)
+        $wIsPopup = $wType === 'popup' || $wType === 'off-canvas';
+        $allClass = trim('pb-widget ' . ($wIsPopup ? 'pb-widget-popup ' : '') . $cssClass . $hideClasses);
 
         // اعمال padding و margin ویجت از widget.style (مانند generateWidgetStyle در JS)
         $wStyle    = $widget['style'] ?? [];
@@ -3732,8 +3594,33 @@ if (!function_exists('pbRenderWidget')) {
         if (($wBg['type'] ?? 'color') === 'gradient' && !empty($wBg['gradient']['stops'])) {
             $wBgStops = implode(', ', array_map(fn($st) => htmlspecialchars($st['color'] ?? '#ccc') . ' ' . (float)($st['position'] ?? 0) . '%', $wBg['gradient']['stops']));
             $wBgCss = ($wBg['gradient']['type'] ?? 'linear') === 'radial' ? "background:radial-gradient(circle, {$wBgStops})" : 'background:linear-gradient(' . (float)($wBg['gradient']['angle'] ?? 135) . "deg, {$wBgStops})";
+        } elseif (($wBg['type'] ?? '') === 'image' && !empty($wBg['image']['src'])) {
+            // 🐛 ۲۰۲۶-۱۲-۰۹ — نوع «تصویر» تب استایل روی ویجت هیچ اثری نداشت (فقط رنگ/گرادیان خوانده می‌شد)
+            $wImg   = $wBg['image'];
+            $wBgCss = "background-image:url('" . htmlspecialchars(addslashes($wImg['src'])) . "')"
+                    . ';background-position:' . htmlspecialchars($wImg['position'] ?? 'center center')
+                    . ';background-size:' . htmlspecialchars($wImg['size'] ?? 'cover')
+                    . ';background-repeat:' . htmlspecialchars($wImg['repeat'] ?? 'no-repeat')
+                    . ';background-attachment:' . htmlspecialchars($wImg['attachment'] ?? 'scroll');
         } elseif (!empty($wBg['color'])) {
             $wBgCss = 'background-color:' . htmlspecialchars($wBg['color']);
+        }
+        if ($wIsPopup) $wBgCss = '';
+        // 🐛 ۲۰۲۶-۱۲-۰۹ — «روکش پس‌زمینه» و پس‌زمینه‌ی «ویدیو» تب استایل فقط برای کانتینر رندر می‌شدند؛ روی ویجت
+        // (سایت و کانواس) هیچ اثری نداشتند. لایه‌ها با z-index:-1 داخل یک stacking context (isolation) ⇒ روی
+        // پس‌زمینه‌ی wrapper و زیر محتوای ویجت، بدون دست‌زدن به مارک‌آپ خودِ ویجت. فقط وقتی فعال‌اند.
+        $wLayers = '';
+        if (!$wIsPopup && ($wBg['type'] ?? '') === 'video' && !empty($wBg['video']['url'])) {
+            $wLayers .= '<video autoplay muted loop playsinline poster="' . htmlspecialchars($wBg['video']['fallbackImage'] ?? '') . '"'
+                      . ' style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1;pointer-events:none;border-radius:inherit">'
+                      . '<source src="' . htmlspecialchars($wBg['video']['url']) . '" type="video/mp4"></video>';
+        }
+        // جدول قیمت: روکش، حاشیه و سایه روی خودِ کارت رندر می‌شوند (widgets/price-table.blade.php) — کارت پس‌زمینه‌ی
+        // خودش را دارد و لایه‌ی wrapper پشت آن پنهان می‌ماند؛ حاشیه‌ی wrapper هم دور کارت گرد، یک کادر دوم می‌کشید.
+        $wOnCard = $wType === 'price-table' || $wIsPopup;
+        $wOverlayStyle = $wOnCard ? '' : pbOverlayStyle($wStyle['overlay'] ?? []);
+        if ($wOverlayStyle !== '') {
+            $wLayers .= '<div class="pb-widget-overlay" aria-hidden="true" style="position:absolute;inset:0;pointer-events:none;z-index:-1;border-radius:inherit;' . $wOverlayStyle . '"></div>';
         }
         if ($wBgCss !== '') {
             $wBgDur = (int)($wStyle['backgroundHoverTransitionDuration'] ?? 300);
@@ -3754,7 +3641,7 @@ if (!function_exists('pbRenderWidget')) {
         // visible button; see pbBuildCustomCss() for the matching :hover
         // redirect to the <a> tag.
         $wBorderCss = [];
-        $wb = ($wType === 'button' || $wType === 'add-to-cart') ? [] : ($wStyle['border'] ?? []);
+        $wb = ($wType === 'button' || $wType === 'add-to-cart' || $wOnCard) ? [] : ($wStyle['border'] ?? []);
         $wbType = $wb['type'] ?? 'none';
         if ($wbType !== 'none') {
             $wBorderCss[] = 'border-style:'        . $wbType;
@@ -3784,7 +3671,7 @@ if (!function_exists('pbRenderWidget')) {
                 }
             }
         }
-        $wsh = ($wType === 'button' || $wType === 'add-to-cart') ? [] : ($wStyle['shadow'] ?? []);
+        $wsh = ($wType === 'button' || $wType === 'add-to-cart' || $wOnCard) ? [] : ($wStyle['shadow'] ?? []);
         if (!empty($wsh['enabled'])) {
             $wInset = !empty($wsh['inset']) ? 'inset ' : '';
             // ادامه ۱۶۶ — `?? 0` فقط کلید غایب/null رو می‌گیره؛ چون
@@ -3836,7 +3723,9 @@ if (!function_exists('pbRenderWidget')) {
         // اضافه می‌شه، نه همیشه.
         $wDividers = $wStyle['shapeDividers'] ?? [];
         $wHasActiveDivider = (($wDividers['top']['type'] ?? 'none') !== 'none') || (($wDividers['bottom']['type'] ?? 'none') !== 'none');
-        $wInline   = implode(';', array_filter([$wWidthCss, $wMarCss, $wPadCss, $wBgCss, implode(';', $wBorderCss), $wCenterCss, 'position:relative', $wHasActiveDivider ? 'overflow:hidden' : '']));
+        $wInline   = implode(';', array_filter([$wWidthCss, $wMarCss, $wPadCss, $wBgCss, implode(';', $wBorderCss), $wCenterCss, 'position:relative', $wLayers !== '' ? 'isolation:isolate' : '', ($wHasActiveDivider || str_contains($wLayers, '<video')) ? 'overflow:hidden' : '']));
+        // پاپ‌آپ: بیرون از جریان (absolute) و بی‌اندازه ⇒ نه فاصله‌ی flex/grid کانتینر را می‌گیرد، نه یک خانه‌ی گرید را
+        if ($wIsPopup) $wInline = 'position:absolute;width:0;height:0;margin:0;padding:0;overflow:visible';
         $styleAttr = $wInline ? ' style="' . $wInline . '"' : '';
 
         $html     = pbHideCssOnce($hideClasses) . "<div{$idAttr} class=\"{$allClass}\"{$styleAttr} data-container-id=\"" . htmlspecialchars($id) . "\">\n";
@@ -3847,7 +3736,8 @@ if (!function_exists('pbRenderWidget')) {
         // جدا کننده روی یک ویجت (مثل فاصله‌گذار) هیچ اثری روی سایت واقعی
         // نداشت. همون تابع کاملاً عمومی، فقط با آرایه‌ی $widget به‌جای
         // $container صدا زده می‌شه.
-        $html .= pbShapeDividers($widget);
+        $html .= $wLayers;
+        if (!$wIsPopup) $html .= pbShapeDividers($widget);
 
         switch ($wType) {
             case 'heading':
@@ -4774,14 +4664,20 @@ if (!function_exists('pbRenderWidget')) {
                 $cols = (int)($content['columns'] ?? 4);
                 $gGap = (int)($content['gap'] ?? 10);
                 $ratioMap = ['1:1'=>'1/1','4:3'=>'4/3','3:2'=>'3/2','16:9'=>'16/9','9:16'=>'9/16','3:4'=>'3/4','2:3'=>'2/3'];
-                $ratio = $ratioMap[$content['imageRatio'] ?? '1:1'] ?? '1/1';
+                // ۲۰۲۶-۱۲-۰۸ — ادغام «گالری تصاویر» در «گالری»: «ارتفاع ثابت» (px) کنار نسبت‌ها و انحنای
+                // گوشه‌ی تصویر (پیش‌فرض ۶ = همان مقدار ثابت قبلی ⇒ گالری‌های موجود بی‌تغییر).
+                $cellSize = ($content['imageRatio'] ?? '1:1') === 'fixed'
+                    ? 'height:' . max(20, (int) ($content['imageHeight'] ?? 200)) . 'px'
+                    : 'aspect-ratio:' . ($ratioMap[$content['imageRatio'] ?? '1:1'] ?? '1/1');
+                $gRadius = max(0, (int) ($content['borderRadius'] ?? 6));
                 $link = $content['link'] ?? 'none';
                 $lightboxOn = (bool)($content['lightbox'] ?? true);
                 $captionSource = $content['captionSource'] ?? 'none';
 
                 $totalImages = array_sum(array_map(fn($g) => count($g['images']), $groups));
                 if ($totalImages === 0) {
-                    $html .= "<div style=\"background:#f8fafc;border:2px dashed #e2e8f0;border-radius:8px;padding:32px;text-align:center;color:#94a3b8;font-size:12px\">گالری خالی است</div>\n";
+                    // ۲۰۲۶-۱۲-۰۸ — گالری خالی روی سایت هیچ خروجی ندارد (رفتار «گالری تصاویر» قدیمی و المنتور)؛
+                    // کادر «گالری خالی است» فقط راهنمای ویرایشگر است و در کانواس (pagebuilder.js) می‌ماند.
                     break;
                 }
 
@@ -4800,73 +4696,36 @@ if (!function_exists('pbRenderWidget')) {
                         $imgSrc = $img['src'] ?? '';
                         if ($imgSrc === '') continue;
                         $imgAlt = htmlspecialchars($img['alt'] ?? '');
-                        $inner = '<img src="' . htmlspecialchars($imgSrc) . "\" alt=\"{$imgAlt}\" style=\"width:100%;height:100%;object-fit:cover;display:block\">";
+                        // lazy + ابعاد/srcset واقعی (از «گالری تصاویر» قدیمی؛ قبلاً این گالری هیچ‌کدام را نداشت)
+                        $inner = '<img src="' . htmlspecialchars($imgSrc) . "\" alt=\"{$imgAlt}\" loading=\"lazy\"" . pbImageSizeAttrs($imgSrc) . " style=\"width:100%;height:100%;object-fit:cover;display:block\">";
                         if ($link === 'file') {
-                            $anchorAttrs = $lightboxOn ? ' data-pb-lightbox="1"' : '';
+                            // لایت‌باکس گروهی (پیمایش قبلی/بعدی + کلیدهای جهت، runtime `[data-lightbox]`) — قابلیت
+                            // «گالری تصاویر»؛ هر زیرگالری گروه خودش را دارد تا پیمایش از گروه فیلترشده بیرون نزند.
+                            $anchorAttrs = $lightboxOn ? ' data-lightbox="gallery_' . htmlspecialchars($id . '_' . $g['key']) . "\" data-title=\"{$imgAlt}\"" : '';
                             $inner = '<a href="' . htmlspecialchars($imgSrc) . "\"{$anchorAttrs}>{$inner}</a>";
                         }
                         $caption = pbImageCaptionText(['src' => $imgSrc, 'captionSource' => $captionSource]);
-                        $cells .= "<div data-pb-gallery-item data-pb-gallery-group=\"" . htmlspecialchars($g['key']) . "\"><div style=\"aspect-ratio:{$ratio};overflow:hidden;border-radius:6px;background:#e5e7eb\">{$inner}</div>{$caption}</div>";
+                        $cells .= "<div data-pb-gallery-item data-pb-gallery-group=\"" . htmlspecialchars($g['key']) . "\"><div style=\"{$cellSize};overflow:hidden;border-radius:{$gRadius}px;background:#e5e7eb\">{$inner}</div>{$caption}</div>";
                     }
                 }
                 $html .= $filterBarHtml . "<div style=\"display:grid;grid-template-columns:repeat({$cols},1fr);gap:{$gGap}px\">{$cells}</div>\n";
                 break;
 
+            // ۲۰۲۶-۱۲-۰۸ — تب‌بندی/آکاردئون/کاروسل تودرتو: هر تب/آیتم/اسلاید یک کانتینر واقعی ($widget['children'])
+            // که همین renderContainer() سایت می‌سازدش. رندرر هر ویجت فایل خودش را دارد (قانون ۴.۷)؛ کمک‌تابع‌ها و
+            // تبدیل داده‌ی قدیمی: Support\NestedWidgets.
             case 'tabs':
-                $items      = $content['items']       ?? [];
-                $activeIdx  = (int)($content['activeTab']     ?? 0);
-                $tabBg      = htmlspecialchars($content['tabBg']       ?? '#f1f5f9');
-                $activeTabBg  = htmlspecialchars($content['activeTabBg']  ?? '#6366f1');
-                $activeTabClr = htmlspecialchars($content['activeTabColor'] ?? '#ffffff');
-                $tabColor   = htmlspecialchars($content['tabColor']    ?? '#374151');
-                $contentBg  = htmlspecialchars($content['contentBg']   ?? '#ffffff');
-                $radius     = (int)($content['borderRadius'] ?? 8);
-                $tabUid     = 'tabs_' . substr($id, 0, 12);
-                $tabBtns = $tabContents = '';
-                foreach ($items as $i => $item) {
-                    $lbl     = htmlspecialchars($item['label']   ?? "تب " . ($i + 1));
-                    $cnt     = $item['content'] ?? '';
-                    $isActive = $i === $activeIdx;
-                    $tabBtns .= "<button onclick=\"pbSwitchTab('{$tabUid}', {$i}, this)\" data-tab=\"{$i}\""
-                              . " data-active-bg=\"{$activeTabBg}\" data-inactive-bg=\"{$tabBg}\""
-                              . " data-active-color=\"{$activeTabClr}\" data-inactive-color=\"{$tabColor}\""
-                              . " data-active-weight=\"700\" data-inactive-weight=\"500\""
-                              . " style=\"padding:8px 16px;cursor:pointer;border:none;background:".($isActive?$activeTabBg:$tabBg).";color:".($isActive?$activeTabClr:$tabColor).";border-radius:{$radius}px {$radius}px 0 0;font-size:13px;font-weight:".($isActive?700:500)."\">"
-                              . $lbl . "</button>";
-                    $tabContents .= "<div id=\"{$tabUid}_content_{$i}\" style=\"display:".($isActive?'block':'none').";padding:14px;font-size:14px;color:#374151\">{$cnt}</div>";
-                }
-                $html .= "<div style=\"font-family:inherit\">"
-                       . "<div style=\"display:flex;gap:4px;flex-wrap:wrap\">{$tabBtns}</div>"
-                       . "<div style=\"background:{$contentBg};border:1px solid {$activeTabBg};border-radius:0 {$radius}px {$radius}px {$radius}px;overflow:hidden\">{$tabContents}</div>"
-                       . "</div>\n";
-                break;
-
             case 'accordion':
-                $items     = $content['items']     ?? [];
-                $openFirst = ($content['openFirst'] ?? true) !== false;
-                $iconOpen  = htmlspecialchars($content['iconOpen']   ?? 'fa-solid fa-minus');
-                $iconClose = htmlspecialchars($content['iconClosed'] ?? 'fa-solid fa-plus');
-                $hBg       = htmlspecialchars($content['headerBg']   ?? '#f8fafc');
-                $hColor    = htmlspecialchars($content['headerColor'] ?? '#1e293b');
-                $cBg       = htmlspecialchars($content['contentBg']  ?? '#ffffff');
-                $cColor    = htmlspecialchars($content['contentColor'] ?? '#374151');
-                $bColor    = htmlspecialchars($content['borderColor'] ?? '#e5e7eb');
-                $radius    = (int)($content['borderRadius'] ?? 8);
-                $accUid    = 'acc_' . substr($id, 0, 12);
-                $rows = '';
-                foreach ($items as $idx => $item) {
-                    $isOpen   = $idx === 0 && $openFirst;
-                    $title    = htmlspecialchars($item['title']   ?? '');
-                    $cnt      = $item['content'] ?? '';
-                    $rows .= "<div style=\"border-bottom:1px solid {$bColor}\">"
-                           . "<div onclick=\"pbToggleAcc('{$accUid}_{$idx}',this)\" style=\"background:{$hBg};padding:12px 16px;font-size:14px;font-weight:600;color:{$hColor};cursor:pointer;display:flex;justify-content:space-between;align-items:center;user-select:none\">"
-                           . "<span>{$title}</span>"
-                           . "<i class=\"" . ($isOpen ? $iconOpen : $iconClose) . "\" style=\"font-size:12px;color:#6b7280\" data-icon-open=\"{$iconOpen}\" data-icon-close=\"{$iconClose}\"></i>"
-                           . "</div>"
-                           . "<div id=\"{$accUid}_{$idx}\" style=\"background:{$cBg};display:" . ($isOpen ? 'block' : 'none') . ";padding:12px 16px;font-size:13px;color:{$cColor}\">{$cnt}</div>"
-                           . "</div>";
-                }
-                $html .= "<div style=\"border:1px solid {$bColor};border-radius:{$radius}px;overflow:hidden\">{$rows}</div>\n";
+            case 'nested-carousel':
+            // گام ۵ نقشه‌ی راه (۲۰۲۶-۱۲-۰۹): «پاپ‌آپ» — محتوا یک کانتینر واقعی؛ منطق در Support\Popup
+            case 'popup':
+            // گام ۶ (۲۰۲۶-۱۲-۰۹): «پنل کناری» (Off-Canvas المنتور) — محتوا یک کانتینر واقعی؛ منطق در Support\OffCanvas
+            case 'off-canvas':
+            // گام ۶ (۲۰۲۶-۱۲-۰۹): «منو» (Menu تودرتوی المنتور) — هر مورد یک کانتینر = محتوای کشویی؛ Support\MegaMenuWidget
+            case 'mega-menu':
+                $html .= view('artmentor::widgets.' . $wType, [
+                    'widget' => $widget, 'content' => $content, 'depth' => $depth, 'loopRecord' => $loopRecord,
+                ])->render();
                 break;
 
             case 'countdown':
@@ -4892,29 +4751,6 @@ if (!function_exists('pbRenderWidget')) {
                 }
                 $html .= ($title ? "<div style=\"text-align:center;font-size:16px;font-weight:600;margin-bottom:12px;color:#374151\">{$title}</div>" : '')
                        . "<div id=\"{$cdUid}\" data-target=\"{$targetISO}\" style=\"display:flex;gap:{$gap}px;justify-content:center;flex-wrap:wrap\">{$blocks}</div>\n";
-                break;
-
-            case 'image-gallery':
-                $images  = $content['images']       ?? [];
-                $columns = (int)($content['columns'] ?? 3);
-                $gap     = (int)($content['gap']     ?? 12);
-                $radius  = (int)($content['borderRadius'] ?? 8);
-                $imgH    = (int)($content['imgHeight'] ?? 200);
-                $lightbox = ($content['lightbox'] ?? true) !== false;
-                if (empty($images)) break;
-                $items = '';
-                foreach ($images as $img) {
-                    $src = htmlspecialchars($img['src'] ?? $img ?? '');
-                    $alt = htmlspecialchars($img['alt'] ?? '');
-                    if (!$src) continue;
-                    $wrap = $lightbox ? "<a href=\"{$src}\" data-lightbox=\"gallery_{$id}\" data-title=\"{$alt}\">" : '';
-                    $wrapEnd = $lightbox ? '</a>' : '';
-                    $items .= "<div style=\"overflow:hidden;border-radius:{$radius}px;height:{$imgH}px\">"
-                            . $wrap
-                            . "<img src=\"{$src}\" alt=\"{$alt}\" loading=\"lazy\" style=\"width:100%;height:100%;object-fit:cover;display:block;transition:transform .3s\">"
-                            . $wrapEnd . "</div>";
-                }
-                $html .= "<div style=\"display:grid;grid-template-columns:repeat({$columns},1fr);gap:{$gap}px\">{$items}</div>\n";
                 break;
 
             case 'image-carousel':
@@ -5169,42 +5005,20 @@ if (!function_exists('pbRenderWidget')) {
                 break;
 
             // ── المان‌های مطالب ───────────────────────────────────────────
-            case 'posts-grid':
-                // ۲۰۲۶-۱۰-۱۸ — منطق واقعی به pbRenderPostsGridInner() منتقل
-                // شد (canvas-live-parity؛ همون تابع، بدون reimplementation
-                // جدا، توسط endpoint پیش‌نمایش زنده‌ی کانواس هم صدا زده می‌شه).
-                $html .= pbRenderPostsGridInner($content);
-                break;
-
-            case 'posts-list':
-                // ۲۰۲۶-۱۰-۱۸ — همون الگو، برای ویجت «لیست مطالب».
-                $html .= pbRenderPostsListInner($content, $id);
-                break;
-
             case 'posts':
                 // ۲۰۲۶-۱۰-۲۰ — همون الگو، برای ویجت مستقل «نوشته‌ها»
-                // (بازسازی کامل Posts واقعی المنتور، مستقل از posts-grid/
-                // posts-list بالا).
+                // (بازسازی کامل Posts واقعی المنتور؛ «شبکه/لیست مطالب» قدیمی
+                // از ۲۰۲۶-۱۲-۰۸ در ابتدای همین تابع به این نوع تبدیل می‌شوند).
                 $html .= pbRenderPostsInner($content, $id);
                 break;
 
             // ── المان‌های محصولات ─────────────────────────────────────────
-            case 'products-grid':
-                // ۲۰۲۶-۱۰-۱۸ — همون الگو، برای ویجت مستقل «شبکه محصولات».
-                $html .= pbRenderProductsGridWidgetInner($content);
-                break;
-
             case 'products':
                 // ادامه ۱۷۸ — منطق واقعی به pbRenderProductsGridInner()
                 // منتقل شد (canvas-live-parity؛ همون تابع، بدون
                 // reimplementation جدا، توسط endpoint پیش‌نمایش زنده‌ی
                 // کانواس هم صدا زده می‌شه).
                 $html .= pbRenderProductsGridInner($content, $id);
-                break;
-
-            case 'products-pro':
-                // ادامه ۱۸۰ — همون الگو، برای ویجت مستقل «محصولات حرفه‌ای».
-                $html .= pbRenderProductsProGridInner($content, $id);
                 break;
 
             case 'product-categories':
@@ -5680,6 +5494,23 @@ if (!function_exists('pbRenderWidget')) {
             case 'breadcrumb':
             case 'post-meta':
             case 'language-switcher':
+            // گام ۴ نقشه‌ی راه (۲۰۲۶-۱۲-۰۹): «دکمه‌های اشتراک‌گذاری» و «ناوبری نوشته» — منطق در
+            // Support\ShareButtons و Support\PostNavigation؛ رکورد جاری ($loopRecord) = نوشته/محصول/برگه.
+            case 'share-buttons':
+            case 'post-navigation':
+            // گام ۶ نقشه‌ی راه (۲۰۲۶-۱۲-۰۹): «کاروسل رسانه» — منطق در Support\MediaCarousel
+            case 'media-carousel':
+            // گام ۶ نقشه‌ی راه (۲۰۲۶-۱۲-۰۹): «فیلتر طبقه‌بندی» — منطق در Support\TaxonomyFilter
+            case 'taxonomy-filter':
+            // ویجت‌های «محصول» (قالب تک‌محصول، ۲۰۲۶-۱۲-۰۸) — همه با محصول جاری ($loopRecord) یا محصول پیش‌نمایش
+            // (Modules\ArtMentor\Support\ProductTemplate::product)؛ همین view در کانواس و سایت.
+            case 'product-images':
+            case 'product-price':
+            case 'product-rating':
+            case 'product-stock':
+            case 'product-meta':
+            case 'product-tabs':
+            case 'product-attributes':
                 $html .= view('artmentor::widgets.' . $widget['widget'], ['content' => $content, 'widget' => $widget, 'loopRecord' => $loopRecord])->render();
                 break;
 
@@ -6146,9 +5977,42 @@ if (!function_exists('pbRenderWidget')) {
                     }
                     return $out . '</ul></div>';
                 };
-                $buildFlyoutItem = function (array $it, int $depth, int $i = 0) use (&$buildFlyout, $nmIntern, $indicatorClass, $dropdownIndColor, $indicatorSize, $linkColor, $linkColorActive, $fontSize, $fontWeight, $padX, $padY, $navTypoCss, $isActiveUrl, $ddPadX, $ddPadY, $ddFontSize, $ddFontWeight, $ddRowExtraCss, $ddItemColor, $ddItemBg): string {
+                // ۲۰۲۶-۱۲-۰۹ — «مگامنو»ی فهرست‌ها (کاستومایزر: سوییچ مگامنو روی آیتم سطح ۱، `mega_columns` ۲ تا ۶):
+                // نوار ناوبری قالب آن را با App\Support\MegaMenu رندر می‌کرد ولی این ویجت نادیده‌اش می‌گرفت. حالا در چیدمان
+                // افقی، زیرمنوی چنین آیتمی یک پنل چندستونه به عرض خودِ منوست (سطح ۲ = عنوان ستون، سطح ۳ = لینک‌ها) با همان
+                // رنگ/گوشه/سایه/فاصله‌ی زیرمنوی این ویجت؛ در موبایل همان آکاردئون تودرتوی سه‌سطحی.
+                $buildMegaPanel = function (array $it) use ($nmIntern, $dropdownDistance, $dropdownBg, $dropdownRadius, $dropdownShadow, $ddPadX, $ddPadY, $ddFontSize, $ddFontWeight, $ddItemColor, $isActiveUrl): string {
+                    $cols = \App\Support\MegaMenu::columns($it);
+                    $panel = "display:grid;grid-template-columns:repeat({$cols},minmax(0,1fr));gap:8px 24px;margin:0;padding:16px 20px;background:{$dropdownBg};border-radius:{$dropdownRadius}px;"
+                           . ($dropdownShadow ? 'box-shadow:0 8px 24px rgba(0,0,0,.12);' : '');
+                    $out = '<div class="pb-nm-fly-bridge pb-nm-mega ' . $nmIntern("position:absolute;top:100%;right:0;left:0;padding-top:{$dropdownDistance}px;display:none;z-index:50;") . '">'
+                         . '<div class="' . $nmIntern($panel) . '">';
+                    foreach ($it['children'] ?? [] as $col) {
+                        $title = e($col['label'] ?? $col['title'] ?? '');
+                        $colUrl = (string) ($col['url'] ?? '');
+                        $titleCss = $nmIntern("display:block;padding:{$ddPadY} 0;font-size:{$ddFontSize};font-weight:700;color:" . $ddItemColor(false) . ';text-decoration:none;');
+                        $out .= '<div class="pb-nm-mega-col">'
+                              . ($colUrl !== '' ? '<a href="' . e($colUrl) . '" class="pb-nm-link pb-nm-dditem ' . $titleCss . '">' . $title . '</a>' : '<span class="' . $titleCss . '">' . $title . '</span>');
+                        if (! empty($col['children'])) {
+                            $out .= '<ul class="' . $nmIntern('list-style:none;margin:0;padding:0;') . '">';
+                            foreach ($col['children'] as $link) {
+                                $u = (string) ($link['url'] ?? $link['href'] ?? '#');
+                                $active = $isActiveUrl(e($u));
+                                $out .= '<li><a href="' . e($u) . '" class="pb-nm-link pb-nm-dditem' . ($active ? ' pb-nm-active' : '') . ' '
+                                      . $nmIntern("display:block;padding:" . $ddPadY . " 0;font-size:{$ddFontSize};font-weight:{$ddFontWeight};color:" . $ddItemColor($active) . ';text-decoration:none;')
+                                      . '">' . e($link['label'] ?? $link['title'] ?? '') . '</a></li>';
+                            }
+                            $out .= '</ul>';
+                        }
+                        $out .= '</div>';
+                    }
+
+                    return $out . '</div></div>';
+                };
+                $buildFlyoutItem = function (array $it, int $depth, int $i = 0) use (&$buildFlyout, &$buildMegaPanel, $layout, $nmIntern, $indicatorClass, $dropdownIndColor, $indicatorSize, $linkColor, $linkColorActive, $fontSize, $fontWeight, $padX, $padY, $navTypoCss, $isActiveUrl, $ddPadX, $ddPadY, $ddFontSize, $ddFontWeight, $ddRowExtraCss, $ddItemColor, $ddItemBg): string {
                     $kids    = $it['children'] ?? [];
                     $hasKids = !empty($kids);
+                    $isMega  = $depth === 0 && $layout === 'horizontal' && \App\Support\MegaMenu::isMega($it);
                     $label   = htmlspecialchars($it['label'] ?? $it['title'] ?? '', ENT_QUOTES);
                     $url     = htmlspecialchars($it['url'] ?? $it['href'] ?? '#', ENT_QUOTES);
                     $active  = $isActiveUrl($url);
@@ -6187,12 +6051,15 @@ if (!function_exists('pbRenderWidget')) {
                     // z-index می‌گیره، نه فقط نزدیک‌ترین.
                     // ۲۰۲۶-۱۱-۱۰: همین دو handler دیگر روی هر <li> تکرار نمی‌شوند — اسکریپت انتهای ویجت (پایین‌تر،
                     // «z-index هاور») همان کد را با addEventListener روی هر .pb-nm-fly-item می‌بندد.
-                    $liClass = 'pb-nm-fly-item' . ($depth > 0 ? ' pb-nm-ddli' : '');
+                    $liClass = 'pb-nm-fly-item' . ($depth > 0 ? ' pb-nm-ddli' : '') . ($isMega ? ' pb-nm-mega-item' : '');
                     $itemClass = 'pb-nm-link' . ($depth > 0 ? ' pb-nm-dditem' : '') . ($active ? ' pb-nm-active' : '');
-                    $out = '<li class="' . $liClass . ' ' . $nmIntern('position:relative') . '">'
+                    // پنل مگامنو به عرض کل منوست ⇒ آیتمش مرجع موقعیت نیست (absolute نسبت به خودِ <nav>)
+                    $out = '<li class="' . $liClass . ' ' . $nmIntern($isMega ? 'position:static' : 'position:relative') . '">'
                           . "<a href=\"{$url}\" class=\"{$itemClass} " . $nmIntern("display:flex;align-items:center;justify-content:space-between;gap:6px;padding:{$pad};color:{$color};{$bgCss}font-size:{$rowFontSize};font-weight:{$rowFontWeight};text-decoration:none;white-space:nowrap;border-radius:6px;position:relative;" . ($depth === 0 ? $navTypoCss : $extraCss)) . "\">"
                           . "<span>{$label}</span>{$icon}</a>";
-                    if ($hasKids) {
+                    if ($isMega) {
+                        $out .= $buildMegaPanel($it);
+                    } elseif ($hasKids) {
                         $out .= $buildFlyout($kids, $depth + 1);
                     }
                     return $out . '</li>';
@@ -6274,21 +6141,30 @@ if (!function_exists('pbRenderWidget')) {
                 // فقط برای افقی/عمودی معنی داره — «کشویی» عمداً مستقل از هر
                 // breakpoint همیشه جمع‌شده می‌مونه (طبق توضیح دقیق کاربر:
                 // «فرقی هم نداره توی موبایل باشه یا دسکت یا تبلت»).
+                // ۲۰۲۶-۱۲-۰۹ — «دکمه تغییر: هیچکدام» (المنتور): منوی کرکره‌ای بدون دکمه، همیشه باز و در جریان صفحه
+                // (نه شناور)؛ کشوی کناری بدون دکمه باز نمی‌شود ⇒ در این حالت همان فهرست کرکره‌ای رندر می‌شود.
+                $noToggle = ($content['toggleButton'] ?? 'burger') === 'none';
+                $collapsedCss = $noToggle
+                    ? "#{$uid}_toggle_wrap{display:none!important}#{$uid}_mobile_panel{display:block!important;position:static!important;box-shadow:none!important;max-height:none!important;border-radius:0!important}"
+                    : "#{$uid}_toggle_wrap{display:flex!important}";
                 $mediaCss = '';
                 if (!$isDropdownLayout && $breakpointPx > 0) {
                     $mediaCss = "@media(max-width:{$breakpointPx}px){"
                               . "#{$uid}_desktop{display:none!important}"
-                              . "#{$uid}_toggle_wrap{display:flex!important}"
+                              . $collapsedCss
                               . '}';
                 }
 
                 // «کشویی» — بدون هیچ @media ای، همیشه و بی‌قید‌وشرط toggle
                 // رو نشون بده و لیست/فلای‌اوت افقی رو مخفی کن.
                 $forceDropdownCss = $isDropdownLayout
-                    ? "#{$uid}_desktop{display:none!important}#{$uid}_toggle_wrap{display:flex!important}"
+                    ? "#{$uid}_desktop{display:none!important}" . $collapsedCss
                     : '';
 
-                $html .= "<nav class=\"pb-nm-{$uid}\" id=\"{$uid}\" style=\"direction:rtl;position:relative;display:block;font-family:Vazirmatn,Tahoma,sans-serif\">"
+                // «Menu Name» پنل المنتور ⇒ نام دسترس‌پذیر خودِ <nav>
+                $navName = trim((string) ($content['menuName'] ?? ''));
+                $navLabel = $navName !== '' ? ' aria-label="' . e($navName) . '"' : '';
+                $html .= "<nav class=\"pb-nm-{$uid}\" id=\"{$uid}\"{$navLabel} style=\"direction:rtl;position:relative;display:block;font-family:Vazirmatn,Tahoma,sans-serif\">"
                        . "<style>"
                        . implode('', array_map(static fn ($style, $cls) => "#{$uid} #{$uid}_desktop .{$cls}{{$style}}", array_keys($nmStyleClasses), $nmStyleClasses))
                        // 🐛 رفع باگ واقعی — استایل inline `display:none` روی
@@ -6374,7 +6250,7 @@ if (!function_exists('pbRenderWidget')) {
                        . '</button>'
                        . '</div>'
                        // ۲۰۲۶-۱۱-۰۸ — حالت موبایل «کشوی کناری» (فایل مستقل widgets/nav-menu-drawer.blade.php)
-                       . ((($content['mobileMode'] ?? 'dropdown') === 'drawer')
+                       . ((($content['mobileMode'] ?? 'dropdown') === 'drawer' && ! $noToggle)
                            ? view('artmentor::widgets.nav-menu-drawer', ['uid' => $uid, 'items' => $menuItems, 'isActiveUrl' => $isActiveUrl, 'content' => $content])->render()
                            : "<div id=\"{$uid}_mobile_panel\" style=\"display:none;position:absolute;top:100%;" . ($toggleFullWidth ? 'right:0;left:0;' : 'left:0;min-width:220px;') . "background:{$mobileBg};z-index:60;box-shadow:0 8px 24px rgba(0,0,0,.12);border-radius:0 0 8px 8px;max-height:60vh;overflow:auto\">{$mobileHtml}</div>")
                        . '<script>'
@@ -6436,49 +6312,10 @@ if (!function_exists('pbRenderWidget')) {
                        . '</nav>';
                 break;
 
+            // گام ۶ نقشه‌ی راه (۲۰۲۶-۱۲-۰۹): «جستجو» (ارتقای همین نوار جستجو با نتایج زنده) — منطق در
+            // Support\SearchWidget؛ داده‌ی قدیمی (بدون sv) همان‌جا به فیلدهای تازه نگاشت می‌شود.
             case 'search-bar':
-                $placeholder  = htmlspecialchars($content['placeholder'] ?? 'جستجو کنید...', ENT_QUOTES);
-                $action       = htmlspecialchars($content['action']      ?? '/search',       ENT_QUOTES);
-                $paramName    = htmlspecialchars($content['paramName']   ?? 'q',             ENT_QUOTES);
-                $sbBg         = $content['bgColor']      ?? '#f1f5f9';
-                $sbIconColor  = $content['iconColor']    ?? '#6366f1';
-                $sbWidth      = $content['width']        ?? '100%';
-                $sbRadius     = (int)($content['borderRadius'] ?? 8);
-
-                $html .= "<form action=\"{$action}\" method=\"GET\" style=\"display:flex;align-items:center;background:{$sbBg};border-radius:{$sbRadius}px;padding:8px 12px;width:{$sbWidth};border:1px solid #e2e8f0\">"
-                       . "<button type=\"submit\" style=\"background:none;border:none;padding:0;margin-left:8px;cursor:pointer;flex-shrink:0\">"
-                       . "<i class=\"fa-solid fa-magnifying-glass\" style=\"color:{$sbIconColor};font-size:16px\"></i>"
-                       . "</button>"
-                       . "<input type=\"text\" name=\"{$paramName}\" placeholder=\"{$placeholder}\""
-                       . " style=\"border:none;background:transparent;outline:none;font-size:14px;color:#374151;flex:1;font-family:Vazirmatn,Tahoma,sans-serif;direction:rtl\">"
-                       . "</form>";
-                break;
-
-            case 'header-cart':
-                $cartUrl   = htmlspecialchars($content['cartUrl']   ?? '/cart', ENT_QUOTES);
-                $iconColor = $content['iconColor']  ?? '#1e293b';
-                $badgeColor= $content['badgeColor'] ?? '#6366f1';
-                $iconSize  = (int)($content['iconSize'] ?? 22);
-                $showLabel = !empty($content['showLabel']);
-
-                // try to get real cart count
-                $cartCount = 0;
-                try {
-                    $cartSvc   = app(\Modules\Shop\Services\CartService::class);
-                    $cartCount = $cartSvc->count();
-                } catch (\Throwable $e) {}
-
-                $labelHtml  = $showLabel ? "<span style=\"font-size:13px;font-weight:500;color:{$iconColor}\">سبد خرید</span>" : '';
-                $badgeHtml  = "<span class=\"js-cart-count\" style=\"position:absolute;top:-4px;right:-6px;background:{$badgeColor};color:#fff;border-radius:50%;min-width:18px;height:18px;font-size:10px;display:flex;align-items:center;justify-content:center;font-weight:700;padding:0 3px\">"
-                            . ($cartCount ?: '') . "</span>";
-
-                $html .= "<a href=\"{$cartUrl}\" style=\"display:inline-flex;align-items:center;gap:6px;text-decoration:none;position:relative;padding:4px\">"
-                       . $labelHtml
-                       . "<span style=\"position:relative\">"
-                       . "<i class=\"fa-solid fa-cart-shopping\" style=\"font-size:{$iconSize}px;color:{$iconColor}\"></i>"
-                       . $badgeHtml
-                       . "</span>"
-                       . "</a>";
+                $html .= view('artmentor::widgets.search-bar', ['content' => $content, 'widget' => $widget])->render();
                 break;
 
             case 'header-button':
@@ -6494,8 +6331,10 @@ if (!function_exists('pbRenderWidget')) {
                 $btnIcon    = $content['icon'] ?? '';
                 $iconHtml   = $btnIcon ? "<i class=\"" . htmlspecialchars($btnIcon, ENT_QUOTES) . "\" style=\"margin-left:6px\"></i>" : '';
 
+                // ۲۰۲۶-۱۲-۰۸ — white-space:nowrap: دکمه‌ی سربرگ هرگز دو خط نمی‌شود (قاعده‌ی ۲.۲ RULES.md)؛ بی آن در ردیف
+                // flex سربرگ (ویجت‌ها width:100% دارند) تا کوتاه‌ترین کلمه جمع می‌شد و «تماس با ما» دو خط می‌شد.
                 $html .= "<a href=\"{$btnUrl}\" target=\"{$btnTarget}\""
-                       . " style=\"display:inline-flex;align-items:center;justify-content:center;background:{$btnBg};color:{$btnTc};padding:{$btnPy}px {$btnPx}px;border-radius:{$btnRadius}px;font-size:{$btnFs}px;font-weight:600;text-decoration:none;transition:opacity .2s\""
+                       . " style=\"display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;background:{$btnBg};color:{$btnTc};padding:{$btnPy}px {$btnPx}px;border-radius:{$btnRadius}px;font-size:{$btnFs}px;font-weight:600;text-decoration:none;transition:opacity .2s\""
                        . " onmouseover=\"this.style.opacity='.85'\" onmouseout=\"this.style.opacity='1'\">"
                        . $iconHtml . $btnText . "</a>";
                 break;
@@ -6609,7 +6448,7 @@ if (!function_exists('renderContainer')) {
 
         // Widget short-circuit
         if (($container['type'] ?? 'container') === 'widget') {
-            return pbRenderWidget($container, $parentAlign, $loopRecord);
+            return pbRenderWidget($container, $parentAlign, $loopRecord, $depth);
         }
 
         $id       = $container['id']       ?? '';
@@ -6675,35 +6514,9 @@ if (!function_exists('renderContainer')) {
                     . "<source src=\"{$src}\" type=\"video/mp4\"></video>\n";
         }
 
-        // Overlay
-        $overlay = $s['overlay'] ?? [];
-        if (!empty($overlay['enabled'])) {
-            $oOpacity = number_format((float)($overlay['opacity'] ?? 50) / 100, 2);
-            $oType    = $overlay['type'] ?? 'color';
-            if ($oType === 'gradient') {
-                $og    = $overlay['gradient'] ?? [];
-                $stops = implode(', ', array_map(
-                    fn ($st) => ($st['color'] ?? '#000') . ' ' . ($st['position'] ?? 0) . '%',
-                    $og['stops'] ?? []
-                ));
-                $obg = (($og['type'] ?? 'linear') === 'linear')
-                    ? "linear-gradient(" . ($og['angle'] ?? 135) . "deg,{$stops})"
-                    : "radial-gradient(circle,{$stops})";
-                $overlayStyle = "background:{$obg};opacity:{$oOpacity}";
-            } elseif ($oType === 'image' && !empty($overlay['image']['src'])) {
-                $oImg         = $overlay['image'];
-                $oImgSrc      = htmlspecialchars($oImg['src']);
-                $oImgPosition = htmlspecialchars($oImg['position']   ?? 'center center');
-                $oImgSize     = htmlspecialchars($oImg['size']       ?? 'cover');
-                $oImgRepeat   = htmlspecialchars($oImg['repeat']     ?? 'no-repeat');
-                $oImgAttach   = htmlspecialchars($oImg['attachment'] ?? 'scroll');
-                $overlayStyle = "background-image:url('{$oImgSrc}');background-position:{$oImgPosition};"
-                              . "background-size:{$oImgSize};background-repeat:{$oImgRepeat};"
-                              . "background-attachment:{$oImgAttach};opacity:{$oOpacity}";
-            } else {
-                $oColor       = htmlspecialchars($overlay['color'] ?? 'rgba(0,0,0,0.5)');
-                $overlayStyle = "background:{$oColor};opacity:{$oOpacity}";
-            }
+        // Overlay (استایل: pbOverlayStyle، مشترک با ویجت‌ها)
+        $overlayStyle = pbOverlayStyle($s['overlay'] ?? []);
+        if ($overlayStyle !== '') {
             $html .= "<div style=\"position:absolute;inset:0;pointer-events:none;z-index:1;{$overlayStyle}\"></div>\n";
         }
 
@@ -6919,6 +6732,13 @@ if (!function_exists('pbLoopPaginationUrl')) {
     // $pageParam رو عوض می‌کنه (دقیقاً همون چیزی که نسخه‌ی قبلیِ numbers
     // ساده از قبل می‌ساخت).
     function pbLoopPaginationUrl(string $pageParam, int $p): string {
+        // ۲۰۲۶-۱۲-۰۹ — پاسخ AJAX («فیلتر طبقه‌بندی»): آدرس پایه = آدرس واقعی صفحه‌ی بازدیدکننده (pb_url، در
+        // loopGridWidgetPage)، نه آدرس endpoint
+        $base = request()->attributes->get('pb_loop_base');
+        if (is_array($base)) {
+            $qs = array_merge((array) ($base['query'] ?? []), [$pageParam => $p]);
+            return htmlspecialchars($base['url'] . '?' . http_build_query($qs));
+        }
         $qs = array_merge(request()->query(), [$pageParam => $p]);
         return htmlspecialchars(request()->url() . '?' . http_build_query($qs));
     }
@@ -7062,6 +6882,11 @@ if (!function_exists('pbRenderLoopGridItems')) {
     function pbRenderLoopGridItems(array $container, int $depth, array $childCtx, $parentAlign, string $id): array {
         $loopGrid = $container['loopGrid'] ?? [];
         $templatePageId = $loopGrid['templatePageId'] ?? null;
+        // ۲۰۲۶-۱۲-۰۸ — کانواس نسخه‌ی ۲ «الگوی آیتم حلقه» (Modules\ArtMentor\Support\LoopItemCanvas): وقتی همین
+        // شبکه میزبان کانواس است، الگو = پیش‌نویس ویرایشگر (نه نسخه‌ی ذخیره‌شده)، خانه‌ی اول نشانگر کانواس و بقیه
+        // کارت‌های کناری؛ رندر هر خانه دقیقاً همین مسیر سایت است (همان عمق، زمینه و رکورد).
+        $pbCanvas = request()->attributes->get(\Modules\ArtMentor\Support\LoopItemCanvas::ATTR);
+        $pbCanvasHere = is_array($pbCanvas) && ($pbCanvas['gridId'] ?? null) === $id;
         if (!$templatePageId) {
             return ['<div style="grid-column:1/-1;text-align:center;padding:40px 20px;color:#94a3b8">هنوز الگویی برای این شبکه حلقه انتخاب نشده است</div>', ''];
         }
@@ -7074,8 +6899,8 @@ if (!function_exists('pbRenderLoopGridItems')) {
         if (!$templatePage) {
             return ['<div style="grid-column:1/-1;text-align:center;padding:40px 20px;color:#94a3b8">الگوی انتخاب‌شده دیگر موجود نیست</div>', ''];
         }
-        $templateContainers = $templatePage->config['containers'] ?? [];
-        if (empty($templateContainers)) {
+        $templateContainers = $pbCanvasHere ? (array) ($pbCanvas['containers'] ?? []) : ($templatePage->config['containers'] ?? []);
+        if (empty($templateContainers) && !$pbCanvasHere) {
             return ['<div style="grid-column:1/-1;text-align:center;padding:40px 20px;color:#94a3b8">الگوی انتخاب‌شده هنوز خالی است — ابتدا آن را طراحی کنید</div>', ''];
         }
 
@@ -7103,7 +6928,15 @@ if (!function_exists('pbRenderLoopGridItems')) {
             $page = max(1, (int) request()->query($pageParam, 1));
         }
 
+        // ۲۰۲۶-۱۲-۰۹ — «فیلتر طبقه‌بندی»: پارامترهای pbf-{key}-{tax} آدرس همین شبکه (Support\TaxonomyFilter)
+        $loopGrid['_taxFilter'] = \Modules\ArtMentor\Support\TaxonomyFilter::active($id);
         [$items, $total] = pbLoopGridQuery($loopGrid, $page, $perPage);
+
+        // کانواس بدون هیچ رکوردی: سه رکورد نمونه‌ی ذخیره‌نشده تا الگو قابل طراحی بماند (سایت پیام «موردی نیست»
+        // می‌دهد — تفاوت اعلام‌شده در نوار کانواس)
+        if ($pbCanvasHere && $items->isEmpty()) {
+            $items = \Modules\ArtMentor\Support\LoopItemCanvas::demoRecords(pbLoopGridResolvedSource($loopGrid));
+        }
 
         if ($items->isEmpty()) {
             // ادامه ۱۸۳ — «گزینه‌های اضافی»: toggle+متن (نه فقط یک متن ثابت)،
@@ -7150,7 +6983,13 @@ if (!function_exists('pbRenderLoopGridItems')) {
                 // (Honest fallback، نه کرش/خروجی خالی).
             }
 
-            $loopRecord = ['source' => $source, 'model' => $record];
+            $loopRecord = $record === null ? null : ['source' => $source, 'model' => $record];
+            if ($pbCanvasHere && $loopIndex === 1) {
+                // خانه‌ی کانواس همیشه همین الگوست (حتی اگر روی سایت الگوی جایگزین به خانه‌ی اول افتاده باشد)
+                $itemContainers = $templateContainers;
+                $itemColumnSpan = null;
+                $altIndex = null;
+            }
             $itemStyle = 'min-width:0';
             $itemClassAttr = '';
             if ($masonry) {
@@ -7175,9 +7014,28 @@ if (!function_exists('pbRenderLoopGridItems')) {
             // یک <div> واحد به‌ازای هر رکورد — حتی اگه صفحه‌ی الگو چند
             // کانتینر ریشه‌ی جدا داشته باشه (حالت غیرمعمول)، همه‌شون با هم
             // دقیقاً یک آیتم گرید حساب می‌شن، نه چند آیتم پراکنده.
+            if ($pbCanvasHere) {
+                if ($loopIndex === 1) {
+                    // هر کانتینر ریشه‌ی الگو یک «بخش» کانواس است ⇒ جدا رندر می‌شود (همان pbRenderContainerList، تک‌به‌تک)
+                    foreach ($itemContainers as $tc) {
+                        $pbCanvas['sections'][(string) ($tc['id'] ?? '')] = renderContainer($tc, $depth + 1, $childCtx, $parentAlign, $loopRecord);
+                    }
+                    $itemsHtml .= '<div' . $itemClassAttr . ' style="' . $itemStyle . '"><template id="pb-canvas-anchor"></template></div>';
+                } else {
+                    $ghost = '<div data-pb-loop-ghost' . $itemClassAttr . ' style="' . $itemStyle . '">'
+                        . pbRenderContainerList($itemContainers, $depth + 1, $childCtx, $parentAlign, $loopRecord)
+                        . '</div>';
+                    $pbCanvas['ghosts'] = ($pbCanvas['ghosts'] ?? '') . $ghost;
+                    $itemsHtml .= $ghost;
+                }
+                continue;
+            }
             $itemsHtml .= '<div' . $itemClassAttr . ' style="' . $itemStyle . '">'
                 . pbRenderContainerList($itemContainers, $depth + 1, $childCtx, $parentAlign, $loopRecord)
                 . '</div>';
+        }
+        if ($pbCanvasHere) {
+            request()->attributes->set(\Modules\ArtMentor\Support\LoopItemCanvas::ATTR, $pbCanvas);
         }
 
         $paginationHtml = pbRenderLoopPagination($loopGrid, $id, $page, $total, $perPage, $pageParam);
@@ -7306,6 +7164,10 @@ if (!function_exists('pbRenderLoopCarouselItems')) {
 // ── RESPONSIVE CSS GENERATOR (Part C) ────────────────────────────────────
 if (!function_exists('pbBuildResponsiveCss')) {
     function pbBuildResponsiveCss(array $containers): string {
+        // ویجت قدیمیِ ادغام‌شده (LegacyWidgets) در pbRenderWidget() لحظه‌ی رندر تبدیل می‌شود؛ این
+        // تولیدکننده هم باید همان درخت تبدیل‌شده را ببیند، وگرنه CSS واکنش‌گرای ویجت باقی‌مانده
+        // (مثلاً ستون‌های موبایل «محصولات») برای داده‌ای که migration هنوز رویش اجرا نشده ساخته نمی‌شود.
+        $containers = \Modules\ArtMentor\Support\LegacyWidgets::upgradeTree($containers);
         $css = '';
         // ⚠️ !important on every declaration below, same reason as the
         // hover CSS generator (pbBuildCustomCss): the desktop value of
@@ -7747,11 +7609,34 @@ if (!function_exists('pbBuildResponsiveCss')) {
                     $gridSel  = "[data-container-id=\"{$wId}\"] .pb-products-grid";
                     $colsT = $wContent['columns_tablet'] ?? null;
                     if ($colsT !== null && $colsT !== '') {
-                        $css .= "@media (max-width:" . PB_BREAKPOINT_TABLET . "px){{$gridSel}{" . $important(['grid-template-columns:repeat(' . max(1, (int) $colsT) . ',1fr)']) . "}}\n";
+                        $css .= "@media (max-width:" . PB_BREAKPOINT_TABLET . "px){{$gridSel}{" . $important(['grid-template-columns:repeat(' . max(1, (int) $colsT) . ',minmax(0,1fr))']) . "}}\n";
                     }
                     $colsM = $wContent['columns_mobile'] ?? null;
                     if ($colsM !== null && $colsM !== '') {
-                        $css .= "@media (max-width:" . PB_BREAKPOINT_MOBILE . "px){{$gridSel}{" . $important(['grid-template-columns:repeat(' . max(1, (int) $colsM) . ',1fr)']) . "}}\n";
+                        $css .= "@media (max-width:" . PB_BREAKPOINT_MOBILE . "px){{$gridSel}{" . $important(['grid-template-columns:repeat(' . max(1, (int) $colsM) . ',minmax(0,1fr))']) . "}}\n";
+                    }
+                    // «چرخ و فلک» (از «محصولات حرفه‌ای»، ادامه ۱۸۱): عیناً تکنیک flex-basis چرخ‌وفلک حلقه.
+                    // ادامه ۱۸۶ — «عمودی؟» دیگه basis درصدی نداره
+                    // (flex:0 0 auto، اندازه‌ی طبیعیِ کارت — رفع باگ
+                    // «ارتفاع ثابت دلخواه»). این override نباید برای
+                    // حالت عمودی اجرا بشه، وگرنه دوباره یک flex-basis
+                    // درصدی رو روی تبلت/موبایل تحمیل می‌کنه.
+                    if (!empty($wContent['carouselEnabled']) && empty(($wContent['carousel'] ?? [])['vertical'])) {
+                        $wc  = $wContent['carousel'] ?? [];
+                        $gap = max(0, (int) ($wc['gap'] ?? 36));
+                        $slideSel = "[data-container-id=\"{$wId}\"] .pb-loop-carousel-slide";
+                        $spvT = $wc['slidesPerView_tablet'] ?? null;
+                        if ($spvT !== null && $spvT !== '') {
+                            $n = max(1, (int) $spvT);
+                            $basisT = 'calc((100% - ' . (($n - 1) * $gap) . 'px) / ' . $n . ')';
+                            $css .= "@media (max-width:" . PB_BREAKPOINT_TABLET . "px){{$slideSel}{" . $important(['flex-basis:' . $basisT]) . "}}\n";
+                        }
+                        $spvM = $wc['slidesPerView_mobile'] ?? null;
+                        if ($spvM !== null && $spvM !== '') {
+                            $n = max(1, (int) $spvM);
+                            $basisM = 'calc((100% - ' . (($n - 1) * $gap) . 'px) / ' . $n . ')';
+                            $css .= "@media (max-width:" . PB_BREAKPOINT_MOBILE . "px){{$slideSel}{" . $important(['flex-basis:' . $basisM]) . "}}\n";
+                        }
                     }
                 } elseif ($wType === 'product-categories' && $wId !== '') {
                     // «ستون افقی»/«ترازبندی»/«فاصله» (تصویر)/«اندازه»
@@ -7798,40 +7683,17 @@ if (!function_exists('pbBuildResponsiveCss')) {
                     $gridSel  = "[data-container-id=\"{$wId}\"] .pb-posts-grid";
                     $colsT = $wContent['columns_tablet'] ?? null;
                     if ($colsT !== null && $colsT !== '') {
-                        $css .= "@media (max-width:" . PB_BREAKPOINT_TABLET . "px){{$gridSel}{" . $important(['grid-template-columns:repeat(' . max(1, (int) $colsT) . ',1fr)']) . "}}\n";
+                        $css .= "@media (max-width:" . PB_BREAKPOINT_TABLET . "px){{$gridSel}{" . $important(['grid-template-columns:repeat(' . max(1, (int) $colsT) . ',minmax(0,1fr))']) . "}}\n";
                     }
                     $colsM = $wContent['columns_mobile'] ?? null;
                     if ($colsM !== null && $colsM !== '') {
-                        $css .= "@media (max-width:" . PB_BREAKPOINT_MOBILE . "px){{$gridSel}{" . $important(['grid-template-columns:repeat(' . max(1, (int) $colsM) . ',1fr)']) . "}}\n";
+                        $css .= "@media (max-width:" . PB_BREAKPOINT_MOBILE . "px){{$gridSel}{" . $important(['grid-template-columns:repeat(' . max(1, (int) $colsM) . ',minmax(0,1fr))']) . "}}\n";
                     }
-                } elseif ($wType === 'products-pro' && $wId !== '') {
-                    // ادامه ۱۸۱ — «چرخ و فلک»ِ محصولات حرفه‌ای: عیناً همون
-                    // تکنیک flex-basis override که pbBuildResponsiveCss()
-                    // برای چرخ‌وفلک حلقه (container-level) داره — این‌بار
-                    // روی سلکتور widget، چون این کانتینر نیست، ویجته.
-                    $wContent = $container['content'] ?? [];
-                    // ادامه ۱۸۶ — «عمودی؟» دیگه basis درصدی نداره
-                    // (flex:0 0 auto، اندازه‌ی طبیعیِ کارت — رفع باگ
-                    // «ارتفاع ثابت دلخواه»). این override نباید برای
-                    // حالت عمودی اجرا بشه، وگرنه دوباره یک flex-basis
-                    // درصدی رو روی تبلت/موبایل تحمیل می‌کنه.
-                    if (!empty($wContent['carouselEnabled']) && empty(($wContent['carousel'] ?? [])['vertical'])) {
-                        $wc  = $wContent['carousel'] ?? [];
-                        $gap = max(0, (int) ($wc['gap'] ?? 36));
-                        $slideSel = "[data-container-id=\"{$wId}\"] .pb-loop-carousel-slide";
-                        $spvT = $wc['slidesPerView_tablet'] ?? null;
-                        if ($spvT !== null && $spvT !== '') {
-                            $n = max(1, (int) $spvT);
-                            $basisT = 'calc((100% - ' . (($n - 1) * $gap) . 'px) / ' . $n . ')';
-                            $css .= "@media (max-width:" . PB_BREAKPOINT_TABLET . "px){{$slideSel}{" . $important(['flex-basis:' . $basisT]) . "}}\n";
-                        }
-                        $spvM = $wc['slidesPerView_mobile'] ?? null;
-                        if ($spvM !== null && $spvM !== '') {
-                            $n = max(1, (int) $spvM);
-                            $basisM = 'calc((100% - ' . (($n - 1) * $gap) . 'px) / ' . $n . ')';
-                            $css .= "@media (max-width:" . PB_BREAKPOINT_MOBILE . "px){{$slideSel}{" . $important(['flex-basis:' . $basisM]) . "}}\n";
-                        }
-                    }
+                }
+                // ۲۰۲۶-۱۲-۰۸ — ویجت تودرتو (تب‌بندی/آکاردئون/کاروسل): کانتینرهای پنل‌ها و هرچه داخلشان است
+                // هم CSS واکنش‌گرای خودشان را لازم دارند (قبلاً هیچ ویجتی فرزند نداشت).
+                if (!empty($container['children'])) {
+                    $css .= pbBuildResponsiveCss($container['children']);
                 }
                 continue;
             }
@@ -7979,6 +7841,10 @@ if (!function_exists('pbBuildResponsiveCss')) {
 // ── HOVER + CUSTOM CSS GENERATOR (Part D) ────────────────────────────────
 if (!function_exists('pbBuildCustomCss')) {
     function pbBuildCustomCss(array $containers): string {
+        // ویجت قدیمیِ ادغام‌شده (LegacyWidgets) در pbRenderWidget() لحظه‌ی رندر تبدیل می‌شود؛ این
+        // تولیدکننده هم باید همان درخت تبدیل‌شده را ببیند، وگرنه CSS واکنش‌گرای ویجت باقی‌مانده
+        // (مثلاً ستون‌های موبایل «محصولات») برای داده‌ای که migration هنوز رویش اجرا نشده ساخته نمی‌شود.
+        $containers = \Modules\ArtMentor\Support\LegacyWidgets::upgradeTree($containers);
         $css = '';
         foreach ($containers as $container) {
             // Widgets used to be skipped entirely here — real :hover CSS for
@@ -8000,6 +7866,17 @@ if (!function_exists('pbBuildCustomCss')) {
             // a brand-new one on an element that never had one to begin with.
             $isBtn = (($container['type'] ?? 'container') === 'widget') && (($container['widget'] ?? '') === 'button');
             $hoverSel = $isBtn ? "[data-container-id=\"{$id}\"] > * > a" : "[data-container-id=\"{$id}\"]";
+            // جدول قیمت: حاشیه/سایه‌ی عادی روی کارت است (pbRenderWidget) ⇒ هاورشان هم همان‌جا
+            if ((($container['type'] ?? 'container') === 'widget') && (($container['widget'] ?? '') === 'price-table')) {
+                $hoverSel = "[data-container-id=\"{$id}\"] .pb-widget-price-table";
+            }
+            // پاپ‌آپ: پس‌زمینه/حاشیه/سایه روی خودِ کادر است و کادر باز بیرون از wrapper (انتهای <body>) ⇒ با شناسه‌ی کادر
+            $isPopup = (($container['type'] ?? 'container') === 'widget') && in_array(($container['widget'] ?? ''), ['popup', 'off-canvas'], true);
+            $popupSel = '#pb-popup-' . (preg_replace('/[^A-Za-z0-9_-]/', '', (string) $id) ?: 'w');
+            if ($isPopup) {
+                $hoverSel = $popupSel . ' > .pb-popup__dialog';
+            }
+            $bgHoverSel = $isPopup ? $hoverSel : "[data-container-id=\"{$id}\"]";
 
             // Button background/text color hover (Style tab, "عادی/هاور"
             // tabs copied a second time for colors — 2026-08-23). No
@@ -8216,10 +8093,10 @@ if (!function_exists('pbBuildCustomCss')) {
                 $bgHStops = implode(', ', array_map(fn($st) => htmlspecialchars($st['color'] ?? '#ccc') . ' ' . (float)($st['position'] ?? 0) . '%', $bgH['gradient']['stops']));
                 $bgHGrad = ($bgH['gradient']['type'] ?? 'linear') === 'radial' ? "radial-gradient(circle, {$bgHStops})" : 'linear-gradient(' . (float)($bgH['gradient']['angle'] ?? 135) . "deg, {$bgHStops})";
                 $bgHDurCss = $isWidget ? "{$bgHDurMs}ms" : '0.3s';
-                $css .= "[data-container-id=\"{$id}\"]:hover{background:{$bgHGrad} !important;transition:background {$bgHDurCss} ease}\n";
+                $css .= "{$bgHoverSel}:hover{background:{$bgHGrad} !important;transition:background {$bgHDurCss} ease}\n";
             } elseif (!empty($bgH['color'])) {
                 $bgHDurCss = $isWidget ? "{$bgHDurMs}ms" : '0.3s';
-                $css .= "[data-container-id=\"{$id}\"]:hover{background-color:{$bgH['color']} !important;transition:background-color {$bgHDurCss} ease}\n";
+                $css .= "{$bgHoverSel}:hover{background-color:{$bgH['color']} !important;transition:background-color {$bgHDurCss} ease}\n";
             }
 
             // Border hover — two pre-existing gaps fixed here: this rule only
@@ -8279,7 +8156,16 @@ if (!function_exists('pbBuildCustomCss')) {
             // Global link color
             $gc = $s['globalColors'] ?? [];
             if (!empty($gc['linkColor'])) {
-                $css .= "[data-container-id=\"{$id}\"] a{color:{$gc['linkColor']}}\n";
+                if (($container['type'] ?? 'container') === 'widget') {
+                    // ۲۰۲۶-۱۲-۰۹ (RULES.md ۳.۵) — «رنگ لینک‌ها»ی ویجت انتخاب صریح کاربر برای لینک‌های همین ویجت است و باید
+                    // بر رنگ خودِ ویجت (inline یا CSS با specificity بالاتر: دکمه، منو، اشتراک‌گذاری، …) غلبه کند؛ متن/آیکون
+                    // داخل لینک هم. پیش از این تاریخ ویجت‌ها اصلاً globalColors نداشتند ⇒ داده‌ی قدیمی‌ای عوض نمی‌شود.
+                    // کانتینر عمداً همان رفتار قبلی را دارد (سایت‌های زنده).
+                    $lc = htmlspecialchars($gc['linkColor'], ENT_QUOTES);
+                    $css .= "[data-container-id=\"{$id}\"] a,[data-container-id=\"{$id}\"] a *{color:{$lc} !important}\n";
+                } else {
+                    $css .= "[data-container-id=\"{$id}\"] a{color:{$gc['linkColor']}}\n";
+                }
             }
 
             // Hover transform
@@ -8301,7 +8187,7 @@ if (!function_exists('pbBuildCustomCss')) {
             // Custom CSS (selector keyword → data-container-id selector)
             $customCssField = trim($adv['customCss'] ?? '');
             if ($customCssField) {
-                $css .= str_replace('selector', "[data-container-id=\"{$id}\"]", $customCssField) . "\n";
+                $css .= str_replace('selector', $isPopup ? $popupSel : "[data-container-id=\"{$id}\"]", $customCssField) . "\n";
             }
 
             if (!empty($container['children'])) {

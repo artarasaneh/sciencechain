@@ -110,8 +110,38 @@
     $cardBgRaw = $sc['bg'] ?? [];
     $cardBg = is_string($cardBgRaw) ? ($cardBgRaw !== '' ? ['type' => 'color', 'color' => $cardBgRaw] : []) : $cardBgRaw;
 
+    // 🐛 ۲۰۲۶-۱۲-۰۹ — «روکش پس‌زمینه»، «حاشیه» و سایه‌ی تب استایل (widget.style، آکاردئون‌های مشترک) روی wrapper
+    // بیرونی رندر می‌شدند: روکش پشت پس‌زمینه‌ی کارت پنهان بود (فقط گوشه‌های گرد قرمز/رنگی دیده می‌شد) و حاشیه یک
+    // کادر دوم با گوشه‌ی تیز دور کارت می‌کشید. حالا همه روی خودِ کارت؛ pbRenderWidget برای این ویجت روی wrapper نمی‌گذارد.
+    $ws = $widget['style'] ?? [];
+    $cb = $ws['border'] ?? [];
+    $cardBorderCss = 'border:1px solid #e5e7eb';
+    if (($cb['type'] ?? 'none') !== 'none') {
+        $cbw = $cb['width'] ?? [];
+        $cardBorderCss = 'border-style:' . $cb['type'] . ';border-color:' . ($cb['color'] ?? '#e5e7eb')
+            . ';border-width:' . (float) ($cbw['top'] ?? 0) . 'px ' . (float) ($cbw['right'] ?? 0) . 'px '
+            . (float) ($cbw['bottom'] ?? 0) . 'px ' . (float) ($cbw['left'] ?? 0) . 'px';
+    }
+    // همان قاعده‌ی wrapper: شعاع فقط وقتی جمعش > ۰ است (داده‌ی قدیمی با ۰ گوشه‌ی ۱۲px کارت را صاف نکند)
+    $cr = $cb['radius'] ?? [];
+    $crv = array_map(fn ($k) => (float) (($cr[$k] ?? '') !== '' ? $cr[$k] : 0), ['tl', 'tr', 'br', 'bl']);
+    $cru = $cr['unit'] ?? 'px';
+    $cardRadiusCss = array_sum($crv) > 0
+        ? 'border-radius:' . implode(' ', array_map(fn ($v) => $v . $cru, $crv))
+        : 'border-radius:12px';
+    $csh = $ws['shadow'] ?? [];
+    $cardShadowCss = !empty($csh['enabled'])
+        ? 'box-shadow:' . (!empty($csh['inset']) ? 'inset ' : '') . (($csh['x'] ?? '') ?: 0) . 'px ' . (($csh['y'] ?? '') ?: 4) . 'px '
+            . (($csh['blur'] ?? '') ?: 16) . 'px ' . (($csh['spread'] ?? '') ?: 0) . 'px ' . (($csh['color'] ?? '') ?: 'rgba(0,0,0,0.1)')
+        : '';
+    $cardOverlay = function_exists('pbOverlayStyle') ? pbOverlayStyle($ws['overlay'] ?? []) : '';
+
     $cardStyle = implode(';', array_filter([
-        'position:relative;overflow:hidden;border:1px solid #e5e7eb;border-radius:12px',
+        'position:relative;overflow:hidden',
+        $cardBorderCss,
+        $cardRadiusCss,
+        $cardShadowCss,
+        $cardOverlay !== '' ? 'isolation:isolate' : '',
         pbPriceTableBgCss($cardBg) ?: 'background:#fff',
         pbPriceTableSpacingCss($sc['padding'] ?? [], 'padding') ?: 'padding:24px',
         'font-family:Vazirmatn,Tahoma,sans-serif;direction:rtl',
@@ -260,6 +290,9 @@
     ]));
 @endphp
 <div class="pb-widget-price-table" style="{{ $cardStyle }}">
+    @if($cardOverlay !== '')
+        <div class="pb-widget-overlay" aria-hidden="true" style="position:absolute;inset:0;pointer-events:none;z-index:-1;border-radius:inherit;{{ $cardOverlay }}"></div>
+    @endif
     @if ($ribbonShow)
         <div style="{{ $ribbonStyle }}">{{ $ribbonTitle }}</div>
     @endif

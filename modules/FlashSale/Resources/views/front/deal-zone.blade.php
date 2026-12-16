@@ -119,10 +119,10 @@
                                 <div class="product-card__footer">
                                     <div class="product-card__prices">
                                         <div class="product-card__price product-card__price--new">
-                                            {{ number_format($item->sale_price) }} تومان
+                                            {{ \App\Support\Price::number($item->sale_price) }} تومان
                                         </div>
                                         <div class="product-card__price product-card__price--old">
-                                            {{ number_format($product->price) }} تومان
+                                            {{ \App\Support\Price::number($product->price) }} تومان
                                         </div>
                                     </div>
                                     <a href="{{ $productUrl }}" class="product-card__addtocart-icon"

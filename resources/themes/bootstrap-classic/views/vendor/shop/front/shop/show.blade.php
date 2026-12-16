@@ -171,7 +171,7 @@
                 @php $bsOnSale = $product->compare_price > $product->price; @endphp
                 <span class="fs-3 fw-bold bs-price-cur {{ $bsOnSale ? 'bs-single-sale-price' : 'bs-single-price' }}">{{ $product->formatted_price }}</span>
                 @if($bsOnSale)
-                    <span class="fs-6 text-decoration-line-through bs-price-old bs-single-price">{{ number_format($product->compare_price) }} تومان</span>
+                    <span class="fs-6 text-decoration-line-through bs-price-old bs-single-price">{{ \App\Support\Price::number($product->compare_price) }} تومان</span>
                     <span class="badge bg-danger">{{ $product->discount_percent }}% تخفیف</span>
                 @endif
             </div>
@@ -212,7 +212,7 @@
                             <option value="">انتخاب گزینه…</option>
                             @foreach($bsVariations as $bsVar)
                                 @php $bsVarImgs = collect((array) ($bsVar->images ?? []))->filter()->map(fn ($p) => asset('storage/' . $p))->values(); @endphp
-                                <option value="{{ $bsVar->id }}" data-images="{{ $bsVarImgs->toJson() }}" data-description="{{ $bsVar->description }}">{{ collect($bsVar->attributes ?? [])->map(fn ($v, $k) => $k . ': ' . $v)->implode('، ') ?: $bsVar->sku }} — {{ number_format((int) $bsVar->price) }} تومان</option>
+                                <option value="{{ $bsVar->id }}" data-images="{{ $bsVarImgs->toJson() }}" data-description="{{ $bsVar->description }}">{{ collect($bsVar->attributes ?? [])->map(fn ($v, $k) => $k . ': ' . $v)->implode('، ') ?: $bsVar->sku }} — {{ \App\Support\Price::number((int) $bsVar->price) }} تومان</option>
                             @endforeach
                         </select>
                         {{-- توضیحات اختصاصی متغیر انتخاب‌شده (با JS پایین همین فایل پر می‌شود) --}}

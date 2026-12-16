@@ -7,6 +7,8 @@
  * عوضشان کند بدون دیپلوی.
  */
 return [
+    /** خاموش‌کردن درگاه بدون پاک‌کردن توکن‌ها (پنل: فروشگاه ‹ تنظیمات بله‌پی) */
+    'enabled'        => (bool) env('BALE_ENABLED', true),
     'bot_token'      => env('BALE_BOT_TOKEN', ''),
     'bot_username'   => env('BALE_BOT_USERNAME', ''),
     'provider_token' => env('BALE_PROVIDER_TOKEN', ''),

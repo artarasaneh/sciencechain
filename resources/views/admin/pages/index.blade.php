@@ -5,8 +5,24 @@
 
 @section('content')
 
+@php
+    /* ستون‌های زبان: هر برگه یک ردیف به زبان انتخاب‌شده‌ی فهرست (کنترلر با
+       AdminListLanguage محدودش می‌کند) و یک ستون به ازای هر زبان با ✓/✎/+. */
+    $trxOn = module_active('translation')
+        && view()->exists('translation::list-head')
+        && \Modules\Translation\Support\Locales::all()->count() > 1;
+    $trxFamilies = $trxOn
+        ? \Modules\Translation\Support\TranslationLinks::familiesFor($pages->getCollection())
+        : [];
+@endphp
+
 <div class="flex items-center justify-between mb-5">
-    <p class="text-sm text-gray-500">مجموع {{ $pages->total() }} صفحه</p>
+    <div class="flex flex-wrap items-center gap-3">
+        <p class="text-sm text-gray-500">مجموع {{ $pages->total() }} صفحه</p>
+        @if($trxOn && view()->exists('translation::list-locale-tabs'))
+            @include('translation::list-locale-tabs')
+        @endif
+    </div>
     <a href="{{ route('admin.pages.create') }}"
        class="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -44,6 +60,9 @@
                     <a href="{{ request()->fullUrlWithQuery(['sort_by' => 'created_at', 'sort_dir' => request('sort_dir') === 'asc' ? 'desc' : 'asc']) }}"
                        class="flex items-center gap-1 hover:text-blue-600">تاریخ</a>
                 </th>
+                @if($trxOn)
+                    @include('translation::list-head')
+                @endif
                 @if(module_active('seo'))<th class="px-4 py-3 w-16" title="امتیاز سئو">سئو</th>@endif
                 <th class="px-4 py-3 w-20">عملیات</th>
             </tr>
@@ -53,8 +72,8 @@
             @forelse($pages as $page)
                 <tr class="hover:bg-gray-50 transition">
                     <td class="px-4 py-3">
-                        <a href="{{ route('admin.pages.edit', $page) }}"
-                           class="font-medium text-gray-800 hover:text-blue-600">
+                        <a href="{{ route('admin.pages.edit', $page) }}" dir="auto"
+                           class="block text-right font-medium text-gray-800 hover:text-blue-600">
                             {{ $page->title }}
                         </a>
                         <p class="text-xs text-gray-400 font-mono mt-0.5">{{ $page->slug }}</p>
@@ -77,6 +96,9 @@
                     <td class="px-4 py-3 hidden xl:table-cell text-gray-500 text-xs">
                         {{ $page->created_at->format('Y/m/d') }}
                     </td>
+                    @if($trxOn)
+                        @include('translation::list-cells', ['model' => $page, 'type' => 'page', 'families' => $trxFamilies])
+                    @endif
                     @if(module_active('seo'))<td class="px-4 py-3">@include('seo::score-badge', ['score' => $seoScores[$page->id] ?? null])</td>@endif
                     <td class="px-4 py-3">
                         <div class="flex items-center gap-1">
@@ -123,7 +145,7 @@
                 </tr>
             @empty
                 <tr>
-                    <td colspan="7" class="px-4 py-12 text-center text-gray-400">
+                    <td colspan="20" class="px-4 py-12 text-center text-gray-400">
                         <svg class="w-12 h-12 mx-auto mb-3 text-gray-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/>
                         </svg>

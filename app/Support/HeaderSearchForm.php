@@ -176,7 +176,7 @@ class HeaderSearchForm
                 }
                 foreach ($pq->latest('id')->limit($count)->get() as $p) {
                     $rows[] = ['url' => \Illuminate\Support\Facades\Route::has('shop.show') ? route('shop.show', $p->slug) : '#', 'title' => (string) $p->title,
-                        'img' => (string) ($p->main_image_url ?? ''), 'meta' => number_format((int) $p->price) . ' تومان'];
+                        'img' => (string) ($p->main_image_url ?? ''), 'meta' => Price::number((int) $p->price) . ' تومان'];
                 }
             }
             if (! $products && count($rows) < $count) {

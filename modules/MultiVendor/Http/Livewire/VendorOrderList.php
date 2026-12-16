@@ -28,18 +28,23 @@ class VendorOrderList extends Component
 
     public function render(): \Illuminate\View\View
     {
-        $query = Order::where('vendor_id', $this->vendor->id)
-            ->where('is_sub_order', true)
+        $vendorId = $this->vendor->id;
+
+        $query = Order::ofVendor($vendorId)
             ->with(['user'])
-            ->when($this->search, fn ($q) => $q->where('order_number', 'like', "%{$this->search}%")
-                ->orWhereHas('user', fn ($u) => $u->where('name', 'like', "%{$this->search}%")))
+            // سهم همین فروشنده — در سفارش چندفروشنده‌ای `total` مال همه است
+            ->withSum(['items as vendor_items_total' => fn ($i) => $i->where('vendor_id', $vendorId)], 'total')
+            // پرانتز لازم است: بی آن orWhereHas شرط فروشنده را بی‌اثر می‌کند و جستجوی نام
+            // مشتری سفارش فروشنده‌های دیگر را هم نشان می‌دهد
+            ->when($this->search, fn ($q) => $q->where(fn ($w) => $w
+                ->where('order_number', 'like', "%{$this->search}%")
+                ->orWhereHas('user', fn ($u) => $u->where('name', 'like', "%{$this->search}%"))))
             ->when($this->status, fn ($q) => $q->where('status', $this->status))
             ->when($this->from,   fn ($q) => $q->whereDate('created_at', '>=', $this->from))
             ->when($this->to,     fn ($q) => $q->whereDate('created_at', '<=', $this->to))
             ->latest();
 
-        $statusCounts = Order::where('vendor_id', $this->vendor->id)
-            ->where('is_sub_order', true)
+        $statusCounts = Order::ofVendor($vendorId)
             ->selectRaw('status, COUNT(*) as cnt')
             ->groupBy('status')
             ->pluck('cnt', 'status');

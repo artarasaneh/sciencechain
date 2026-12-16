@@ -46,7 +46,7 @@
                                             <span>{{ $item->product->title ?? '' }}</span>
                                         </div>
                                     </td>
-                                    <td>{{ number_format($item->price) }} تومان</td>
+                                    <td>{{ \App\Support\Price::number($item->price) }} تومان</td>
                                     <td>
                                         <form action="{{ route('shop.cart.update', $item->id) }}" method="POST" class="d-flex align-items-center gap-1">
                                             @csrf
@@ -54,7 +54,7 @@
                                             <input type="number" name="quantity" value="{{ $item->quantity }}" min="1" max="100" class="form-control form-control-sm" style="width:70px;" onchange="this.form.submit()">
                                         </form>
                                     </td>
-                                    <td class="fw-bold">{{ number_format($item->line_total) }} تومان</td>
+                                    <td class="fw-bold">{{ \App\Support\Price::number($item->line_total) }} تومان</td>
                                     <td>
                                         <form action="{{ route('shop.cart.remove', $item->id) }}" method="POST">
                                             @csrf
@@ -103,25 +103,25 @@
 
                         <div class="d-flex justify-content-between mb-2">
                             <span class="text-muted">جمع محصولات</span>
-                            <span>{{ number_format($summary['subtotal']) }} تومان</span>
+                            <span>{{ \App\Support\Price::number($summary['subtotal']) }} تومان</span>
                         </div>
                         @if($summary['discount'] > 0)
                             <div class="d-flex justify-content-between mb-2 text-danger">
                                 <span>تخفیف</span>
-                                <span>- {{ number_format($summary['discount']) }} تومان</span>
+                                <span>- {{ \App\Support\Price::number($summary['discount']) }} تومان</span>
                             </div>
                         @endif
                         {{-- سبد مجازی (دوره، فایل) ارسال ندارد؛ «در مرحله بعد» گام ارسالی را وعده می‌داد که نمی‌آید (۲۰۲۶-۱۲-۰۸) --}}
                         @if($cart->needsShipping())
                         <div class="d-flex justify-content-between mb-2">
                             <span class="text-muted">هزینه ارسال</span>
-                            <span>{{ $summary['shipping'] > 0 ? number_format($summary['shipping']) . ' تومان' : 'در مرحله بعد' }}</span>
+                            <span>{{ $summary['shipping'] > 0 ? \App\Support\Price::number($summary['shipping']) . ' تومان' : 'در مرحله بعد' }}</span>
                         </div>
                         @endif
                         <hr>
                         <div class="d-flex justify-content-between fw-bold fs-5 mb-3">
                             <span>مبلغ قابل پرداخت</span>
-                            <span class="text-primary">{{ number_format($summary['total']) }} تومان</span>
+                            <span class="text-primary">{{ \App\Support\Price::number($summary['total']) }} تومان</span>
                         </div>
                         <a href="{{ route('shop.checkout.address') }}" class="btn btn-primary w-100" data-bs-checkout-label>{{ trim((string) \App\Models\Setting::get('bootstrap_theme_shop_archive_translate_checkout', 'تسویه حساب')) ?: 'تسویه حساب' }}</a>
                     </div>

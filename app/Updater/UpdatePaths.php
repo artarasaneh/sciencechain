@@ -31,6 +31,21 @@ class UpdatePaths
     }
 
     /**
+     * مسیر نسبی‌ای که از RecursiveDirectoryIterator ساخته شده ⇒ با جداکننده‌ی `/` بسته.
+     * روی ویندوز، iterator مسیر زیرپوشه‌ها را با `\` برمی‌گرداند (`vendor/fresh\New.php`)؛ بی این
+     * تبدیل، کلیدهای مانیفست (`vendor/fresh/New.php`) هرگز با فایل روی دیسک جور نمی‌شوند. روی
+     * لینوکس/مک `\` یک حرف مجاز نام فایل است، پس فقط وقتی جداکننده‌ی سیستم `\` است تبدیل می‌شود.
+     *
+     * @param  string  $relative   بخش نسبی مسیر، همان‌طور که سیستم‌عامل داد
+     * @param  string  $separator  جداکننده‌ی سیستم (برای تست قابل تعیین)
+     * @return string
+     */
+    public static function fromFilesystem(string $relative, string $separator = DIRECTORY_SEPARATOR): string
+    {
+        return $separator === '\\' ? str_replace('\\', '/', $relative) : $relative;
+    }
+
+    /**
      * نرمال‌سازی و اعتبارسنجی یک مسیر نسبی داخل بسته (جلوگیری از Zip Slip).
      * مسیر مطلق، `..`، `.`، بک‌اسلش، بایت null و بخش خالی = ناامن (null).
      *

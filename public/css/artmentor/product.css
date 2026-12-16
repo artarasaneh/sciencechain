@@ -1,0 +1,267 @@
+/* ═══ ویجت‌های «محصول» آرت‌منتور (قالب تک‌محصول، ۲۰۲۶-۱۲-۰۸) ═══
+   رندررها: modules/ArtMentor/Resources/views/widgets/product-*.blade.php (+ _product-variations در «افزودن به سبد»)
+   رفتار: public/js/artmentor/product.js. فقط اولین ویجت محصولِ هر صفحه این فایل را می‌آورد (pbProductAssets).
+   کد و طراحی از خودمان (بدون CSS المنتور/ووکامرس). متغیرهای --pb-* را تنظیمات پنل روی #شناسه‌ی ویجت می‌گذارند؛
+   این‌جا فقط با مقدار پیش‌فرض var(--x, پیش‌فرض) خوانده می‌شوند (تعریف دوباره روی فرزند، مقدار پنل را می‌پوشاند).
+   همه‌ی جهت‌ها منطقی‌اند (inline-start/end) ⇒ RTL و LTR بدون قاعده‌ی جدا. */
+
+.pb-sr{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.pb-product-empty{padding:16px;border:1px dashed #d0d5dd;border-radius:8px;color:#667085;font-size:13px;line-height:1.7;text-align:center}
+
+/* ── ستاره‌ها (امتیاز) ── */
+.pb-stars{position:relative;display:inline-block;flex:none;line-height:0;vertical-align:middle}
+.pb-stars__base,.pb-stars__fill{display:flex;gap:var(--pb-star-gap,2px);white-space:nowrap}
+.pb-stars svg{flex:none;width:var(--pb-star-size,16px);height:var(--pb-star-size,16px);fill:currentColor}
+.pb-stars__base{color:var(--pb-star-empty,#d9dde3)}
+.pb-stars__fill{position:absolute;top:0;inset-inline-start:0;overflow:hidden;color:var(--pb-star,#f5a524)}
+.pb-stars--sm svg{width:13px;height:13px}
+
+/* ── قیمت ── */
+.pb-pp{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px;margin:0;line-height:1.3}
+.pb-pp--stacked{flex-direction:column;align-items:flex-start;gap:4px}
+.pb-pp__price{color:#101828;font-size:24px;font-weight:700;text-decoration:none;background:none}
+.pb-pp__compare{color:#98a2b3;font-size:15px;font-weight:400;text-decoration:line-through}
+.pb-pp__badge{display:inline-flex;align-items:center;align-self:center;height:22px;padding:0 8px;border-radius:999px;background:#fdecec;color:#d92d20;font-size:12px;font-weight:600;line-height:1}
+
+/* ── امتیاز ── */
+.pb-pr{display:flex;flex-wrap:wrap;align-items:center;gap:8px;line-height:1.4}
+.pb-pr__avg{color:#101828;font-size:14px;font-weight:600}
+.pb-pr__count{color:#667085;font-size:13px;text-decoration:none}
+a.pb-pr__count:hover{color:#1967d2}
+a.pb-pr__count:focus-visible{outline:2px solid #1967d2;outline-offset:2px;border-radius:2px}
+
+/* ── موجودی ── */
+.pb-ps{display:inline-flex;align-items:center;gap:8px;margin:0;font-size:14px;font-weight:500;line-height:1.5}
+.pb-ps.is-in{color:#067647}
+.pb-ps.is-low{color:#b54708}
+.pb-ps.is-out{color:#b42318}
+.pb-ps--icon::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:currentColor}
+
+/* ── متای محصول ── */
+.pb-pm{margin:0;font-size:14px;line-height:1.7}
+.pb-pm__row{display:flex;flex-wrap:wrap;gap:6px}
+.pb-pm--stacked .pb-pm__row{padding:var(--pb-pm-gap,8px) 0;border-top:1px solid var(--pb-pm-divider,#eaecf0)}
+.pb-pm--stacked .pb-pm__row:first-child{padding-top:0;border-top:0}
+.pb-pm--stacked .pb-pm__row:last-child{padding-bottom:0}
+.pb-pm--inline{display:flex;flex-wrap:wrap;column-gap:24px;row-gap:var(--pb-pm-gap,8px)}
+.pb-pm__label{margin:0;color:#667085;font-weight:400}
+.pb-pm__value{margin:0;color:#101828}
+.pb-pm__value a{color:#1967d2;text-decoration:none}
+.pb-pm__value a:hover{text-decoration:underline}
+.pb-pm__sep{color:#98a2b3}
+
+/* ── اطلاعات تکمیلی (جدول) ── */
+.pb-pa{width:100%;margin:0;border-collapse:collapse;font-size:14px;line-height:1.6}
+.pb-pa th,.pb-pa td{padding:var(--pb-pa-pad,12px 16px);border-bottom:1px solid var(--pb-pa-border,#eaecf0);text-align:start;vertical-align:top}
+.pb-pa th{width:34%;color:#667085;font-weight:500}
+.pb-pa td{color:#101828}
+.pb-pa tr:last-child th,.pb-pa tr:last-child td{border-bottom:0}
+.pb-pa--striped tr:nth-child(odd) th,.pb-pa--striped tr:nth-child(odd) td{background:var(--pb-pa-stripe,#f9fafb)}
+
+/* ── گالری تصاویر ── */
+.pb-pg{display:flex;flex-direction:column;gap:var(--pb-pg-gap,10px);min-width:0}
+.pb-pg__stage{position:relative;overflow:hidden;border-radius:12px;background:#f7f8fa;touch-action:pan-y pinch-zoom}
+.pb-pg__track{display:grid}
+.pb-pg__slide{grid-area:1/1;margin:0;aspect-ratio:1/1;opacity:0;visibility:hidden;transition:opacity .35s ease,visibility 0s linear .35s}
+.pb-pg__slide.is-active{opacity:1;visibility:visible;transition:opacity .35s ease}
+.pb-pg__link{display:block;width:100%;height:100%;overflow:hidden;cursor:zoom-in}
+.pb-pg[data-pbpg-lightbox="0"] .pb-pg__link{cursor:default}
+.pb-pg__link:focus-visible{outline:2px solid #1967d2;outline-offset:-2px}
+.pb-pg__img{display:block;width:100%;height:100%;object-fit:cover}
+/* زوم: لایه‌ی جدا با تصویر اصلی (نه بزرگ‌کردن نسخه‌ی کوچک ⇒ تار نمی‌شود)؛ product.js اندازه/جایش را روی محتوای واقعی
+   تصویر می‌گذارد و فقط وقتی تصویر اصلی دست‌کم ۱٫۳۵ برابر قاب است روشنش می‌کند. */
+.pb-pg__zoom{position:absolute;z-index:1;display:block;background-repeat:no-repeat;background-color:#fff;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .15s ease,visibility 0s linear .15s}
+.pb-pg__stage.is-zooming .pb-pg__zoom{opacity:1;visibility:visible;transition:opacity .15s ease}
+.pb-pg__stage.can-zoom .pb-pg__link{cursor:zoom-in}
+.pb-pg__badge{position:absolute;top:12px;inset-inline-start:12px;z-index:2;padding:4px 10px;border-radius:999px;background:#d92d20;color:#fff;font-size:12px;font-weight:600;line-height:1.4;pointer-events:none}
+.pb-pg__nav{position:absolute;top:50%;z-index:2;display:flex;align-items:center;justify-content:center;width:40px;height:40px;margin-top:-20px;padding:0;border:1px solid rgba(16,24,40,.08);border-radius:50%;background:rgba(255,255,255,.94);color:#101828;cursor:pointer;opacity:0;transition:opacity .2s ease,background-color .2s ease}
+.pb-pg__nav svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.pb-pg__nav:hover{background:#fff}
+.pb-pg__nav--prev{inset-inline-start:12px}
+.pb-pg__nav--next{inset-inline-end:12px}
+.pb-pg__stage:hover .pb-pg__nav,.pb-pg__nav:focus-visible{opacity:1}
+.pb-pg__nav:focus-visible{outline:2px solid #1967d2;outline-offset:2px}
+[dir="ltr"] .pb-pg__nav svg{transform:scaleX(-1)}
+@media (hover:none){.pb-pg__nav{opacity:1}}
+.pb-pg__thumbs{display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - (var(--pb-pg-cols,5) - 1) * var(--pb-pg-gap,10px)) / var(--pb-pg-cols,5));gap:var(--pb-pg-gap,10px);overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain;scroll-snap-type:x proximity}
+.pb-pg__thumbs::-webkit-scrollbar{display:none}
+.pb-pg__thumb{display:block;aspect-ratio:1/1;margin:0;padding:0;overflow:hidden;border:1px solid var(--pb-pg-thumb-border,#eaecf0);border-radius:8px;background:#f7f8fa;cursor:pointer;scroll-snap-align:start;transition:border-color .2s ease,box-shadow .2s ease}
+.pb-pg__thumb img{display:block;width:100%;height:100%;object-fit:cover}
+.pb-pg__thumb:hover{border-color:#98a2b3}
+.pb-pg__thumb.is-active{border-color:var(--pb-pg-thumb-active,#101828);box-shadow:inset 0 0 0 1px var(--pb-pg-thumb-active,#101828)}
+.pb-pg__thumb:focus-visible{outline:2px solid #1967d2;outline-offset:2px}
+/* تصاویر کوچک در کنار (سمت شروع خط): ستون هم‌قد تصویر اصلی و قابل اسکرول — contain:size ⇒ ستون در قد ردیف
+   سهمی ندارد و با stretch دقیقاً هم‌قد تصویر می‌شود. موبایل ⇒ همان ردیف زیر تصویر. */
+.pb-pg--thumbs-side{flex-direction:row-reverse}
+.pb-pg--thumbs-side .pb-pg__stage{flex:1 1 auto;min-width:0}
+.pb-pg--thumbs-side .pb-pg__thumbs{display:flex;flex:0 0 clamp(56px,17%,96px);flex-direction:column;align-self:stretch;contain:size;overflow-x:hidden;overflow-y:auto;scroll-snap-type:y proximity}
+.pb-pg--thumbs-side .pb-pg__thumb{flex:none;width:100%}
+@media (max-width:767px){
+  .pb-pg--thumbs-side{flex-direction:column}
+  .pb-pg--thumbs-side .pb-pg__thumbs{display:grid;flex:none;contain:none;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity}
+}
+
+/* نوار چسبان خرید موبایل (widgets/_product-buy-bar.blade.php، product.js ‹ BuyBar): فقط زیر ۷۶۸px و وقتی ردیف خرید
+   اصلی بالای صفحه رفته (.is-on). دکمه‌های شناور قالب (.bs-fx: بازگشت به بالا/تماس) هم‌زمان بالای نوار می‌روند. */
+.pb-buybar{display:none}
+@media (max-width:767px){
+  .pb-buybar{position:fixed;inset-inline:0;bottom:0;z-index:1025;display:flex;align-items:center;gap:12px;box-sizing:border-box;min-height:68px;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));border-top:1px solid #eaecf0;background:#fff;box-shadow:0 -6px 16px rgba(16,24,40,.06);transform:translateY(100%);visibility:hidden;transition:transform .25s ease,visibility 0s linear .25s}
+  .pb-buybar.is-on{transform:none;visibility:visible;transition:transform .25s ease}
+  .pb-buybar__info{display:flex;flex:1 1 auto;flex-direction:column;gap:2px;min-width:0}
+  .pb-buybar__title{overflow:hidden;color:#475467;font-size:13px;line-height:1.5;white-space:nowrap;text-overflow:ellipsis}
+  .pb-buybar__price{overflow:hidden;color:#101828;font-size:15px;font-weight:700;line-height:1.5;white-space:nowrap;text-overflow:ellipsis}
+  .pb-buybar__btn{display:inline-flex;flex:0 1 auto;align-items:center;justify-content:center;max-width:58%;height:48px;margin:0;padding:0 20px;border:0;border-radius:10px;font:inherit;font-size:15px;font-weight:600;cursor:pointer}
+  .pb-buybar__btn span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  .pb-buybar__btn:disabled{opacity:.45;cursor:not-allowed}
+  .pb-buybar__btn[aria-busy="true"]:disabled{opacity:1;cursor:progress}
+  .pb-buybar__btn:focus-visible{outline:2px solid #1967d2;outline-offset:2px}
+  html.pb-has-buybar body{padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))}
+  html.pb-buybar-on .bs-fx{bottom:calc(1rem + 68px + env(safe-area-inset-bottom,0px))}
+  .bs-fx{transition:bottom .25s ease}
+}
+
+/* لایت‌باکس (<dialog> بومی که product.js یک‌بار می‌سازد) */
+.pb-pg-lb{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:rgba(12,17,29,.94);color:#fff;overflow:hidden}
+.pb-pg-lb::backdrop{background:transparent}
+.pb-pg-lb__fig{position:absolute;inset:60px 76px;display:flex;align-items:center;justify-content:center;margin:0;touch-action:pan-y pinch-zoom}
+.pb-pg-lb__img{max-width:100%;max-height:100%;object-fit:contain;user-select:none;-webkit-user-drag:none}
+.pb-pg-lb__btn{position:absolute;display:flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border:1px solid rgba(255,255,255,.22);border-radius:50%;background:rgba(255,255,255,.06);color:#fff;cursor:pointer;transition:background-color .2s ease}
+.pb-pg-lb__btn:hover{background:rgba(255,255,255,.16)}
+.pb-pg-lb__btn:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.pb-pg-lb__btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.pb-pg-lb__close{top:12px;inset-inline-end:12px}
+.pb-pg-lb__prev,.pb-pg-lb__next{top:50%;margin-top:-22px}
+.pb-pg-lb__prev{inset-inline-start:16px}
+.pb-pg-lb__next{inset-inline-end:16px}
+[dir="ltr"] .pb-pg-lb__prev svg,[dir="ltr"] .pb-pg-lb__next svg{transform:scaleX(-1)}
+.pb-pg-lb__count{position:absolute;top:24px;inset-inline-start:20px;font-size:13px;opacity:.8}
+@media (max-width:767px){
+  .pb-pg-lb__fig{inset:60px 8px 76px}
+  .pb-pg-lb__prev,.pb-pg-lb__next{top:auto;bottom:16px;margin-top:0}
+}
+html.pb-lb-open{overflow:hidden}
+
+/* ── انتخاب متغیر (داخل «افزودن به سبد خرید»؛ بازنویسی ۲۰۲۶-۱۲-۰۸) ──
+   پیش‌فرض دراپ‌داون بومی برای هر ویژگی (لیبل بالا، کادر ۴۸px تمام‌عرض)؛ «دکمه» اختیاری برای مقدارهای کوتاه/رنگ. */
+.pb-atc{display:flex;flex-direction:column;gap:20px}
+.pb-atc .pb-cart-add-btn:disabled{opacity:.45;cursor:not-allowed!important}
+.pb-atc .pb-cart-add-btn[aria-busy="true"]:disabled{opacity:1;cursor:progress!important}
+.pb-pv{display:flex;flex-direction:column;gap:16px;min-width:0}
+.pb-pv__field,.pb-pv__group{display:flex;flex-direction:column;gap:8px;min-width:0;margin:0;padding:0;border:0}
+.pb-pv__label{float:none;width:auto;margin:0;padding:0;color:#344054;font-size:14px;font-weight:600;line-height:1.4}
+.pb-pv__current{color:#475467;font-weight:400}
+.pb-pv__control{position:relative;min-width:0}
+.pb-pv__select{display:block;width:100%;height:48px;margin:0;padding-block:0;padding-inline:14px 44px;border:1px solid #d0d5dd;border-radius:10px;background:#fff;color:#101828;font:inherit;font-size:14px;line-height:46px;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;-webkit-appearance:none;appearance:none;transition:border-color .15s ease,box-shadow .15s ease}
+.pb-pv__select:hover{border-color:#98a2b3}
+.pb-pv__select:focus{outline:0;border-color:#1967d2;box-shadow:0 0 0 3px rgba(25,103,210,.16)}
+.pb-pv__select option{color:#101828}
+.pb-pv__select option:disabled{color:#98a2b3}
+.pb-pv__chevron{position:absolute;top:50%;inset-inline-end:14px;width:18px;height:18px;margin-top:-9px;fill:none;stroke:#667085;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.pb-pv__options{display:flex;flex-wrap:wrap;gap:8px}
+.pb-pv__opt{position:relative;display:inline-flex;max-width:100%;margin:0;cursor:pointer}
+.pb-pv__input[type="radio"]{position:absolute;width:1px;height:1px;margin:0;opacity:0;pointer-events:none}
+.pb-pv__swatch{display:block;width:32px;height:32px;border-radius:50%;background:var(--pb-swatch,#ccc);box-shadow:inset 0 0 0 1px rgba(16,24,40,.14);outline:1.5px solid transparent;outline-offset:3px;transition:outline-color .15s ease}
+.pb-pv__opt:hover .pb-pv__swatch{outline-color:#98a2b3}
+.pb-pv__input:checked + .pb-pv__swatch{outline-color:#101828}
+.pb-pv__input:focus-visible + .pb-pv__swatch{outline:2px solid #1967d2}
+.pb-pv__pill{display:inline-flex;align-items:center;max-width:100%;height:40px;padding:0 16px;border:1px solid #d0d5dd;border-radius:10px;background:#fff;color:#344054;font-size:14px;line-height:1;transition:border-color .15s ease,box-shadow .15s ease}
+.pb-pv__pill-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pb-pv__opt:hover .pb-pv__pill{border-color:#98a2b3}
+.pb-pv__input:checked + .pb-pv__pill{border-color:#101828;box-shadow:inset 0 0 0 1px #101828;color:#101828}
+.pb-pv__input:focus-visible + .pb-pv__pill{outline:2px solid #1967d2;outline-offset:2px}
+.pb-pv__input:disabled + .pb-pv__pill,.pb-pv__input:disabled + .pb-pv__swatch{opacity:.35;cursor:not-allowed}
+.pb-pv__opt.is-oos .pb-pv__pill{color:#98a2b3;text-decoration:line-through}
+.pb-pv__opt.is-oos .pb-pv__swatch{opacity:.5}
+.pb-pv__opt--swatch.is-oos::after{content:"";position:absolute;top:50%;inset-inline:3px;height:1px;background:#475467;transform:rotate(-45deg);pointer-events:none}
+.pb-pv__error{margin:0;color:#b42318;font-size:13px;line-height:1.5}
+.pb-pv__error[hidden]{display:none}
+.is-invalid .pb-pv__select{border-color:#d92d20}
+.is-invalid .pb-pv__select:focus{box-shadow:0 0 0 3px rgba(217,45,32,.14)}
+.pb-pv__reset{align-self:flex-start;margin-top:-6px;padding:0;border:0;background:none;color:#475467;font:inherit;font-size:13px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.pb-pv__reset:hover{color:#1967d2}
+.pb-pv__reset:focus-visible{outline:2px solid #1967d2;outline-offset:2px;border-radius:2px}
+.pb-pv__reset[hidden]{display:none}
+
+/* ── زبانه‌های محصول ── */
+.pb-pt__list{display:flex;gap:28px;overflow-x:auto;overflow-y:hidden;box-shadow:inset 0 -1px 0 var(--pb-pt-border,#eaecf0);scrollbar-width:none}
+.pb-pt__list::-webkit-scrollbar{display:none}
+.pb-pt__tab{position:relative;display:inline-flex;flex:none;align-items:center;height:48px;margin:0;padding:0 2px;border:0;background:none;color:#667085;font:inherit;font-size:15px;font-weight:500;white-space:nowrap;cursor:pointer;transition:color .15s ease}
+.pb-pt__tab::after{content:"";position:absolute;inset-inline:0;bottom:0;height:2px;background:var(--pb-pt-indicator,#1967d2);transform:scaleX(0);transition:transform .2s ease}
+.pb-pt__tab:hover,.pb-pt__tab[aria-selected="true"]{color:#101828}
+.pb-pt__tab[aria-selected="true"]::after{transform:scaleX(1)}
+.pb-pt__tab:focus-visible{outline:2px solid #1967d2;outline-offset:-2px;border-radius:4px}
+.pb-pt__panel{padding-top:var(--pb-pt-pad,24px);color:#344054;font-size:15px;line-height:1.9}
+.pb-pt__panel:focus-visible{outline:2px solid #1967d2;outline-offset:4px;border-radius:4px}
+/* موبایل: آکاردئون (.pb-pt--acc، پیش‌فرض «چیدمان در موبایل»). سرتیترها فقط زیر ۷۶۸px دیده می‌شوند؛ چند بخش با هم باز */
+.pb-pt__acc-h{display:none;margin:0}
+@media (max-width:767px){
+  .pb-pt--acc{border-bottom:1px solid var(--pb-pt-border,#eaecf0)}
+  .pb-pt--acc .pb-pt__list{display:none}
+  .pb-pt--acc .pb-pt__acc-h{display:block;border-top:1px solid var(--pb-pt-border,#eaecf0)}
+  .pb-pt__acc{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:56px;margin:0;padding:8px 2px;border:0;background:none;color:#101828;font:inherit;font-size:16px;font-weight:600;line-height:1.5;text-align:start;cursor:pointer}
+  .pb-pt__acc span{min-width:0}
+  .pb-pt__acc svg{flex:none;color:#667085;transition:transform .2s ease}
+  .pb-pt__acc[aria-expanded="true"] svg{transform:rotate(180deg)}
+  .pb-pt__acc:focus-visible{outline:2px solid #1967d2;outline-offset:-2px;border-radius:4px}
+  .pb-pt--acc .pb-pt__panel{padding:0 0 24px}
+}
+/* متن توضیحات (۲۰۲۶-۱۲-۰۸): سطر حداکثر ~۷۵ نویسه (خوانایی) و تیترهای متن به اندازه‌ی بدنه‌ی زبانه، نه هم‌قد عنوان h1
+   محصول (CSS قالب h3 را ۲۸px می‌کرد). */
+.pb-pt__rich{max-width:760px}
+.pb-pt__rich h2,.pb-pt__rich h3,.pb-pt__rich h4,.pb-pt__rich h5,.pb-pt__rich h6{margin:1.6em 0 .6em;color:#101828;font-weight:700;line-height:1.5}
+.pb-pt__rich h2{font-size:20px}
+.pb-pt__rich h3{font-size:18px}
+.pb-pt__rich h4,.pb-pt__rich h5,.pb-pt__rich h6{font-size:16px}
+.pb-pt__rich p{margin:0 0 1em}
+.pb-pt__rich ul,.pb-pt__rich ol{margin:0 0 1em;padding-inline-start:1.4em}
+.pb-pt__rich li{margin-bottom:.35em}
+.pb-pt__rich>:first-child{margin-top:0}
+.pb-pt__rich>:last-child{margin-bottom:0}
+.pb-pt__rich img,.pb-pt__rich video,.pb-pt__rich iframe{max-width:100%;height:auto}
+.pb-pt__faq details{border-bottom:1px solid #eaecf0}
+.pb-pt__faq summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;color:#101828;font-weight:500;list-style:none;cursor:pointer}
+.pb-pt__faq summary::-webkit-details-marker{display:none}
+.pb-pt__faq summary::after{content:"";flex:none;width:7px;height:7px;margin-top:-4px;border-bottom:1.5px solid currentColor;border-inline-end:1.5px solid currentColor;transform:rotate(45deg);transition:transform .2s ease}
+.pb-pt__faq details[open] summary::after{margin-top:4px;transform:rotate(-135deg)}
+.pb-pt__faq summary:focus-visible{outline:2px solid #1967d2;outline-offset:2px;border-radius:2px}
+.pb-pt__faq details>div{padding:0 0 16px;color:#475467}
+
+/* دیدگاه‌ها */
+.pb-rv{display:grid;grid-template-columns:minmax(220px,300px) minmax(0,1fr);gap:48px;align-items:start}
+.pb-rv__summary{display:flex;flex-direction:column;gap:20px}
+.pb-rv__score{display:flex;align-items:center;gap:14px}
+.pb-rv__avg{color:#101828;font-size:44px;font-weight:700;line-height:1}
+.pb-rv__score-meta{display:flex;flex-direction:column;gap:6px}
+.pb-rv__based{color:#667085;font-size:13px;line-height:1.4}
+.pb-rv__bars{display:flex;flex-direction:column;gap:8px;margin:0;padding:0;list-style:none}
+.pb-rv__bars li{display:grid;grid-template-columns:52px minmax(0,1fr) 24px;align-items:center;gap:10px;color:#475467;font-size:13px;line-height:1.4}
+.pb-rv__bar{height:6px;overflow:hidden;border-radius:999px;background:#eaecf0}
+.pb-rv__bar>span{display:block;height:100%;border-radius:inherit;background:var(--pb-star,#f5a524)}
+.pb-rv__bar-count{text-align:end}
+.pb-rv__cta{padding-top:20px;border-top:1px solid #eaecf0;color:#475467;font-size:13px;line-height:1.8}
+.pb-rv__cta p{margin:0 0 12px}
+.pb-rv__btn{display:inline-flex;align-items:center;justify-content:center;height:40px;padding:0 18px;border:1px solid #1967d2;border-radius:8px;color:#1967d2;font-size:14px;font-weight:500;text-decoration:none;white-space:nowrap;transition:background-color .15s ease,color .15s ease}
+.pb-rv__btn:hover{background:#1967d2;color:#fff}
+.pb-rv__btn:focus-visible{outline:2px solid #1967d2;outline-offset:2px}
+.pb-rv__list{margin:0;padding:0;list-style:none}
+.pb-rv__item{padding:20px 0;border-bottom:1px solid #eaecf0}
+.pb-rv__item:first-child{padding-top:0}
+.pb-rv__item:last-child{border-bottom:0}
+.pb-rv__head{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-bottom:8px}
+.pb-rv__author{color:#101828;font-size:14px;font-weight:600}
+.pb-rv__verified{padding:2px 8px;border-radius:999px;background:#ecfdf3;color:#067647;font-size:11px;line-height:1.5}
+.pb-rv__date{color:#98a2b3;font-size:12px}
+.pb-rv__head .pb-stars{margin-inline-start:auto}
+.pb-rv__title{margin:0 0 4px;color:#101828;font-weight:600}
+.pb-rv__body{margin:0;color:#475467}
+.pb-rv__pc{display:flex;flex-wrap:wrap;gap:6px 28px;margin-top:10px;font-size:13px}
+.pb-rv__pros,.pb-rv__cons{margin:0;padding:0;list-style:none}
+.pb-rv__pros li::before,.pb-rv__cons li::before{display:inline-block;width:14px;font-weight:700}
+.pb-rv__pros li::before{content:"+";color:#067647}
+.pb-rv__cons li::before{content:"−";color:#b42318}
+.pb-rv__empty{margin:0;padding:24px;border:1px dashed #d0d5dd;border-radius:8px;color:#667085;text-align:center}
+@media (max-width:1024px){.pb-rv{grid-template-columns:minmax(0,1fr);gap:28px}}
+
+@media (prefers-reduced-motion:reduce){
+  .pb-pg__slide,.pb-pg__slide.is-active,.pb-pg__zoom,.pb-pg__thumb,.pb-pt__tab::after,.pb-pt__faq summary::after,.pb-pt__acc svg,.pb-buybar,.pb-buybar.is-on,.bs-fx{transition:none}
+}

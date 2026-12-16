@@ -8,8 +8,8 @@ import { promisify } from 'node:util';
 // اولویت بالا) — ویجت‌های «شبکه مطالب»/«لیست مطالب»/«شبکه محصولات» در کانواس
 // آرت‌منتور به‌جای دیتای واقعی، کارت‌های ساختگی («عنوان مطلب نمونه»/«نام
 // محصول») نشان می‌دادن. رفع: canvas-live-parity (همون الگوی products/
-// products-pro/product-categories/cart-menu). این تست کانواس واقعی را بعد از
-// افزودن هر سه ویجت، و سایت منتشرشده‌ی واقعی را بعد از انتشار، چک می‌کند.
+// product-categories/cart-menu). از ۲۰۲۶-۱۲-۰۸ «شبکه/لیست مطالب» در «نوشته‌ها» و «شبکه محصولات» در
+// «محصولات» ادغام شدند ⇒ این تست همان دو ویجت باقی‌مانده را در کانواس و سایت منتشرشده چک می‌کند.
 // اجرا: npx playwright test e2e/artmentor-canvas-posts-products-live-parity.spec.mjs
 
 const execFileAsync = promisify(execFile);
@@ -72,7 +72,7 @@ async function waitForAlpineReady(page) {
     });
 }
 
-test('canvas shows real post/product titles for posts-grid/posts-list/products-grid, not placeholder text; published site matches', async ({ page }) => {
+test('canvas shows real post/product titles for posts/products, not placeholder text; published site matches', async ({ page }) => {
     const pageErrors = [];
     page.on('pageerror', (e) => pageErrors.push(e.message));
 
@@ -88,9 +88,9 @@ test('canvas shows real post/product titles for posts-grid/posts-list/products-g
         const c = data.buildPresetContainer('c100');
         c.structurePickerDismissed = true;
         data.config.containers.push(c);
-        data.addWidget(c.id, 'posts-grid');
-        data.addWidget(c.id, 'posts-list');
-        data.addWidget(c.id, 'products-grid');
+        // «شبکه/لیست مطالب» و «شبکه محصولات» از ۲۰۲۶-۱۲-۰۸ در «نوشته‌ها»/«محصولات» ادغام شدند
+        data.addWidget(c.id, 'posts');
+        data.addWidget(c.id, 'products');
     });
 
     // هر سه fetch واقعی (debounce 500ms + fetch) باید تمام شده باشند.

@@ -192,6 +192,11 @@
            into edit mode instead of just changing color like hover does. */
         .pb-container-wrapper.pb-depth-n.pb-hovered { outline: 1px dashed #e0004f; }
         .pb-container-wrapper.pb-depth-n.pb-selected { outline: 1px dashed #e0004f; }
+        /* «کجا هستم؟» (درخواست کاربر ۲۰۲۶-۱۲-۰۹): کانتینرهای دربرگیرنده‌ی گره‌ی زیر موس فقط خط رنگی خودشان را
+           می‌گیرند (بدون نوار/مربع گوشه) — همان drawTrail در canvas-frame.js */
+        .pb-container-wrapper.pb-depth-0.pb-hover-path:not(.pb-stretched) { outline: 2px solid #3b82f6; }
+        .pb-container-wrapper.pb-depth-0.pb-stretched.pb-hover-path > .pb-container-inner { outline: 2px solid #3b82f6; }
+        .pb-container-wrapper.pb-depth-n.pb-hover-path { outline: 1px dashed #e0004f; }
 
         .pb-container-inner { position: relative; width: 100%; padding: 10px; }
         /* Fix 7 — visually separates a parent container from its children.
@@ -201,19 +206,22 @@
             outline: 2px solid #94a3b8; outline-offset: 3px; border-radius: 6px;
         }
 
-        /* Minimal top-center chip — same #64748b for every depth, no label,
+        /* Minimal top-center chip — section-line blue #3b82f6 (user's pick 2026-12-09, was #64748b), no label,
            just ::: (edit/drag) + (add before) × (delete). */
+        /* نوار بخش (درخواست کاربر ۲۰۲۶-۱۲-۰۹): پایین صاف و نشسته روی خط آبی ۲px بخش (outline بیرون کادر ⇒
+           -26px)، بالا فقط ۳px گرد؛ وقتی بالای خط جا نیست (.pb-chip-below، اسکریپت هاور پایین فایل) زیر همان
+           خط. همان canvas-frame.js ‹ .chip */
         .pb-container-overlay {
-            display: flex; position: absolute; top: -24px; left: 50%;
+            display: flex; position: absolute; top: -26px; left: 50%;
             transform: translateX(-50%);
             width: auto; height: 24px; align-items: stretch;
-            z-index: 100; border-radius: 6px; overflow: hidden;
+            z-index: 100; border-radius: 3px 3px 0 0; overflow: hidden;
             opacity: 0; pointer-events: none; transition: opacity 0.15s;
             white-space: nowrap;
             direction: ltr;
         }
         .pb-container-wrapper.pb-depth-0 > .pb-container-overlay,
-        .pb-container-wrapper.pb-depth-n > .pb-container-overlay { background: #64748b; }
+        .pb-container-wrapper.pb-depth-n > .pb-container-overlay { background: #3b82f6; } /* هم‌رنگ خط بخش (انتخاب کاربر ۲۰۲۶-۱۲-۰۹) */
         .pb-container-wrapper.pb-hovered > .pb-container-overlay,
         .pb-container-wrapper.pb-selected > .pb-container-overlay {
             opacity: 1; pointer-events: auto;
@@ -221,20 +229,25 @@
         /* Thin vertical separator between handle chip and action buttons */
         .pb-overlay-sep { width: 1px; background: rgba(255,255,255,0.3); align-self: stretch; margin: 3px 0; flex-shrink: 0; }
         .pb-overlay-actions { display: flex; gap: 0; }
+        .pb-container-wrapper.pb-chip-below > .pb-container-overlay { top: 0; border-radius: 0 0 3px 3px; }
+        .pb-container-overlay svg {
+            width: 16px; height: 16px; display: block; fill: none; stroke: currentColor; stroke-width: 2;
+            stroke-linecap: round; stroke-linejoin: round; pointer-events: none;
+        }
         .pb-overlay-btn {
-            width: 24px; height: 24px; border: none; cursor: pointer;
+            width: 26px; height: 24px; border: none; cursor: pointer;
             background: rgba(255,255,255,0.1); color: white; font-size: 11px;
             display: flex; align-items: center; justify-content: center; padding: 0;
             transition: background 0.15s;
         }
         .pb-overlay-btn:hover { background: rgba(255,255,255,0.25); }
-        .pb-overlay-danger:hover { background: rgba(239,68,68,0.6) !important; }
+        .pb-overlay-danger:hover { background: #dc2626 !important; }
         /* Handle chip: drag affordance only now (label removed). Parent
            .pb-container-overlay clips to its own border-radius, so no
            per-corner radius needed here. */
         .pb-handle-chip {
-            display: flex; align-items: center; gap: 5px; height: 24px;
-            padding: 0 8px; background: transparent;
+            display: flex; align-items: center; justify-content: center; gap: 5px; height: 24px;
+            width: 26px; padding: 0; background: transparent;
             color: white; font-size: 11px; font-weight: 500; cursor: move;
         }
         .pb-handle-chip i { font-size: 10px; }
@@ -260,13 +273,10 @@
             z-index: 25;
             border-radius: 0;
         }
-        .pb-corner-settings::after {
-            content: '';
-            display: block;
-            width: 10px;
-            height: 10px;
-            border: 1.5px solid rgba(255,255,255,0.9);
-            border-radius: 1px;
+        /* آیکون «کانتینر» (جعبه با محتوا، ۱۲px روی شبکه‌ی پیکسل) به‌جای مربع توخالی — همان canvas-frame.js ‹ .corner */
+        .pb-corner-settings svg {
+            width: 12px; height: 12px; display: block; fill: none; stroke: #fff; stroke-width: 2;
+            stroke-linecap: round; stroke-linejoin: round; pointer-events: none;
         }
         .pb-corner-settings:hover { background: #b8003f; }
         .pb-container-wrapper.pb-hovered > .pb-corner-settings,
@@ -462,17 +472,18 @@
         .pb-structure-picker {
             width: 100%; display: flex; flex-direction: column; align-items: center;
             justify-content: center; padding: 24px 16px; grid-column: 1 / -1;
-            border: 2px dashed #cbd5e1; border-radius: 6px; min-height: 80px;
+            border: 1px dashed #cbd2da; border-radius: 6px; min-height: 80px;
         }
         .pb-structure-picker-title { font-size: 13px; color: #64748b; font-weight: 500; margin-bottom: 16px; }
         .pb-structure-picker-options { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
         .pb-structure-preset {
-            width: 64px; height: 44px; border: 2px dashed #cbd5e1; border-radius: 6px;
-            cursor: pointer; padding: 6px; transition: all 0.15s; background: #fff;
+            width: 64px; height: 44px; border: 1px solid #e6e9ec; border-radius: 6px;
+            cursor: pointer; padding: 7px; transition: border-color 0.15s, background-color 0.15s; background: #fff;
         }
-        .pb-structure-preset:hover { border-color: #1967d2; background: #f5f3ff; }
+        .pb-structure-preset:hover { border-color: #1967d2; background: rgba(25,103,210,0.03); }
         .pb-preset-icon { display: flex; gap: 2px; height: 100%; }
-        .pb-preset-col { flex: 1; border: 1px dashed #94a3b8; background: #f1f5f9; border-radius: 2px; }
+        .pb-preset-col { flex: 1; background: #e5e9ee; border-radius: 2px; transition: background-color 0.15s; }
+        .pb-structure-preset:hover .pb-preset-col { background: #b9d0f1; }
         .pb-structure-picker-skip {
             margin-top: 12px; background: none; border: none; color: #94a3b8;
             font-size: 12px; cursor: pointer; font-family: inherit; transition: color 0.15s;
@@ -483,10 +494,11 @@
         .pb-empty-canvas {
             display: flex; flex-direction: column; align-items: center; justify-content: center;
             width: 60%; min-height: 280px; margin: 24px auto; padding: 24px;
-            border: 2px dashed #d1d1d1; border-radius: 12px;
+            border: 1px dashed #cbd2da; border-radius: 8px; background: #fff;
             color: #4f4f4f; transition: border-color 0.2s, background 0.2s; text-align: center;
         }
-        .pb-empty-canvas:hover, body.pb-drag-active .pb-empty-canvas { border-color: #818cf8; background: #f5f3ff; }
+        /* مینیمال (۲۰۲۶-۱۲-۰۸): هاور/کشیدن فقط خط آبی + ته‌رنگ بسیار کم، نه بنفش */
+        .pb-empty-canvas:hover, body.pb-drag-active .pb-empty-canvas { border-color: #1967d2; background: #fbfcfe; }
         /* دکمه‌ی «+» ناحیه‌ی افزودن کانتینر — مینیمال (درخواست کاربر ۲۰۲۶-۱۲-۰۸): فقط یک خط آبی دور دایره و
            یک + نازک (Tabler وزن ۳۰۰، هم‌ضخامت خط دایره) به‌جای دایره‌ی توپر آبی. */
         .pb-empty-canvas-add {
@@ -501,13 +513,13 @@
         /* دکمه‌ی «چسباندن» بوم خالی — ارتفاع ثابت (قانون ۲.۲)، تک‌خطی با ellipsis */
         .pb-empty-canvas-paste {
             display: inline-flex; align-items: center; gap: 6px; height: 30px; max-width: 100%;
-            margin-top: 10px; padding: 0 12px; border: 1px solid #c7d2fe; border-radius: 6px;
-            background: #eef2ff; color: #3730a3; font-family: 'Vazirmatn', 'Segoe UI', sans-serif;
+            margin-top: 10px; padding: 0 12px; border: 1px solid #e6e9ec; border-radius: 6px;
+            background: #fff; color: #4b5563; font-family: 'Vazirmatn', 'Segoe UI', sans-serif;
             font-size: 12px; cursor: pointer; white-space: nowrap; overflow: hidden;
         }
         .pb-empty-canvas-paste span { overflow: hidden; text-overflow: ellipsis; }
-        .pb-empty-canvas-paste:hover { background: #e0e7ff; border-color: #a5b4fc; }
-        .pb-empty-canvas p { color: #4f4f4f; font-size: 14px; text-align: center; margin: 0; font-family: 'Vazirmatn', 'Segoe UI', sans-serif; }
+        .pb-empty-canvas-paste:hover { border-color: #1967d2; color: #1967d2; }
+        .pb-empty-canvas p { color: #6b7280; font-size: 13px; text-align: center; margin: 0; font-family: 'Vazirmatn', 'Segoe UI', sans-serif; }
         /* Smaller drop zone shown after at least one container already
            exists (Fix 1) — same dashed-box look as the root .pb-empty-canvas,
            just shorter. */
@@ -525,9 +537,22 @@
         .pb-dropzone-state-layout .pb-chooser-header,
         .pb-dropzone-state-presets .pb-chooser-header { width: 100%; border-bottom: none; padding: 0 0 12px; }
         .pb-dropzone-state-presets .pb-chooser-grid {
-            display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px;
+            display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px;
             width: 100%; max-height: none; padding: 4px 0 0;
         }
+        .pb-dropzone-state-layout .pb-layout-type-options { width: 100%; max-width: 420px; padding: 4px 0 0; }
+        /* «×» بستن ناحیه‌ی «افزودن کانتینر قبل» در حالت اول */
+        .pb-dropzone-dismiss { position: absolute; top: -12px; left: -12px; }
+        /* کانواس نسخه‌ی ۲: ناحیه‌ها روی iframe شناورند (جا/عرض: canvas-v2.js ‹ _canvasPickerLoop)؛
+           absolute ⇒ BFC تازه ⇒ margin ناحیه در offsetHeight شمرده می‌شود (ارتفاع فاصله‌گذار). */
+        .pb-canvas-float-zone { position: absolute; display: none; z-index: 5; box-sizing: border-box; }
+        /* کانواس نسخه‌ی ۲ ‹ نوار یک‌خطی «الگوی آیتم حلقه» (ارتفاع ۳۶px؛ canvas-v2.js ‹ canvasFrameStyle همین را از iframe کم می‌کند) */
+        #pb-canvas-loopbar { height: 36px; box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 0 14px;
+            background: #fff; border-bottom: 1px solid #e6e9ec; font-size: 12px; color: #64748b; white-space: nowrap; overflow: hidden; }
+        #pb-canvas-loopbar i { color: #1967d2; font-size: 15px; flex: 0 0 auto; }
+        #pb-canvas-loopbar span { overflow: hidden; text-overflow: ellipsis; }
+        #pb-canvas-loopbar strong { color: #1e293b; font-weight: 600; }
+        .pb-canvas-float-zone .pb-empty-canvas:not(.pb-between-containers) { min-height: 240px; }
 
         /* SIDEBAR STYLES */
         .pb-sidebar-header {
@@ -609,6 +634,29 @@
            (linked): brand-blue background, white icon — previously both
            states rendered identically (gray bg + white icon always), so
            there was no visual way to tell linked from unlinked at a glance. */
+        /* «پنل کناری» (partials/widget-settings/off-canvas) — کادر راهنما (قانون ۲.۶: آبی، نه زرد) و پیش‌نمایش تصویر پوشش */
+        .pb-oc-note { margin: 0 0 10px; padding: 8px 10px; border-inline-start: 3px solid #1967d2; background: #f1f6fd; color: #475569; font-size: 11px; line-height: 1.8; border-radius: 4px; }
+        .pb-oc-note i { color: #1967d2; }
+        .pb-oc-pop { margin: 0 0 8px; padding: 8px 10px 2px; background: #f8fafc; border: 1px solid #e5e7eb; border-radius: 6px; }
+        .pb-oc-thumb { width: 44px; height: 28px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid #d5d8dc; border-radius: 4px; background: #f8fafc center/cover no-repeat; color: #64748b; cursor: pointer; }
+        /* «کاروسل رسانه» (partials/widget-settings/media-carousel) — پیش‌نمایش بزرگ «تصویر» هر مورد، مثل کنترل رسانه‌ی المنتور */
+        .pb-mc-media { position: relative; display: flex; align-items: center; justify-content: center; width: 100%; height: 112px; padding: 0; border: 1px solid #e5e7eb; border-radius: 6px; background: #eef0f3 center/cover no-repeat; color: #9ca3af; font-size: 28px; cursor: pointer; overflow: hidden; }
+        .pb-mc-media:hover { border-color: #1967d2; }
+        .pb-mc-media__del { position: absolute; top: 6px; left: 6px; width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 4px; background: rgba(255,255,255,.92); color: #dc2626; font-size: 13px; cursor: pointer; }
+        .pb-mc-help { margin: -2px 0 8px; font-size: 11px; color: #94a3b8; line-height: 1.7; font-style: italic; }
+        /* «عملیات» لینک ⚡ (partials/widget-settings/_link_action) — کنار فیلد لینک ویجت‌ها */
+        .pb-link-action { position: relative; display: inline-flex; flex: none; }
+        .pb-link-action__btn { width: 28px; height: 25px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid #d5d8dc; border-radius: 6px; background: #f9f9f9; color: #555555; cursor: pointer; font-size: 14px; }
+        .pb-link-action__btn:hover { background: #f1f5f9; }
+        .pb-link-action__btn.is-set { color: #1967d2; border-color: #1967d2; background: #f1f6fd; }
+        .pb-link-action__menu { position: absolute; top: calc(100% + 4px); left: 0; z-index: 60; width: 230px; max-height: 280px; overflow: auto; padding: 6px; background: #ffffff; border: 1px solid #e6e9ec; border-radius: 6px; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12); }
+        .pb-link-action__empty { margin: 4px; font-size: 11px; color: #94a3b8; line-height: 1.7; }
+        .pb-link-action__title { padding: 6px 6px 2px; font-size: 11px; font-weight: 600; color: #64748b; display: flex; gap: 6px; justify-content: space-between; }
+        .pb-link-action__title bdi { font-family: ui-monospace, Menlo, Consolas, monospace; font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+        .pb-link-action__item { display: block; width: 100%; height: 28px; padding: 0 8px; border: 0; border-radius: 4px; background: transparent; color: #334155; font: inherit; font-size: 12px; text-align: right; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .pb-link-action__item:hover { background: #f1f5f9; }
+        .pb-link-action__item.active { color: #1967d2; background: #f1f6fd; }
+        .pb-link-action__note { margin: 4px 0 0; font-size: 11px; color: #1967d2; line-height: 1.6; }
         .pb-link-btn {
             width: 25px; height: 25px; flex-shrink: 0; display: flex; align-items: center;
             justify-content: center; padding: 0; border: none; border-radius: 4px;
@@ -831,60 +879,72 @@
         .pb-context-menu-shortcut { font-size: 11px; color: #94a3b8; direction: ltr; }
         .pb-context-menu-separator { height: 1px; background: #e5e7eb; margin: 4px 0; }
 
-        /* CONTAINER CHOOSER (Phase 1 — single-instance overlay) */
+        /* CONTAINER CHOOSER (Phase 1 — single-instance overlay)
+           ظاهر مینیمال (درخواست کاربر ۲۰۲۶-۱۲-۰۸: «رنگش ضعیف و زمخته»): خط ۱px خاکستری روشن،
+           تأکید فقط با خط آبی #1967d2 (هم‌زبان دکمه‌ی «+» حلقه‌ای)، بدون پرشدگی بنفش/آبی توپر؛
+           ۶ ساختار در هر ردیف مثل ناحیه‌ی «افزودن کانتینر» کانواس. فقط CSS — گزینه‌ها و منطق
+           دست‌نخورده. */
         .pb-container-chooser-backdrop {
-            position: fixed; inset: 0; background: rgba(15,15,26,0.45); z-index: 10001;
+            position: fixed; inset: 0; background: rgba(15,23,42,0.16); z-index: 10001;
         }
         .pb-container-chooser {
             position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
-            z-index: 10002; background: #fff; border-radius: 12px; width: 420px;
-            max-width: calc(100vw - 32px); box-shadow: 0 16px 48px rgba(0,0,0,0.25);
-            direction: rtl;
+            z-index: 10002; background: #fff; border-radius: 10px; width: 560px;
+            max-width: calc(100vw - 32px); border: 1px solid #e6e9ec;
+            box-shadow: 0 12px 32px rgba(15,23,42,0.10); direction: rtl;
         }
         .pb-chooser-header {
             display: flex; align-items: center; justify-content: space-between;
-            padding: 14px 16px; border-bottom: 1px solid #e2e8f0;
+            padding: 12px 14px; border-bottom: 1px solid #eef0f2;
         }
-        .pb-chooser-title { font-size: 13px; font-weight: 600; color: #1e293b; font-family: 'Vazirmatn', 'Segoe UI', sans-serif; }
+        .pb-chooser-title { font-size: 13px; font-weight: 500; color: #374151; font-family: 'Vazirmatn', 'Segoe UI', sans-serif; }
         .pb-chooser-back, .pb-chooser-close {
             width: 28px; height: 28px; display: flex; align-items: center; justify-content: center;
-            border: none; background: none; color: #6b7280; cursor: pointer; border-radius: 6px;
-            font-size: 13px; transition: all 0.15s;
+            border: none; background: none; color: #9aa3ae; cursor: pointer; border-radius: 6px;
+            font-size: 12px; transition: color 0.15s, background-color 0.15s;
         }
-        .pb-chooser-back:hover, .pb-chooser-close:hover { background: #f1f5f9; color: #1967d2; }
+        .pb-chooser-back:hover, .pb-chooser-close:hover { background: rgba(25,103,210,0.06); color: #1967d2; }
         .pb-chooser-grid {
-            display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
+            display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px;
             padding: 16px; max-height: 60vh; overflow-y: auto;
         }
         .pb-chooser-preset {
-            border: 2px solid #e2e8f0; border-radius: 8px; background: #fff;
-            padding: 8px 4px; cursor: pointer; transition: all 0.15s;
+            border: 1px solid #e6e9ec; border-radius: 6px; background: #fff;
+            padding: 10px 6px; cursor: pointer; transition: border-color 0.15s, background-color 0.15s;
             display: flex; align-items: center; justify-content: center;
         }
-        .pb-chooser-preset:hover { border-color: #1967d2; background: #f5f3ff; }
-        .pb-chooser-preset svg rect { fill: #D5DADE; }
-        .pb-chooser-preset:hover svg rect { fill: #a5b4fc; }
+        .pb-chooser-preset svg { display: block; }
+        .pb-chooser-preset:hover { border-color: #1967d2; background: rgba(25,103,210,0.03); }
+        .pb-chooser-preset:focus-visible { outline: 2px solid rgba(25,103,210,0.35); outline-offset: 2px; }
+        .pb-chooser-preset svg rect { fill: #e5e9ee; stroke: none; transition: fill 0.15s; }
+        .pb-chooser-preset:hover svg rect { fill: #b9d0f1; }
 
         /* POPUP 1 — layout type (flexbox / grid) options */
-        .pb-layout-type-options { display: flex; gap: 16px; padding: 24px 20px; }
+        .pb-layout-type-options { display: flex; gap: 12px; padding: 20px 16px; }
         .pb-layout-type-option {
             flex: 1; display: flex; flex-direction: column; align-items: center; gap: 10px;
-            border: 2px solid #e2e8f0; border-radius: 10px; background: #fff;
-            padding: 20px 12px; cursor: pointer; transition: all 0.15s; font-family: inherit;
-            font-size: 13px; font-weight: 500; color: #1e293b;
+            border: 1px solid #e6e9ec; border-radius: 8px; background: #fff;
+            padding: 18px 12px; cursor: pointer; transition: border-color 0.15s, background-color 0.15s, color 0.15s;
+            font-family: inherit; font-size: 13px; font-weight: 500; color: #4b5563;
         }
         .pb-layout-type-option span { white-space: nowrap; font-size: 13px; font-weight: 400; font-family: 'Vazirmatn', 'Segoe UI', sans-serif; }
-        .pb-layout-type-option:hover { border-color: #1967d2; background: #f5f3ff; }
+        .pb-layout-type-option svg rect { transition: fill 0.15s, stroke 0.15s; }
+        .pb-layout-type-option svg rect[fill="#D5DADE"] { fill: #e5e9ee; }
+        .pb-layout-type-option svg rect[stroke] { stroke: #b6bfca; }
+        .pb-layout-type-option:hover { border-color: #1967d2; background: rgba(25,103,210,0.03); color: #1967d2; }
+        .pb-layout-type-option:hover svg rect[fill="#D5DADE"] { fill: #b9d0f1; }
+        .pb-layout-type-option:hover svg rect[stroke] { stroke: #1967d2; }
+        .pb-layout-type-option:focus-visible { outline: 2px solid rgba(25,103,210,0.35); outline-offset: 2px; }
 
         /* POPUP 2A — flex-direction toggle */
-        .pb-chooser-direction-toggle { display: flex; gap: 8px; padding: 0 16px 12px; justify-content: center; }
+        .pb-chooser-direction-toggle { display: flex; gap: 6px; padding: 14px 16px 0; justify-content: center; }
         .pb-chooser-direction-toggle button {
-            width: 34px; height: 34px; border: 2px solid #e2e8f0; border-radius: 8px;
-            background: #fff; color: #6b7280; cursor: pointer; transition: all 0.15s;
-            display: flex; align-items: center; justify-content: center; font-size: 13px;
+            width: 30px; height: 30px; border: 1px solid #e6e9ec; border-radius: 6px;
+            background: #fff; color: #9aa3ae; cursor: pointer; transition: border-color 0.15s, color 0.15s, background-color 0.15s;
+            display: flex; align-items: center; justify-content: center; font-size: 12px;
         }
-        .pb-chooser-direction-toggle button:hover { border-color: #a5b4fc; }
-        .pb-chooser-direction-toggle button.active { border-color: #1967d2; background: #1967d2; color: #fff; }
+        .pb-chooser-direction-toggle button:hover { color: #1967d2; }
+        .pb-chooser-direction-toggle button.active { border-color: #1967d2; background: rgba(25,103,210,0.06); color: #1967d2; }
 
         /* WIDGET WRAPPER — Elementor-exact: green #6e6e6e, outline (no layout shift) */
         /* width:100% restored (2026-08-26) — a same-day attempt to remove it
@@ -898,27 +958,35 @@
             cursor: grab;
         }
         .pb-widget-wrapper:active { cursor: grabbing; }
-        .pb-widget-wrapper:hover { outline: 1px dashed #6e6e6e; }
-        .pb-widget-wrapper.pb-selected { outline: 1px dashed #6e6e6e; }
-        /* Minimal widget controls — no floating bar, just two small hover-only
-           circles: pencil top-left (edit), × top-right (delete). */
+        /* فقط درونی‌ترین ویجتِ زیر موس (ویجت‌های تودرتو: تب‌ها/آکاردئون/کاروسل ویجتِ داخل ویجت دارند و
+           :hover ساده هم والد و هم همه‌ی فرزندان را خط‌چین و مدادهایشان را روی هم نشان می‌داد) */
+        /* ویجت: خط‌چین آبی برند #1967d2، نه خاکستری (درخواست کاربر ۲۰۲۶-۱۲-۰۹؛ RULES.md ۲.۳) */
+        .pb-widget-wrapper:hover:not(:has(.pb-widget-wrapper:hover)) { outline: 1px dashed #1967d2; }
+        .pb-widget-wrapper.pb-selected { outline: 1px dashed #1967d2; }
+        /* Minimal widget control — one small hover-only square at the top-left
+           (edit). No «×»: delete = right-click ‹ «حذف» or the Delete key —
+           same as canvas v2 (canvas-frame.js ‹ #pencil). */
         .pb-widget-edit-btn {
             position: absolute; top: 0; left: 0;
             width: 18px; height: 18px;
             border-radius: 0;
-            background: #6e6e6e;
+            background: #1967d2;
             border: none;
             color: white;
             display: flex; align-items: center; justify-content: center;
             cursor: pointer; font-size: 10px; opacity: 0; transition: opacity 0.15s;
             z-index: 20;
         }
-        .pb-widget-delete-btn { display: none; }
-        .pb-widget-wrapper:hover .pb-widget-edit-btn,
-        .pb-widget-wrapper.pb-selected .pb-widget-edit-btn {
-            opacity: 1;
+        .pb-widget-edit-btn svg {
+            width: 12px; height: 12px; display: block; fill: none; stroke: currentColor; stroke-width: 2;
+            stroke-linecap: round; stroke-linejoin: round; pointer-events: none;
         }
-        .pb-widget-edit-btn:hover { background: #555555; }
+        .pb-widget-edit-btn { pointer-events: none; }
+        .pb-widget-wrapper:hover:not(:has(.pb-widget-wrapper:hover)) > .pb-widget-edit-btn,
+        .pb-widget-wrapper.pb-selected > .pb-widget-edit-btn {
+            opacity: 1; pointer-events: auto;
+        }
+        .pb-widget-edit-btn:hover { background: #1557b0; }
         .pb-widget-preview { pointer-events: none; min-height: 24px; height: 100%; }
         /* ادامه ۱۸۶ — 🐛 قانون canvas-live-parity: کاربر صریح یادآوری کرد
            «صفحه ادیت با صفحه اصلی متفاوته» غیرقابل‌قبوله. تا امروز
@@ -1239,6 +1307,34 @@
             white-space: nowrap !important;
             font-size: 10px !important;
         }
+
+        /* ── ویجت‌های تودرتو (تب‌بندی/آکاردئون/کاروسل) — فهرست آیتم‌ها در پنل؛ مینیمال: خط ۱px، تأکید فقط آبی ── */
+        .pb-nested-items { display: flex; flex-direction: column; gap: 6px; }
+        .pb-nested-item { border: 1px solid #e6e9ec; border-radius: 6px; background: #fff; }
+        .pb-nested-item.is-open { border-color: #1967d2; }
+        .pb-nested-item__row { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 10px 0 4px; cursor: pointer; outline: none; }
+        .pb-nested-item__row:focus-visible { box-shadow: inset 0 0 0 1px #1967d2; border-radius: 6px; }
+        .pb-nested-item__icon { flex: 0 0 auto; width: 16px; text-align: center; font-size: 14px; color: #6b7280; }
+        .pb-nested-item__title { flex: 1 1 auto; min-width: 0; font-size: 12px; color: #1f2937; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .pb-nested-item__actions { flex: 0 0 auto; display: flex; align-items: center; gap: 0; }
+        .pb-nested-item__btn { width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; border: 0; background: transparent; color: #6b7280; border-radius: 4px; cursor: pointer; font-size: 14px; padding: 0; }
+        .pb-nested-item__btn:hover:not(:disabled) { color: #1967d2; background: #f3f6fb; }
+        .pb-nested-item__btn:disabled { opacity: .35; cursor: default; }
+        .pb-nested-item__btn--danger:hover:not(:disabled) { color: #dc2626; background: #fef2f2; }
+        .pb-nested-item__body { padding: 8px 10px 2px; border-top: 1px solid #eef0f2; }
+        .pb-nested-add { display: flex; align-items: center; justify-content: center; gap: 6px; height: 32px; width: 100%; border: 1px dashed #c7d2e0; border-radius: 6px; background: transparent; color: #1967d2; font-size: 12px; cursor: pointer; font-family: inherit; }
+        .pb-nested-add:hover { border-color: #1967d2; }
+        .pb-nested-add i { font-size: 15px; }
+        .pb-nested-icon-btn { width: 30px; height: 26px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid #e6e9ec; border-radius: 4px; background: #fff; color: #374151; cursor: pointer; font-size: 15px; padding: 0; }
+        .pb-nested-icon-btn:hover { border-color: #1967d2; color: #1967d2; }
+
+        /* کانواس قدیمی (?canvas=v1): پیش‌نمایش ساده‌ی ویجت تودرتو — نوار عنوان‌ها + پنل فعال (رندر واقعی فقط در نسخه‌ی ۲) */
+        .pb-v1-nested { display: flex; flex-direction: column; gap: 0; }
+        .pb-v1-nested__nav { display: flex; flex-wrap: wrap; gap: 2px; border-bottom: 1px solid #e6e9ec; }
+        .pb-v1-nested__tab { height: 32px; max-width: 180px; padding: 0 12px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: #374151; font: inherit; font-size: 13px; cursor: pointer; }
+        .pb-v1-nested__tab > span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .pb-v1-nested__tab.is-active { border-bottom-color: #1967d2; color: #1967d2; }
+        .pb-v1-nested__pane { padding-top: 8px; }
     </style>
     {{-- ۲۰۲۶-۱۱-۲۴ — تایپوگرافی واقعی سایت برای متن روی بوم (تیترها/بندها/لینک‌ها/تصاویر) + همان داخل ویرایشگر «متن»
          (TinyMCE)؛ ویرایش نوشته ⇒ CSS بدنه‌ی «قالب تک‌نوشته» هم. App\Support\EditorContentCss --}}
@@ -1281,17 +1377,20 @@
     }
 @endphp
 <script id="pb-config-data" type="application/json">{!! json_encode($builderConfig ?? $page->config ?? ['version'=>'1.0','containers'=>[]]) !!}</script>
-{{-- کانواس نسخه‌ی ۲ (iframe): برای برگه‌ها (PageBuilderController::edit آدرس‌ها را می‌دهد؛ نه
-     نوشته/سربرگ/پاورقی/الگوی آیتم حلقه). از ۲۰۲۶-۱۲-۰۸ (فاز د) پیش‌فرض است؛ ?canvas=v1|v2 یا
-     دکمه‌ی نوار بالا انتخاب را در localStorage نگه می‌دارد. --}}
+{{-- کانواس نسخه‌ی ۲ (iframe): برگه‌ها، سربرگ/پاورقی‌ساز، الگوی آیتم حلقه (PageBuilderController::edit) و نوشته‌ها
+     (PostBuilderController::edit) آدرس‌ها را می‌دهند و همیشه پیش‌فرض است. دکمه‌ی «کانواس جدید» نوار بالا حذف شد
+     (۲۰۲۶-۱۲-۰۸، کاربر آن را نخواسته بود)؛ برگشت پنهان فقط ‎?canvas=v1 در همان آدرس است و دیگر در localStorage
+     نمی‌ماند، و مقدار قدیمی pbCanvasMode پاک می‌شود تا کسی که یک بار با دکمه به کانواس قدیمی رفته بود بی‌دکمه
+     در آن گیر نکند. --}}
 <script>
     window.PB_CANVAS_FRAME_URL = @json($builderCanvasFrameUrl ?? null);
     window.PB_CANVAS_RENDER_URL = @json($builderCanvasRenderUrl ?? null);
+    window.PB_CANVAS_RERENDER_ON_COUNT = @json(isset($post));
+    window.PB_CANVAS_LOOP_ITEM = @json(!empty($isLoopItemTemplate));
     window.PB_CANVAS_V2 = (function () {
         if (!window.PB_CANVAS_FRAME_URL) return false;
-        var q = new URLSearchParams(window.location.search).get('canvas');
-        if (q === 'v2' || q === 'v1') { try { localStorage.setItem('pbCanvasMode', q); } catch (e) {} return q === 'v2'; }
-        try { return localStorage.getItem('pbCanvasMode') !== 'v1'; } catch (e) { return true; }
+        try { localStorage.removeItem('pbCanvasMode'); } catch (e) { /* حالت خصوصی */ }
+        return new URLSearchParams(window.location.search).get('canvas') !== 'v1';
     })();
 </script>
 <script>window.PB_MAX_NESTING_DEPTH = {{ (int) config('builder.max_nesting_depth', 10) }};</script>
@@ -1389,20 +1488,14 @@
                     <i class="fa-solid fa-arrow-right" aria-hidden="true"></i> بازگشت
                 </a>
             @endif
-            {{-- سوییچ کانواس قدیمی/جدید (iframe) تا حذف کانواس قدیمی — کانواس جدید از فاز د پیش‌فرض است --}}
-            @if(!empty($builderCanvasFrameUrl))
-                <button type="button" class="pb-btn pb-btn-ghost" @click="toggleCanvasMode()"
-                        :title="canvasV2 ? 'بازگشت به کانواس قدیمی' : 'کانواس جدید: دقیقاً همان صفحه‌ی منتشرشده'"
-                        :style="canvasV2 ? 'background:#1967d2;color:#fff;border-color:#1967d2' : ''">
-                    <i class="fa-solid fa-display" aria-hidden="true"></i> <span style="white-space:nowrap">کانواس جدید</span>
-                </button>
-            @endif
             <a href="{{ $builderPreviewUrl ?? '/page/' . $page->slug }}" target="_blank" class="pb-btn pb-btn-ghost" style="text-decoration:none">پیش‌نمایش &#8599;</a>
 
             {{-- ادامه ۱۸۱ — دو لینک میان‌بر ادمین، هر دو در تب جدید (دقیقاً
                  مثل «پیش‌نمایش» بالا) تا نشست ویرایش فعلی گم نشه. --}}
-            <a href="{{ route('admin.pages.edit', $page) }}" target="_blank" class="pb-btn pb-btn-ghost" style="text-decoration:none">
-                <i class="fa-solid fa-file-pen" aria-hidden="true"></i> ویرایش برگه
+            {{-- 🐛 ۲۰۲۶-۱۲-۰۸ — در ویرایشگر نوشته ($post؛ $page همان نوشته است) این لینک فرم ویرایش «برگه»ای با همان
+                 شناسه را باز می‌کرد ⇒ برای نوشته فرم ویرایش خودِ نوشته. --}}
+            <a href="{{ isset($post) ? route('admin.posts.edit', $post) : route('admin.pages.edit', $page) }}" target="_blank" class="pb-btn pb-btn-ghost" style="text-decoration:none">
+                <i class="fa-solid fa-file-pen" aria-hidden="true"></i> {{ isset($post) ? 'ویرایش نوشته' : 'ویرایش برگه' }}
             </a>
             <a href="{{ route('admin.themes.bootstrap.customizer') }}" target="_blank" class="pb-btn pb-btn-ghost" style="text-decoration:none">
                 <i class="fa-solid fa-sliders" aria-hidden="true"></i> سفارشی‌سازی
@@ -1457,7 +1550,7 @@
                  خودِ فیلد «منبع پویا» (که هیچ نشونه‌ی بصری خاصی نداشت) رو
                  پیدا نکرد — این بنر دقیقاً همون لحظه‌ای که داخل یک الگو
                  هستی، غیرقابل‌چشم‌پوشی توضیح می‌ده. --}}
-            <template x-if="isLoopItemTemplate">
+            <template x-if="isLoopItemTemplate && !canvasV2">
                 <div style="background:#eaf2fc;border:1px solid #1967d2;border-radius:8px;padding:14px 16px;margin-bottom:16px;display:flex;align-items:flex-start;gap:10px;font-size:13px;line-height:1.9;color:#1e293b">
                     <i class="fa-solid fa-circle-info" style="color:#1967d2;font-size:16px;margin-top:2px" aria-hidden="true"></i>
                     <div>
@@ -1520,71 +1613,8 @@
                         </button>
                     </div>
 
-                    <!-- STATE 2 — layout type selector (flex vs grid) -->
-                    <div class="pb-dropzone-state-layout" x-show="dropZoneStep === 'layout-type'" x-cloak>
-                        <div class="pb-chooser-header">
-                            <button class="pb-chooser-back" @click.stop="dropZoneBack()" title="{{ __('builder.back') }}" aria-label="{{ __('builder.back') }}">
-                                <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
-                            </button>
-                            <div class="pb-chooser-title">از کدام چیدمان می‌خواهید استفاده کنید؟</div>
-                            <button class="pb-chooser-close" @click.stop="dropZoneReset()" title="{{ __('builder.close') }}" aria-label="{{ __('builder.close') }}">
-                                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
-                            </button>
-                        </div>
-                        <div class="pb-layout-type-options">
-                            <button type="button" class="pb-layout-type-option" data-layout-type="flex" @click.stop="dropZoneNext('flex')">
-                                <svg width="48" height="32" viewBox="0 0 48 32" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                                    <rect x="2" y="4" width="16" height="24" rx="2" fill="#D5DADE"></rect>
-                                    <rect x="22" y="4" width="24" height="24" rx="2" fill="#D5DADE"></rect>
-                                </svg>
-                                <span>فلکس باکس</span>
-                            </button>
-                            <button type="button" class="pb-layout-type-option" data-layout-type="grid" @click.stop="dropZoneNext('grid')">
-                                <svg width="48" height="32" viewBox="0 0 48 32" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                                    <rect x="2" y="2" width="20" height="13" rx="1.5" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="2,2"></rect>
-                                    <rect x="26" y="2" width="20" height="13" rx="1.5" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="2,2"></rect>
-                                    <rect x="2" y="17" width="20" height="13" rx="1.5" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="2,2"></rect>
-                                    <rect x="26" y="17" width="20" height="13" rx="1.5" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="2,2"></rect>
-                                </svg>
-                                <span>شبکه‌ای</span>
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- STATE 3A/3B — flex / grid structure presets -->
-                    <div class="pb-dropzone-state-presets" x-show="dropZoneStep === 'flex-presets' || dropZoneStep === 'grid-presets'" x-cloak>
-                        <div class="pb-chooser-header">
-                            <button class="pb-chooser-back" @click.stop="dropZoneBack()" title="{{ __('builder.back') }}" aria-label="{{ __('builder.back') }}">
-                                <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
-                            </button>
-                            <div class="pb-chooser-title">{{ __('builder.choose_structure') }}</div>
-                            <button class="pb-chooser-close" @click.stop="dropZoneReset()" title="{{ __('builder.close') }}" aria-label="{{ __('builder.close') }}">
-                                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
-                            </button>
-                        </div>
-                        <div class="pb-chooser-grid">
-                            <template x-if="dropZoneStep === 'flex-presets'">
-                                <template x-for="presetId in FLEX_PRESETS" :key="presetId">
-                                    <button class="pb-chooser-preset"
-                                            :data-preset-id="presetId"
-                                            @click.stop="dropZoneChooseFlexPreset(presetId)"
-                                            x-html="presetThumbnailSvg(presetId)"
-                                            :title="presetId"
-                                            :aria-label="presetId"></button>
-                                </template>
-                            </template>
-                            <template x-if="dropZoneStep === 'grid-presets'">
-                                <template x-for="preset in GRID_PRESETS" :key="preset.id">
-                                    <button class="pb-chooser-preset"
-                                            :data-preset-id="preset.id"
-                                            @click.stop="dropZoneChooseGridPreset(preset)"
-                                            x-html="gridPresetThumbnailSvg(preset)"
-                                            :title="preset.label"
-                                            :aria-label="preset.label"></button>
-                                </template>
-                            </template>
-                        </div>
-                    </div>
+                    {{-- مرحله‌ی ۲ و ۳ (نوع چیدمان ← ساختار) --}}
+                    @include('artmentor::partials._add_zone_steps', ['step' => 'dropZoneStep', 'back' => 'dropZoneBack()', 'close' => 'dropZoneReset()', 'next' => 'dropZoneNext', 'flex' => 'dropZoneChooseFlexPreset', 'grid' => 'dropZoneChooseGridPreset'])
                 </div>
 
                 <!-- Containers loop — wrapped in .pb-root-fragment (plain div,
@@ -1625,71 +1655,8 @@
                                 </button>
                             </div>
 
-                            <div class="pb-dropzone-state-layout" x-show="beforeCanvas.step === 'layout-type'" x-cloak>
-                                <div class="pb-chooser-header">
-                                    <button class="pb-chooser-back" @click.stop="beforeCanvasBack()" title="بازگشت">
-                                        <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
-                                    </button>
-                                    <div class="pb-chooser-title">از کدام چیدمان می‌خواهید استفاده کنید؟</div>
-                                    <button class="pb-chooser-close" @click.stop="closeBeforeCanvas()" title="بستن">
-                                        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
-                                    </button>
-                                </div>
-                                <div class="pb-layout-type-options">
-                                    <button type="button" class="pb-layout-type-option" @click.stop="beforeCanvasNext('flex')">
-                                        <svg width="48" height="32" viewBox="0 0 48 32" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                                            <rect x="2" y="4" width="16" height="24" rx="2" fill="#D5DADE"></rect>
-                                            <rect x="22" y="4" width="24" height="24" rx="2" fill="#D5DADE"></rect>
-                                        </svg>
-                                        <span>فلکس باکس</span>
-                                    </button>
-                                    <button type="button" class="pb-layout-type-option" @click.stop="beforeCanvasNext('grid')">
-                                        <svg width="48" height="32" viewBox="0 0 48 32" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                                            <rect x="2" y="2" width="20" height="13" rx="1.5" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="2,2"></rect>
-                                            <rect x="26" y="2" width="20" height="13" rx="1.5" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="2,2"></rect>
-                                            <rect x="2" y="17" width="20" height="13" rx="1.5" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="2,2"></rect>
-                                            <rect x="26" y="17" width="20" height="13" rx="1.5" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="2,2"></rect>
-                                        </svg>
-                                        <span>شبکه‌ای</span>
-                                    </button>
-                                </div>
-                            </div>
-
-                            <div class="pb-dropzone-state-presets"
-                                 x-show="beforeCanvas.step === 'flex-presets' || beforeCanvas.step === 'grid-presets'"
-                                 x-cloak>
-                                <div class="pb-chooser-header">
-                                    <button class="pb-chooser-back" @click.stop="beforeCanvasBack()" title="بازگشت">
-                                        <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
-                                    </button>
-                                    <div class="pb-chooser-title">ساختار را انتخاب کنید</div>
-                                    <button class="pb-chooser-close" @click.stop="closeBeforeCanvas()" title="بستن">
-                                        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
-                                    </button>
-                                </div>
-                                <div class="pb-chooser-grid">
-                                    <template x-if="beforeCanvas.step === 'flex-presets'">
-                                        <template x-for="presetId in FLEX_PRESETS" :key="presetId">
-                                            <button class="pb-chooser-preset"
-                                                    :data-preset-id="presetId"
-                                                    @click.stop="beforeCanvasChooseFlex(presetId)"
-                                                    x-html="presetThumbnailSvg(presetId)"
-                                                    :title="presetId"
-                                                    :aria-label="presetId"></button>
-                                        </template>
-                                    </template>
-                                    <template x-if="beforeCanvas.step === 'grid-presets'">
-                                        <template x-for="preset in GRID_PRESETS" :key="preset.id">
-                                            <button class="pb-chooser-preset"
-                                                    :data-preset-id="preset.id"
-                                                    @click.stop="beforeCanvasChooseGrid(preset)"
-                                                    x-html="gridPresetThumbnailSvg(preset)"
-                                                    :title="preset.label"
-                                                    :aria-label="preset.label"></button>
-                                        </template>
-                                    </template>
-                                </div>
-                            </div>
+                            {{-- مرحله‌ی ۲ و ۳ (نوع چیدمان ← ساختار) --}}
+                            @include('artmentor::partials._add_zone_steps', ['step' => 'beforeCanvas.step', 'back' => 'beforeCanvasBack()', 'close' => 'closeBeforeCanvas()', 'next' => 'beforeCanvasNext', 'flex' => 'beforeCanvasChooseFlex', 'grid' => 'beforeCanvasChooseGrid'])
                         </div>
 
                         <div class="pb-node-mount" x-init="window.pbMountNode($el, container, 0, null)"></div>
@@ -1698,11 +1665,9 @@
 
                 <!-- Drop zone between/after existing containers — same inline
                      dropZoneStep flow as the root .pb-empty-canvas above.
-                     States 2/3 are duplicated here (not shared with the root
-                     block) because the root .pb-empty-canvas that contains
-                     them is itself hidden once config.containers.length > 0 —
-                     without its own copy, dropZoneStep changes here would
-                     have nowhere visible to render. -->
+                     It needs its own instance of states 2/3 (partials/_add_zone_steps)
+                     because the root .pb-empty-canvas is hidden once
+                     config.containers.length > 0. -->
                 <div class="pb-empty-canvas pb-between-containers"
                      x-show="config.containers.length > 0"
                      x-cloak>
@@ -1716,69 +1681,8 @@
                         <p>کانتینر جدید اضافه کنید</p>
                     </div>
 
-                    <div class="pb-dropzone-state-layout" x-show="dropZoneStep === 'layout-type'" x-cloak>
-                        <div class="pb-chooser-header">
-                            <button class="pb-chooser-back" @click.stop="dropZoneBack()" title="{{ __('builder.back') }}" aria-label="{{ __('builder.back') }}">
-                                <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
-                            </button>
-                            <div class="pb-chooser-title">از کدام چیدمان می‌خواهید استفاده کنید؟</div>
-                            <button class="pb-chooser-close" @click.stop="dropZoneReset()" title="{{ __('builder.close') }}" aria-label="{{ __('builder.close') }}">
-                                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
-                            </button>
-                        </div>
-                        <div class="pb-layout-type-options">
-                            <button type="button" class="pb-layout-type-option" data-layout-type="flex" @click.stop="dropZoneNext('flex')">
-                                <svg width="48" height="32" viewBox="0 0 48 32" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                                    <rect x="2" y="4" width="16" height="24" rx="2" fill="#D5DADE"></rect>
-                                    <rect x="22" y="4" width="24" height="24" rx="2" fill="#D5DADE"></rect>
-                                </svg>
-                                <span>فلکس باکس</span>
-                            </button>
-                            <button type="button" class="pb-layout-type-option" data-layout-type="grid" @click.stop="dropZoneNext('grid')">
-                                <svg width="48" height="32" viewBox="0 0 48 32" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                                    <rect x="2" y="2" width="20" height="13" rx="1.5" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="2,2"></rect>
-                                    <rect x="26" y="2" width="20" height="13" rx="1.5" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="2,2"></rect>
-                                    <rect x="2" y="17" width="20" height="13" rx="1.5" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="2,2"></rect>
-                                    <rect x="26" y="17" width="20" height="13" rx="1.5" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="2,2"></rect>
-                                </svg>
-                                <span>شبکه‌ای</span>
-                            </button>
-                        </div>
-                    </div>
-
-                    <div class="pb-dropzone-state-presets" x-show="dropZoneStep === 'flex-presets' || dropZoneStep === 'grid-presets'" x-cloak>
-                        <div class="pb-chooser-header">
-                            <button class="pb-chooser-back" @click.stop="dropZoneBack()" title="{{ __('builder.back') }}" aria-label="{{ __('builder.back') }}">
-                                <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
-                            </button>
-                            <div class="pb-chooser-title">{{ __('builder.choose_structure') }}</div>
-                            <button class="pb-chooser-close" @click.stop="dropZoneReset()" title="{{ __('builder.close') }}" aria-label="{{ __('builder.close') }}">
-                                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
-                            </button>
-                        </div>
-                        <div class="pb-chooser-grid">
-                            <template x-if="dropZoneStep === 'flex-presets'">
-                                <template x-for="presetId in FLEX_PRESETS" :key="presetId">
-                                    <button class="pb-chooser-preset"
-                                            :data-preset-id="presetId"
-                                            @click.stop="dropZoneChooseFlexPreset(presetId)"
-                                            x-html="presetThumbnailSvg(presetId)"
-                                            :title="presetId"
-                                            :aria-label="presetId"></button>
-                                </template>
-                            </template>
-                            <template x-if="dropZoneStep === 'grid-presets'">
-                                <template x-for="preset in GRID_PRESETS" :key="preset.id">
-                                    <button class="pb-chooser-preset"
-                                            :data-preset-id="preset.id"
-                                            @click.stop="dropZoneChooseGridPreset(preset)"
-                                            x-html="gridPresetThumbnailSvg(preset)"
-                                            :title="preset.label"
-                                            :aria-label="preset.label"></button>
-                                </template>
-                            </template>
-                        </div>
-                    </div>
+                    {{-- مرحله‌ی ۲ و ۳ (نوع چیدمان ← ساختار) --}}
+                    @include('artmentor::partials._add_zone_steps', ['step' => 'dropZoneStep', 'back' => 'dropZoneBack()', 'close' => 'dropZoneReset()', 'next' => 'dropZoneNext', 'flex' => 'dropZoneChooseFlexPreset', 'grid' => 'dropZoneChooseGridPreset'])
                 </div>
 
             </div>
@@ -1787,6 +1691,23 @@
             {{-- ═══ کانواس نسخه‌ی ۲ (۲۰۲۶-۱۲-۰۸) — iframe از خودِ صفحه‌ی منتشرشده ═══
                  همان layout/CSS/JS قالب و همان رندرر PHP سایت (PageRenderer)؛ عرض iframe = عرض
                  دستگاه فعال ⇒ @media واقعی. منطق: js/canvas-v2.js (ویرایشگر) + js/canvas-frame.js (داخل iframe). --}}
+            {{-- الگوی آیتم حلقه روی کانواس نسخه‌ی ۲ (Support\LoopItemCanvas): همان راهنمای «منبع پویا»ی بنر بالا، در یک خط
+                 (ارتفاع ثابت ۳۶px که canvasFrameStyle از ارتفاع iframe کم می‌کند) + اینکه پیش‌نمایش کجاست. --}}
+            @php
+                $pbLoopBarText = isset($loopCanvasHostTitle)
+                    ? 'خانه‌ی اول شبکه‌ی برگه‌ی «' . $loopCanvasHostTitle . '»' . (!empty($loopCanvasDemo) ? '' : ' با داده‌ی واقعی') . '؛ کارت‌های کناری فقط برای دیدن‌اند'
+                    : 'هنوز هیچ شبکه‌ای از این الگو استفاده نکرده؛ پیش‌نمایش در یک شبکه‌ی سه‌ستونه‌ی تازه';
+                if (!empty($loopCanvasDemo)) {
+                    $pbLoopBarText .= ' · هنوز رکوردی نیست، کارت‌ها نمونه‌اند (روی سایت: «موردی برای نمایش وجود ندارد»)';
+                }
+                $pbLoopBarHint = 'برای خواندن از داده‌ی هر رکورد، «منبع پویا»ی ویجت را تنظیم کنید';
+            @endphp
+            <template x-if="isLoopItemTemplate && canvasV2">
+                <div id="pb-canvas-loopbar" title="{{ $pbLoopBarText }} — {{ $pbLoopBarHint }}">
+                    <i class="ti ti-repeat" aria-hidden="true"></i>
+                    <span><strong>الگوی آیتم حلقه</strong> · {{ $pbLoopBarText }} · {{ $pbLoopBarHint }}</span>
+                </div>
+            </template>
             <template x-if="canvasV2">
                 <iframe id="pb-canvas-frame" :src="canvasFrameUrl" :style="canvasFrameStyle()" title="کانواس"></iframe>
             </template>
@@ -1799,6 +1720,51 @@
                             @include('artmentor::partials._structure_picker', ['n' => 'node'])
                         </div>
                     </template>
+                </div>
+            </template>
+            {{-- ناحیه‌های «افزودن کانتینر» کانواس قدیمی، شناور روی iframe (۲۰۲۶-۱۲-۰۸، درخواست کاربر:
+                 «+» باید دوباره همان انتخاب ساختار ۶ در هر ردیف را باز کند). iframe یک فاصله‌گذار
+                 هم‌ارتفاع در جریان صفحه می‌گذارد (canvas-frame.js ‹ zone)؛ جا و ارتفاع هر فریم:
+                 canvas-v2.js ‹ _canvasPickerLoop. منطق همان dropZone*/beforeCanvas* است. --}}
+            <template x-if="canvasV2">
+                <div id="pb-canvas-addzone" class="pb-canvas-float-zone"
+                     @dragover.prevent="$event.dataTransfer.dropEffect = 'copy'"
+                     @drop.prevent="canvasZoneDrop($event, null)">
+                    <div class="pb-empty-canvas" :class="{ 'pb-between-containers': config.containers.length > 0 }">
+                        <div class="pb-dropzone-state-initial" x-show="dropZoneStep === 'initial'">
+                            <button type="button" class="pb-empty-canvas-add" @click.stop="closeBeforeCanvas(); dropZoneStep = 'layout-type'"
+                                    title="{{ __('builder.add_structure') }}" aria-label="{{ __('builder.add_structure') }}">
+                                <i class="ti ti-plus" aria-hidden="true"></i>
+                            </button>
+                            <p x-text="config.containers.length ? 'کانتینر جدید اضافه کنید' : 'آیتم مورد نظر خود را اینجا کشیده و رها کنید'"></p>
+                            <button type="button" class="pb-empty-canvas-paste" x-show="!config.containers.length && !!_clipboard" @click.stop="pasteFromClipboard(null)"
+                                    :title="_clipboard ? 'چسباندن ' + clipboardLabel() + ' کپی‌شده' : ''" x-cloak>
+                                <i class="fa-regular fa-paste" aria-hidden="true"></i>
+                                <span x-text="'چسباندن ' + clipboardLabel() + ' کپی‌شده'"></span>
+                            </button>
+                        </div>
+                        @include('artmentor::partials._add_zone_steps', ['step' => 'dropZoneStep', 'back' => 'dropZoneBack()', 'close' => 'dropZoneReset()', 'next' => 'dropZoneNext', 'flex' => 'dropZoneChooseFlexPreset', 'grid' => 'dropZoneChooseGridPreset'])
+                    </div>
+                </div>
+            </template>
+            <template x-if="canvasV2">
+                <div id="pb-canvas-before" class="pb-canvas-float-zone"
+                     @dragover.prevent="$event.dataTransfer.dropEffect = 'copy'"
+                     @drop.prevent="canvasZoneDrop($event, beforeCanvas.targetId)">
+                    <div class="pb-empty-canvas pb-between-containers">
+                        <div class="pb-dropzone-state-initial" x-show="beforeCanvas.step === 'initial'">
+                            <button type="button" class="pb-empty-canvas-add" @click.stop="beforeCanvas.step = 'layout-type'"
+                                    title="افزودن کانتینر" aria-label="افزودن کانتینر">
+                                <i class="ti ti-plus" aria-hidden="true"></i>
+                            </button>
+                            <p>کانتینر جدید اضافه کنید</p>
+                            <button type="button" class="pb-chooser-close pb-dropzone-dismiss" @click.stop="closeBeforeCanvas()"
+                                    title="{{ __('builder.close') }}" aria-label="{{ __('builder.close') }}">
+                                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                        @include('artmentor::partials._add_zone_steps', ['step' => 'beforeCanvas.step', 'back' => 'beforeCanvasBack()', 'close' => 'closeBeforeCanvas()', 'next' => 'beforeCanvasNext', 'flex' => 'beforeCanvasChooseFlex', 'grid' => 'beforeCanvasChooseGrid'])
+                    </div>
                 </div>
             </template>
         </div>
@@ -1876,8 +1842,13 @@
                      (که از «ابزارهای اصلی» منتقل شد)؛ به‌ترتیب المان‌های بعدی
                      همین‌جا اضافه می‌شن. --}}
                 <div class="pb-el-section-label" onclick="pbToggleSection(this)"><span>ابزارهای حرفه‌ای</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></div>
-                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="nav-menu">
-                    <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-menu-2" aria-hidden="true"></i></span><span>منوی ناوبری</span>
+                {{-- ۲۰۲۶-۱۲-۰۹ به خواست کاربر: «منوی ناوبری» ⇒ «منوی سایت» و «منو» ⇒ «مگامنو» (نام قدیمی در کلیدواژه‌ها برای جستجو) --}}
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="nav-menu" data-keywords="منوی سایت منوی ناوبری منوی ساده فهرست nav menu navigation">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-menu-2" aria-hidden="true"></i></span><span>منوی سایت</span>
+                </div>
+                {{-- گام ۶ (۲۰۲۶-۱۲-۰۹): «مگامنو» (Menu تودرتوی المنتور، قبلاً Mega Menu) — Support\MegaMenuWidget --}}
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="mega-menu" data-keywords="منو مگامنو مگا منو منوی بزرگ کشویی mega menu megamenu nav navigation">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-layout-navbar-expand" aria-hidden="true"></i></span><span>مگامنو</span>
                 </div>
                 <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="html">
                     <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-code" aria-hidden="true"></i></span><span>HTML</span>
@@ -1891,13 +1862,15 @@
                 <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="loop-carousel">
                     <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-refresh" aria-hidden="true"></i></span><span>چرخ و فلک حلقه</span>
                 </div>
-                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="posts-list">
-                    <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-list-details" aria-hidden="true"></i></span><span>لیست مطالب</span>
+                {{-- ۲۰۲۶-۱۲-۰۹ — «فیلتر طبقه‌بندی» (Taxonomy Filter المنتور پرو): فیلتر بدون رفرش «شبکه حلقه»ی همین برگه با
+                     دسته‌ها/برچسب‌ها. رندر: widgets/taxonomy-filter.blade.php؛ runtime: public/js/artmentor/taxonomy-filter.js --}}
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="taxonomy-filter" data-keywords="فیلتر طبقه بندی دسته برچسب شبکه حلقه taxonomy filter category tag loop grid">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-filter" aria-hidden="true"></i></span><span>فیلتر طبقه‌بندی</span>
                 </div>
                 {{-- ویجت «نوشته‌ها» — بازسازی کامل ویجت Posts واقعی المنتور
-                     (۳ پوسته: کلاسیک/کارت‌ها/محتوای کامل + کوئری + صفحه‌بندی)،
-                     مستقل از posts-grid/posts-list بالا (آنها ساده‌تر و قدیمی‌ترن،
-                     دست‌نخورده می‌مونن). --}}
+                     (۳ پوسته: کلاسیک/کارت‌ها/محتوای کامل + کوئری + صفحه‌بندی).
+                     «لیست مطالب» و «شبکه مطالب» از ۲۰۲۶-۱۲-۰۸ در همین ویجت ادغام شدند
+                     (Modules\ArtMentor\Support\LegacyWidgets). --}}
                 <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="posts">
                     <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-news" aria-hidden="true"></i></span><span>نوشته‌ها</span>
                 </div>
@@ -1914,9 +1887,6 @@
                 <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="products">
                     <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-shopping-bag" aria-hidden="true"></i></span><span>محصولات</span>
                 </div>
-                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="products-pro">
-                    <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-shopping-cart" aria-hidden="true"></i></span><span>محصولات حرفه‌ای</span>
-                </div>
                 <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="product-categories">
                     <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-barcode" aria-hidden="true"></i></span><span>دسته‌های محصولات</span>
                 </div>
@@ -1931,6 +1901,44 @@
                 </div>
                 <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="price-table">
                     <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-layout-columns" aria-hidden="true"></i></span><span>جدول قیمت</span>
+                </div>
+
+                {{-- «محصول» (۲۰۲۶-۱۲-۰۸): اجزای قالب تک‌محصول — محصولِ صفحه را خودکار نشان می‌دهند (در ویرایشگر: پیش‌نمایش
+                     یک محصول واقعی). «پایه:پیش‌تنظیم» (مثل heading:product-title) همان ویجت پایه با پیش‌فرض‌های دیگر است، نه نوع تازه
+                     (js/widgets/product-presets.js) — برای «افزودن به سبد» و «بردکرامب» همان ویجت‌های موجود. --}}
+                <div class="pb-el-section-label" onclick="pbToggleSection(this)"><span>محصول</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></div>
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="product-images">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-photo-scan" aria-hidden="true"></i></span><span>تصاویر محصول</span>
+                </div>
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="heading:product-title">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-heading" aria-hidden="true"></i></span><span>عنوان محصول</span>
+                </div>
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="product-price">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-cash" aria-hidden="true"></i></span><span>قیمت محصول</span>
+                </div>
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="product-rating">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-star-half" aria-hidden="true"></i></span><span>امتیاز محصول</span>
+                </div>
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="product-stock">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-building-warehouse" aria-hidden="true"></i></span><span>موجودی محصول</span>
+                </div>
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="post-content:product-short">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-align-right" aria-hidden="true"></i></span><span>توضیح کوتاه محصول</span>
+                </div>
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="post-content:product-description">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-file-description" aria-hidden="true"></i></span><span>توضیحات محصول</span>
+                </div>
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="product-meta">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-tags" aria-hidden="true"></i></span><span>متای محصول</span>
+                </div>
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="product-tabs">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-tabs" aria-hidden="true"></i></span><span>زبانه‌های محصول</span>
+                </div>
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="product-attributes">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-table" aria-hidden="true"></i></span><span>اطلاعات تکمیلی</span>
+                </div>
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="products:related">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-packages" aria-hidden="true"></i></span><span>محصولات مرتبط</span>
                 </div>
 
                 <div class="pb-el-section-label" onclick="pbToggleSection(this)"><span>جلوه‌های تعاملی</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></div>
@@ -1964,6 +1972,9 @@
                 <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="post-meta">
                     <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-list-details" aria-hidden="true"></i></span><span>مشخصات نوشته</span>
                 </div>
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="post-navigation" data-keywords="قبلی بعدی پیمایش نوشته post navigation">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-arrows-left-right" aria-hidden="true"></i></span><span>ناوبری نوشته</span>
+                </div>
                 <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="comments">
                     <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-message-circle" aria-hidden="true"></i></span><span>دیدگاه‌ها</span>
                 </div>
@@ -1971,6 +1982,9 @@
                 <div class="pb-el-section-label" onclick="pbToggleSection(this)"><span>عمومی</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></div>
                 <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="image-carousel">
                     <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-carousel-horizontal" aria-hidden="true"></i></span><span>کاروسل تصویر</span>
+                </div>
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="media-carousel" data-keywords="کاروسل رسانه چرخش رسانه اسلایدر ویدیو تصویر لایت باکس کاور جریان media carousel slider video coverflow">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-photo-video" aria-hidden="true"></i></span><span>کاروسل رسانه</span>
                 </div>
                 <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="slides">
                     <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-slideshow" aria-hidden="true"></i></span><span>اسلاید</span>
@@ -1986,11 +2000,8 @@
                 <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="site-logo">
                     <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-apple" aria-hidden="true"></i></span><span>لوگو سایت</span>
                 </div>
-                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="search-bar">
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="search-bar" data-keywords="نوار جستجو search نتایج زنده live results جستجوی زنده">
                     <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-input-search" aria-hidden="true"></i></span><span>نوار جستجو</span>
-                </div>
-                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="header-cart">
-                    <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-shopping-cart" aria-hidden="true"></i></span><span>سبد خرید</span>
                 </div>
                 <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="header-button">
                     <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-list-details" aria-hidden="true"></i></span><span>دکمه هدر</span>
@@ -1999,9 +2010,6 @@
                 <div class="pb-el-section-label" onclick="pbToggleSection(this)"><span>رسانه</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></div>
                 <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="audio">
                     <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-music" aria-hidden="true"></i></span><span>صدا</span>
-                </div>
-                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="image-gallery">
-                    <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-library-photo" aria-hidden="true"></i></span><span>گالری تصاویر</span>
                 </div>
 
                 <div class="pb-el-section-label" onclick="pbToggleSection(this)"><span>محتوا</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></div>
@@ -2032,13 +2040,16 @@
                 <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="social-icons">
                     <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-share" aria-hidden="true"></i></span><span>شبکه‌های اجتماعی</span>
                 </div>
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="share-buttons" data-keywords="اشتراک اشتراک‌گذاری شبکه اجتماعی share">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-share-3" aria-hidden="true"></i></span><span>دکمه‌های اشتراک‌گذاری</span>
+                </div>
                 <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="countdown">
                     <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-clock" aria-hidden="true"></i></span><span>شمارش معکوس</span>
                 </div>
 
                 <div class="pb-el-section-label" onclick="pbToggleSection(this)"><span>تعاملی</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></div>
-                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="tabs">
-                    <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-folder-open" aria-hidden="true"></i></span><span>تب‌بندی</span>
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="tabs" data-keywords="تب تب‌بندی tabs">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-folder-open" aria-hidden="true"></i></span><span>زبانه‌ها</span>
                 </div>
                 <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="toggle">
                     <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-toggle-right" aria-hidden="true"></i></span><span>تغییر وضعیت</span>
@@ -2048,6 +2059,16 @@
                 </div>
                 <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="accordion">
                     <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-stack-3" aria-hidden="true"></i></span><span>آکاردئون</span>
+                </div>
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="nested-carousel">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-carousel-horizontal" aria-hidden="true"></i></span><span>کاروسل</span>
+                </div>
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="popup" data-keywords="پاپ آپ پاپ‌آپ پنجره بازشو مودال popup modal">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-app-window" aria-hidden="true"></i></span><span>پاپ‌آپ</span>
+                </div>
+                {{-- گام ۶ (۲۰۲۶-۱۲-۰۹): Off-Canvas المنتور — Support\OffCanvas --}}
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="off-canvas" data-keywords="پنل کناری کشو کشویی منوی کناری آف کانواس off-canvas offcanvas drawer sidebar">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-layout-sidebar-right" aria-hidden="true"></i></span><span>پنل کناری</span>
                 </div>
 
                 <div class="pb-el-section-label" onclick="pbToggleSection(this)"><span>ابزار</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></div>
@@ -2063,13 +2084,6 @@
                     <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-messages" aria-hidden="true"></i></span><span>کاروسل نظرات</span>
                 </div>
 
-                <div class="pb-el-section-label" onclick="pbToggleSection(this)"><span>مطالب و محصولات</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></div>
-                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="posts-grid">
-                    <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-news" aria-hidden="true"></i></span><span>شبکه مطالب</span>
-                </div>
-                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="products-grid">
-                    <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-building-store" aria-hidden="true"></i></span><span>شبکه محصولات</span>
-                </div>
             </div>
 
             @if(function_exists('module_active') && module_active('ai-builder') && Route::has('admin.ai-builder.agent'))
@@ -2148,7 +2162,7 @@
                 <div style="height:100%;display:flex;flex-direction:column">
                     <div class="pb-sidebar-header">
                         <span x-text="selected.type === 'widget' ? 'ویرایش ' + widgetLabel(selected) : (selected.layout && selected.layout.containerType === 'grid' ? 'ویرایش شبکه‌ای' : (selected.layout && selected.layout.containerType === 'loop-grid' ? 'ویرایش شبکه حلقه' : (selected.layout && selected.layout.containerType === 'loop-carousel' ? 'ویرایش چرخ و فلک حلقه' : 'ویرایش کانتینر')))"></span>
-                        <span style="float:left;font-size:10px;color:#94a3b8;font-weight:400" x-text="selected.id.substring(0,12)+'...'"></span>
+                        {{-- شناسه‌ی گره (مثل c_1791897705) عمداً نمایش داده نمی‌شود — درخواست کاربر ۲۰۲۶-۱۲-۰۹ --}}
                     </div>
 
                     <!-- TABS -->
@@ -2190,7 +2204,7 @@
                                                     <option value="author_bio">معرفی کوتاه نویسنده (تیم)</option>
                                                 </select>
                                             </div>
-                                            <p style="margin:6px 0 0;font-size:11px;color:#94a3b8;line-height:1.7">فقط داخل «شبکه حلقه» اثر دارد — با انتخابِ غیر «دستی»، به‌جای متن ثابت زیر، مقدار واقعیِ همان فیلد از هر رکورد نشان داده می‌شود.</p>
+                                            <p style="margin:6px 0 0;font-size:11px;color:#94a3b8;line-height:1.7">فقط داخل «شبکه حلقه» و قالب‌های تک‌نوشته، تک‌محصول و بایگانی اثر دارد — با انتخابِ غیر «دستی»، به‌جای متن ثابت زیر، مقدار واقعیِ همان فیلد از هر رکورد نشان داده می‌شود.</p>
                                         </div>
                                         <div class="pb-field">
                                             <label class="pb-label">متن عنوان</label>
@@ -2553,7 +2567,9 @@
                                                         <i class="mdi mdi-cog-outline" aria-hidden="true"></i>
                                                     </button>
                                                 </div>
+                                                @include('artmentor::partials.widget-settings._link_action', ['path' => 'content.url'])
                                             </div>
+                                            @include('artmentor::partials.widget-settings._link_action', ['path' => 'content.url', 'part' => 'note'])
                                             <div x-show="linkOptionsOpen" x-cloak
                                                  style="margin-top:8px;padding:10px;background:#f8fafc;border:1px solid #e5e7eb;border-radius:6px;display:flex;flex-direction:column;gap:8px">
                                                 <label style="display:flex;align-items:center;gap:8px;font-size:12px;cursor:pointer">
@@ -2691,7 +2707,7 @@
                                                     <div class="pb-field" x-data="{ imgLinkOptionsOpen: false }">
                                                         <div style="display:flex;align-items:center;justify-content:space-between">
                                                             <label class="pb-label" style="margin:0">آدرس سفارشی</label>
-                                                            <div style="display:flex;gap:6px;width:140px">
+                                                            <div style="display:flex;gap:6px;width:174px">
                                                                 <input type="text" class="pb-input" style="flex:1;min-width:0" x-model="selected.content.link" placeholder="https://...">
                                                                 <button type="button" @click="imgLinkOptionsOpen = !imgLinkOptionsOpen"
                                                                         :style="imgLinkOptionsOpen ? 'background:#1967d2;color:#fff' : 'background:#f9f9f9;color:#555555'"
@@ -2699,8 +2715,10 @@
                                                                         title="تنظیمات لینک">
                                                                     <i class="mdi mdi-cog-outline" aria-hidden="true"></i>
                                                                 </button>
+                                                                @include('artmentor::partials.widget-settings._link_action', ['path' => 'content.link'])
                                                             </div>
                                                         </div>
+                                                        @include('artmentor::partials.widget-settings._link_action', ['path' => 'content.link', 'part' => 'note'])
                                                         <div x-show="imgLinkOptionsOpen" x-cloak
                                                              style="margin-top:8px;padding:10px;background:#f8fafc;border:1px solid #e5e7eb;border-radius:6px;display:flex;flex-direction:column;gap:8px">
                                                             <label style="display:flex;align-items:center;gap:8px;font-size:12px;cursor:pointer">
@@ -3072,7 +3090,9 @@
                                                         <i class="mdi mdi-cog-outline" aria-hidden="true"></i>
                                                     </button>
                                                 </div>
+                                                @include('artmentor::partials.widget-settings._link_action', ['path' => 'content.link'])
                                             </div>
+                                            @include('artmentor::partials.widget-settings._link_action', ['path' => 'content.link', 'part' => 'note'])
                                             <div x-show="linkOptionsOpen" x-cloak
                                                  style="margin-top:8px;padding:10px;background:#f8fafc;border:1px solid #e5e7eb;border-radius:6px;display:flex;flex-direction:column;gap:8px">
                                                 <label style="display:flex;align-items:center;gap:8px;font-size:12px;cursor:pointer">
@@ -3340,7 +3360,11 @@
                                         </div>
                                         <div class="pb-field" style="margin-top:8px">
                                             <label class="pb-label">لینک</label>
-                                            <input type="text" class="pb-input" x-model="selected.content.link" placeholder="https://...">
+                                            <div style="display:flex;gap:6px;align-items:center">
+                                                <input type="text" class="pb-input" style="flex:1;min-width:0" x-model="selected.content.link" placeholder="https://...">
+                                                @include('artmentor::partials.widget-settings._link_action', ['path' => 'content.link'])
+                                            </div>
+                                            @include('artmentor::partials.widget-settings._link_action', ['path' => 'content.link', 'part' => 'note'])
                                         </div>
                                     </div>
                                 </template>
@@ -3403,7 +3427,11 @@
                                         </div>
                                         <div class="pb-field">
                                             <label class="pb-label">لینک</label>
-                                            <input type="text" class="pb-input" x-model="selected.content.link" placeholder="https://...">
+                                            <div style="display:flex;gap:6px;align-items:center">
+                                                <input type="text" class="pb-input" style="flex:1;min-width:0" x-model="selected.content.link" placeholder="https://...">
+                                                @include('artmentor::partials.widget-settings._link_action', ['path' => 'content.link'])
+                                            </div>
+                                            @include('artmentor::partials.widget-settings._link_action', ['path' => 'content.link', 'part' => 'note'])
                                         </div>
                                     </div>
                                 </template>
@@ -3688,9 +3716,16 @@
                                                         <button type="button" @click="selected.content.images.splice(idx,1)" style="background:#fef2f2;border:1px solid #fecaca;border-radius:6px;padding:4px 8px;color:#dc2626;cursor:pointer;font-size:12px;flex-shrink:0">✕</button>
                                                     </div>
                                                 </template>
-                                                <button type="button"
-                                                        @click.stop="openMediaPickerWithCallback(v => selected.content.images.push({src:v, alt:''}))"
-                                                        style="width:100%;margin-top:6px;padding:8px;background:#f8fafc;border:1px dashed #1967d2;border-radius:6px;color:#1967d2;font-size:12px;cursor:pointer">+ افزودن تصویر</button>
+                                                {{-- ۲۰۲۶-۱۲-۰۸ — «آپلود چندتایی» از «گالری تصاویر» ادغام‌شده آمد (چند فایل در یک انتخاب). --}}
+                                                <div style="display:flex;gap:6px;margin-top:6px">
+                                                    <button type="button" title="افزودن تصویر"
+                                                            @click.stop="openMediaPickerWithCallback(v => selected.content.images.push({src:v, alt:''}))"
+                                                            style="flex:1;min-width:0;padding:8px;background:#f8fafc;border:1px dashed #1967d2;border-radius:6px;color:#1967d2;font-size:12px;cursor:pointer"><span style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0">+ افزودن تصویر</span></button>
+                                                    <label title="آپلود چندتایی" style="flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;padding:8px;background:#f8fafc;border:1px dashed #1967d2;border-radius:6px;color:#1967d2;font-size:12px">
+                                                        <input type="file" accept="image/*" multiple style="display:none" @change="Array.from($event.target.files).forEach(f=>pbUploadFile(f,'gallery-image',selected));$event.target.value=''">
+                                                        <i class="ti ti-upload" aria-hidden="true"></i><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0">آپلود چندتایی</span>
+                                                    </label>
+                                                </div>
                                             </div>
                                         </template>
 
@@ -3746,7 +3781,23 @@
                                                     <option value="9:16">۹:۱۶</option>
                                                     <option value="3:4">۳:۴</option>
                                                     <option value="2:3">۲:۳</option>
+                                                    <option value="fixed">ارتفاع ثابت</option>
                                                 </select>
+                                            </div>
+                                        </div>
+                                        {{-- ۲۰۲۶-۱۲-۰۸ — «ارتفاع تصویر» و «انحنا» از «گالری تصاویر» ادغام‌شده (همان برچسب‌ها). --}}
+                                        <template x-if="selected.content.imageRatio === 'fixed'">
+                                            <div class="pb-field">
+                                                <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                    <label class="pb-label" style="margin:0">ارتفاع تصویر (px)</label>
+                                                    <input type="number" class="pb-input" style="width:64px" min="20" x-model.number="selected.content.imageHeight">
+                                                </div>
+                                            </div>
+                                        </template>
+                                        <div class="pb-field">
+                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                <label class="pb-label" style="margin:0">انحنا (px)</label>
+                                                <input type="number" class="pb-input" style="width:64px" min="0" x-model.number="selected.content.borderRadius">
                                             </div>
                                         </div>
                                         {{-- پیوند — طبق مستندات واقعی Basic Gallery المنتور یک گزینه‌ی
@@ -3778,70 +3829,6 @@
                                                     <option value="none">هیچ</option>
                                                     <option value="attachment">پیوست کپشن</option>
                                                 </select>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </template>
-
-                                <!-- ── Tabs ── -->
-                                <template x-if="selected.widget === 'tabs'">
-                                    <div class="pb-accordion-body" style="border-top:1px solid #f1f5f9">
-                                        <div class="pb-field">
-                                            <label class="pb-label">تب‌ها</label>
-                                            <template x-for="(item, idx) in selected.content.items" :key="idx">
-                                                <div style="margin-bottom:10px;padding:10px;background:#f8fafc;border-radius:8px;border:1px solid #e5e7eb">
-                                                    <div style="display:flex;gap:6px;margin-bottom:6px;align-items:center">
-                                                        <input type="text" class="pb-input" x-model="item.label" placeholder="عنوان تب" style="flex:1">
-                                                        <button @click="selected.content.items.splice(idx,1)" style="background:#fef2f2;border:1px solid #fecaca;border-radius:6px;padding:4px 8px;color:#dc2626;cursor:pointer;font-size:12px">✕</button>
-                                                    </div>
-                                                    <textarea class="pb-input" x-model="item.content" rows="3" style="resize:vertical;font-size:12px;min-height:60px" placeholder="محتوای این تب..."></textarea>
-                                                </div>
-                                            </template>
-                                            <button @click="selected.content.items.push({label:'تب جدید',content:''})" style="width:100%;padding:8px;background:#f8fafc;border:1px dashed #1967d2;border-radius:6px;color:#1967d2;font-size:12px;cursor:pointer;margin-top:4px">+ افزودن تب</button>
-                                        </div>
-                                        <div class="pb-row" style="margin-top:8px">
-                                            <div style="flex:1">
-                                                <label class="pb-label">رنگ تب فعال</label>
-                                                <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="(selected.content.activeTabBg ? `background-color:${selected.content.activeTabBg};background-image:none` : 'background-color:transparent')" @click.stop="openColorPicker($event, ()=>selected.content.activeTabBg, v=>selected.content.activeTabBg=v)"></button></div>
-                                            </div>
-                                            <div style="flex:1">
-                                                <label class="pb-label">رنگ متن تب فعال</label>
-                                                <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="(selected.content.activeTabColor ? `background-color:${selected.content.activeTabColor};background-image:none` : 'background-color:transparent')" @click.stop="openColorPicker($event, ()=>selected.content.activeTabColor, v=>selected.content.activeTabColor=v)"></button></div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </template>
-
-                                <!-- ── Accordion ── -->
-                                <template x-if="selected.widget === 'accordion'">
-                                    <div class="pb-accordion-body" style="border-top:1px solid #f1f5f9">
-                                        <div class="pb-field">
-                                            <label class="pb-label">آیتم‌ها</label>
-                                            <template x-for="(item, idx) in selected.content.items" :key="idx">
-                                                <div style="margin-bottom:10px;padding:10px;background:#f8fafc;border-radius:8px;border:1px solid #e5e7eb">
-                                                    <div style="display:flex;gap:6px;margin-bottom:6px;align-items:center">
-                                                        <input type="text" class="pb-input" x-model="item.title" placeholder="عنوان آیتم" style="flex:1">
-                                                        <button @click="selected.content.items.splice(idx,1)" style="background:#fef2f2;border:1px solid #fecaca;border-radius:6px;padding:4px 8px;color:#dc2626;cursor:pointer;font-size:12px">✕</button>
-                                                    </div>
-                                                    <textarea class="pb-input" x-model="item.content" rows="3" style="resize:vertical;font-size:12px;min-height:60px" placeholder="محتوا..."></textarea>
-                                                </div>
-                                            </template>
-                                            <button @click="selected.content.items.push({title:'عنوان جدید',content:''})" style="width:100%;padding:8px;background:#f8fafc;border:1px dashed #1967d2;border-radius:6px;color:#1967d2;font-size:12px;cursor:pointer;margin-top:4px">+ افزودن آیتم</button>
-                                        </div>
-                                        <div class="pb-field">
-                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
-                                                <label class="pb-label" style="margin:0">اولی باز باشد</label>
-                                                <label class="pb-toggle"><input type="checkbox" x-model="selected.content.openFirst"><span class="pb-toggle-slider"></span></label>
-                                            </div>
-                                        </div>
-                                        <div class="pb-row" style="margin-top:8px">
-                                            <div style="flex:1">
-                                                <label class="pb-label">رنگ هدر</label>
-                                                <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="(selected.content.headerBg ? `background-color:${selected.content.headerBg};background-image:none` : 'background-color:transparent')" @click.stop="openColorPicker($event, ()=>selected.content.headerBg, v=>selected.content.headerBg=v)"></button></div>
-                                            </div>
-                                            <div style="flex:1">
-                                                <label class="pb-label">رنگ حاشیه</label>
-                                                <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="(selected.content.borderColor ? `background-color:${selected.content.borderColor};background-image:none` : 'background-color:transparent')" @click.stop="openColorPicker($event, ()=>selected.content.borderColor, v=>selected.content.borderColor=v)"></button></div>
                                             </div>
                                         </div>
                                     </div>
@@ -3885,315 +3872,9 @@
                                     </div>
                                 </template>
 
-                                <!-- ── Image Gallery ── -->
-                                <template x-if="selected.widget === 'image-gallery'">
-                                    <div class="pb-accordion-body" style="border-top:1px solid #f1f5f9">
-                                        <div class="pb-field">
-                                            <label class="pb-label">تصاویر</label>
-                                            <template x-for="(img, idx) in selected.content.images" :key="idx">
-                                                <div style="display:flex;gap:6px;margin-bottom:6px;align-items:center">
-                                                    <template x-if="img.src">
-                                                        <img :src="img.src" style="width:48px;height:48px;object-fit:cover;border-radius:6px;border:1px solid #e5e7eb">
-                                                    </template>
-                                                    <input type="text" class="pb-input" x-model="img.src" placeholder="URL تصویر" style="flex:1;font-size:11px">
-                                                    <input type="text" class="pb-input" x-model="img.alt" placeholder="alt" style="width:60px;font-size:11px">
-                                                    <button @click="selected.content.images.splice(idx,1)" style="background:#fef2f2;border:1px solid #fecaca;border-radius:6px;padding:4px 8px;color:#dc2626;cursor:pointer;font-size:12px">✕</button>
-                                                </div>
-                                            </template>
-                                            <div style="display:flex;gap:6px;margin-top:4px">
-                                                <label style="flex:1;display:flex;align-items:center;gap:6px;cursor:pointer;background:#f8fafc;border:1px dashed #1967d2;border-radius:6px;padding:8px;justify-content:center">
-                                                    <input type="file" accept="image/*" multiple style="display:none" @change="Array.from($event.target.files).forEach(f=>pbUploadFile(f,'gallery-image',selected));$event.target.value=''">
-                                                    <i class="fa-solid fa-upload" style="color:#1967d2;font-size:14px"></i>
-                                                    <span style="font-size:12px;color:#1967d2">آپلود چندتایی</span>
-                                                </label>
-                                                <button @click="selected.content.images.push({src:'',alt:''})" style="flex:1;padding:8px;background:#f8fafc;border:1px dashed #94a3b8;border-radius:6px;color:#64748b;font-size:12px;cursor:pointer">+ افزودن URL</button>
-                                            </div>
-                                        </div>
-                                        <div class="pb-row" style="margin-top:8px">
-                                            <div style="flex:1">
-                                                <label class="pb-label">ستون‌ها</label>
-                                                <input type="number" class="pb-input" x-model.number="selected.content.columns" min="1" max="6">
-                                            </div>
-                                            <div style="flex:1">
-                                                <label class="pb-label">فاصله (px)</label>
-                                                <input type="number" class="pb-input" x-model.number="selected.content.gap" min="0">
-                                            </div>
-                                        </div>
-                                        <div class="pb-row" style="margin-top:8px">
-                                            <div style="flex:1">
-                                                <label class="pb-label">ارتفاع تصویر (px)</label>
-                                                <input type="number" class="pb-input" x-model.number="selected.content.imgHeight" min="50">
-                                            </div>
-                                            <div style="flex:1">
-                                                <label class="pb-label">انحنا (px)</label>
-                                                <input type="number" class="pb-input" x-model.number="selected.content.borderRadius" min="0">
-                                            </div>
-                                        </div>
-                                        <div class="pb-field" style="margin-top:8px">
-                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
-                                                <label class="pb-label" style="margin:0">لایت‌باکس</label>
-                                                <label class="pb-toggle"><input type="checkbox" x-model="selected.content.lightbox"><span class="pb-toggle-slider"></span></label>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </template>
-
-                                {{-- ═══ POSTS GRID ═══ --}}
-                                <template x-if="selected.widget === 'posts-grid'">
-                                    <div class="pb-accordion-body" style="border-top:1px solid #f1f5f9">
-                                        <div class="pb-field">
-                                            <label class="pb-label">عنوان بخش (اختیاری)</label>
-                                            <input type="text" class="pb-input" x-model="selected.content.title" placeholder="مثال: آخرین مطالب">
-                                        </div>
-                                        <div class="pb-row" style="margin-top:8px">
-                                            <div style="flex:1">
-                                                <label class="pb-label">تعداد مطالب</label>
-                                                <input type="number" class="pb-input" x-model.number="selected.content.count" min="1" max="24">
-                                            </div>
-                                            <div style="flex:1">
-                                                <label class="pb-label">تعداد ستون‌ها</label>
-                                                <input type="number" class="pb-input" x-model.number="selected.content.columns" min="1" max="6">
-                                            </div>
-                                        </div>
-                                        <div class="pb-field" style="margin-top:8px">
-                                            <label class="pb-label">دسته‌بندی</label>
-                                            <select class="pb-input" x-model="selected.content.category">
-                                                <option value="">— همه دسته‌بندی‌ها —</option>
-                                                <template x-for="cat in postCategories" :key="cat.slug">
-                                                    <option :value="cat.slug" x-text="cat.name" :selected="selected.content.category === cat.slug"></option>
-                                                </template>
-                                            </select>
-                                        </div>
-                                        <div class="pb-field" style="margin-top:8px">
-                                            <label class="pb-label">مرتب‌سازی</label>
-                                            <select class="pb-input" x-model="selected.content.orderBy">
-                                                <option value="latest">جدیدترین</option>
-                                                <option value="popular">پربازدیدترین</option>
-                                                <option value="featured">مطالب ویژه</option>
-                                            </select>
-                                        </div>
-                                        <div class="pb-field" style="margin-top:8px">
-                                            <label class="pb-label">متن دکمه</label>
-                                            <input type="text" class="pb-input" x-model="selected.content.btnText" placeholder="بیشتر بخوانید">
-                                        </div>
-                                        <div class="pb-row" style="margin-top:8px">
-                                            <div style="flex:1">
-                                                <label class="pb-label">رنگ پس‌زمینه کارت</label>
-                                                <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="(selected.content.cardBg ? `background-color:${selected.content.cardBg};background-image:none` : 'background-color:transparent')" @click.stop="openColorPicker($event, ()=>selected.content.cardBg, v=>selected.content.cardBg=v)"></button></div>
-                                            </div>
-                                            <div style="flex:1">
-                                                <label class="pb-label">انحنای کارت (px)</label>
-                                                <input type="number" class="pb-input" x-model.number="selected.content.cardRadius" min="0" max="30">
-                                            </div>
-                                        </div>
-                                        <div class="pb-field" style="margin-top:10px">
-                                            <label class="pb-label" style="margin-bottom:6px">نمایش</label>
-                                            <div style="display:flex;flex-direction:column;gap:6px">
-                                                <label style="display:flex;justify-content:space-between;align-items:center;cursor:pointer">
-                                                    <span style="font-size:12px;color:#374151">تصویر</span>
-                                                    <label class="pb-toggle"><input type="checkbox" x-model="selected.content.showImage"><span class="pb-toggle-slider"></span></label>
-                                                </label>
-                                                <label style="display:flex;justify-content:space-between;align-items:center;cursor:pointer">
-                                                    <span style="font-size:12px;color:#374151">دسته‌بندی</span>
-                                                    <label class="pb-toggle"><input type="checkbox" x-model="selected.content.showCategory"><span class="pb-toggle-slider"></span></label>
-                                                </label>
-                                                <label style="display:flex;justify-content:space-between;align-items:center;cursor:pointer">
-                                                    <span style="font-size:12px;color:#374151">خلاصه</span>
-                                                    <label class="pb-toggle"><input type="checkbox" x-model="selected.content.showExcerpt"><span class="pb-toggle-slider"></span></label>
-                                                </label>
-                                                <label style="display:flex;justify-content:space-between;align-items:center;cursor:pointer">
-                                                    <span style="font-size:12px;color:#374151">تاریخ</span>
-                                                    <label class="pb-toggle"><input type="checkbox" x-model="selected.content.showDate"><span class="pb-toggle-slider"></span></label>
-                                                </label>
-                                                <label style="display:flex;justify-content:space-between;align-items:center;cursor:pointer">
-                                                    <span style="font-size:12px;color:#374151">نویسنده</span>
-                                                    <label class="pb-toggle"><input type="checkbox" x-model="selected.content.showAuthor"><span class="pb-toggle-slider"></span></label>
-                                                </label>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </template>
-
-                                {{-- ═══ POSTS LIST ═══ --}}
-                                <template x-if="selected.widget === 'posts-list'">
-                                    <div class="pb-accordion-body" style="border-top:1px solid #f1f5f9">
-                                        <div class="pb-field">
-                                            <div style="display:flex;align-items:center;justify-content:space-between">
-                                                <label class="pb-label" style="margin:0">تعداد مطالب (در هر صفحه)</label>
-                                                <input type="number" class="pb-input" style="width:64px" x-model.number="selected.content.count" min="1" max="20">
-                                            </div>
-                                        </div>
-                                        <div class="pb-field" style="margin-top:8px">
-                                            <div style="display:flex;align-items:center;justify-content:space-between">
-                                                <label class="pb-label" style="margin:0">مرتب‌سازی</label>
-                                                <select class="pb-input pb-select" style="width:auto" x-model="selected.content.orderBy">
-                                                    <option value="latest">جدیدترین</option>
-                                                    <option value="popular">پربازدیدترین</option>
-                                                    <option value="featured">مطالب ویژه</option>
-                                                </select>
-                                            </div>
-                                        </div>
-                                        <div class="pb-field" style="margin-top:8px">
-                                            <div style="display:flex;align-items:center;justify-content:space-between">
-                                                <label class="pb-label" style="margin:0">دسته‌بندی</label>
-                                                <select class="pb-input pb-select" style="width:auto" x-model="selected.content.category">
-                                                    <option value="">— همه دسته‌بندی‌ها —</option>
-                                                    <template x-for="cat in postCategories" :key="cat.slug">
-                                                        <option :value="cat.slug" x-text="cat.name" :selected="selected.content.category === cat.slug"></option>
-                                                    </template>
-                                                </select>
-                                            </div>
-                                        </div>
-                                        <template x-if="selected.content.showExcerpt !== false">
-                                            <div class="pb-field" style="margin-top:8px">
-                                                <div style="display:flex;align-items:center;justify-content:space-between">
-                                                    <label class="pb-label" style="margin:0">طول خلاصه (کلمه)</label>
-                                                    <input type="number" class="pb-input" style="width:64px" x-model.number="selected.content.excerptWords" min="1" max="100">
-                                                </div>
-                                            </div>
-                                        </template>
-                                        <template x-if="selected.content.showImage !== false">
-                                            <div class="pb-field" style="margin-top:8px">
-                                                <div style="display:flex;align-items:center;justify-content:space-between">
-                                                    <label class="pb-label" style="margin:0">عرض تصویر (px)</label>
-                                                    <input type="number" class="pb-input" style="width:64px" x-model.number="selected.content.imageWidth" min="60" max="300">
-                                                </div>
-                                            </div>
-                                        </template>
-                                        <template x-if="selected.content.showImage !== false">
-                                            <div class="pb-field" style="margin-top:8px">
-                                                <div style="display:flex;align-items:center;justify-content:space-between">
-                                                    <label class="pb-label" style="margin:0">ارتفاع تصویر (px)</label>
-                                                    <input type="number" class="pb-input" style="width:64px" x-model.number="selected.content.imgHeight" min="60" max="300">
-                                                </div>
-                                            </div>
-                                        </template>
-                                        <template x-if="selected.content.showReadMore !== false">
-                                            <div class="pb-field" style="margin-top:8px">
-                                                <div class="pb-row">
-                                                    <label class="pb-label" style="margin:0;flex-shrink:0">متن دکمه</label>
-                                                    <input type="text" class="pb-input" style="flex:1" x-model="selected.content.btnText" placeholder="بیشتر بخوانید">
-                                                </div>
-                                            </div>
-                                        </template>
-                                        <div class="pb-field" style="margin-top:8px">
-                                            <div class="pb-row">
-                                                <label class="pb-label" style="margin:0;flex-shrink:0">پیام نبود نتیجه</label>
-                                                <input type="text" class="pb-input" style="flex:1" x-model="selected.content.noResultsMessage">
-                                            </div>
-                                        </div>
-                                        <div class="pb-field" style="margin-top:8px">
-                                            <div style="display:flex;align-items:center;justify-content:space-between">
-                                                <label class="pb-label" style="margin:0">نوع صفحه‌بندی</label>
-                                                <select class="pb-input pb-select" style="width:auto" x-model="selected.content.paginationType">
-                                                    <option value="none">هیچ</option>
-                                                    <option value="numbers">شماره صفحه</option>
-                                                </select>
-                                            </div>
-                                        </div>
-                                        <div class="pb-field" style="margin-top:10px">
-                                            <label class="pb-label" style="margin-bottom:6px">نمایش</label>
-                                            <div style="display:flex;flex-direction:column;gap:6px">
-                                                <label style="display:flex;justify-content:space-between;align-items:center;cursor:pointer">
-                                                    <span style="font-size:12px;color:#374151">تصویر</span>
-                                                    <label class="pb-toggle"><input type="checkbox" x-model="selected.content.showImage"><span class="pb-toggle-slider"></span></label>
-                                                </label>
-                                                <label style="display:flex;justify-content:space-between;align-items:center;cursor:pointer">
-                                                    <span style="font-size:12px;color:#374151">دسته‌بندی</span>
-                                                    <label class="pb-toggle"><input type="checkbox" x-model="selected.content.showCategory"><span class="pb-toggle-slider"></span></label>
-                                                </label>
-                                                <label style="display:flex;justify-content:space-between;align-items:center;cursor:pointer">
-                                                    <span style="font-size:12px;color:#374151">خلاصه</span>
-                                                    <label class="pb-toggle"><input type="checkbox" x-model="selected.content.showExcerpt"><span class="pb-toggle-slider"></span></label>
-                                                </label>
-                                                <label style="display:flex;justify-content:space-between;align-items:center;cursor:pointer">
-                                                    <span style="font-size:12px;color:#374151">تاریخ</span>
-                                                    <label class="pb-toggle"><input type="checkbox" x-model="selected.content.showDate"><span class="pb-toggle-slider"></span></label>
-                                                </label>
-                                                <label style="display:flex;justify-content:space-between;align-items:center;cursor:pointer">
-                                                    <span style="font-size:12px;color:#374151">نویسنده</span>
-                                                    <label class="pb-toggle"><input type="checkbox" x-model="selected.content.showAuthor"><span class="pb-toggle-slider"></span></label>
-                                                </label>
-                                                <label style="display:flex;justify-content:space-between;align-items:center;cursor:pointer">
-                                                    <span style="font-size:12px;color:#374151">دکمه «بیشتر بخوانید»</span>
-                                                    <label class="pb-toggle"><input type="checkbox" x-model="selected.content.showReadMore"><span class="pb-toggle-slider"></span></label>
-                                                </label>
-                                                <label style="display:flex;justify-content:space-between;align-items:center;cursor:pointer">
-                                                    <span style="font-size:12px;color:#374151">خط جدا‌کننده</span>
-                                                    <label class="pb-toggle"><input type="checkbox" x-model="selected.content.divider"><span class="pb-toggle-slider"></span></label>
-                                                </label>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </template>
-
-                                {{-- ═══ PRODUCTS GRID ═══ --}}
-                                <template x-if="selected.widget === 'products-grid'">
-                                    <div class="pb-accordion-body" style="border-top:1px solid #f1f5f9">
-                                        <div class="pb-field">
-                                            <label class="pb-label">عنوان بخش (اختیاری)</label>
-                                            <input type="text" class="pb-input" x-model="selected.content.title" placeholder="مثال: محصولات ویژه">
-                                        </div>
-                                        <div class="pb-row" style="margin-top:8px">
-                                            <div style="flex:1">
-                                                <label class="pb-label">تعداد محصول</label>
-                                                <input type="number" class="pb-input" x-model.number="selected.content.count" min="1" max="24">
-                                            </div>
-                                            <div style="flex:1">
-                                                <label class="pb-label">تعداد ستون‌ها</label>
-                                                <input type="number" class="pb-input" x-model.number="selected.content.columns" min="1" max="6">
-                                            </div>
-                                        </div>
-                                        <div class="pb-field" style="margin-top:8px">
-                                            <label class="pb-label">دسته‌بندی (ID — خالی = همه)</label>
-                                            <input type="text" class="pb-input" x-model="selected.content.category" placeholder="مثال: 3">
-                                        </div>
-                                        <div class="pb-field" style="margin-top:8px">
-                                            <label class="pb-label">مرتب‌سازی</label>
-                                            <select class="pb-input" x-model="selected.content.orderBy">
-                                                <option value="latest">جدیدترین</option>
-                                                <option value="price_asc">قیمت صعودی</option>
-                                                <option value="price_desc">قیمت نزولی</option>
-                                                <option value="featured">محصولات ویژه</option>
-                                            </select>
-                                        </div>
-                                        <div class="pb-row" style="margin-top:8px">
-                                            <div style="flex:1">
-                                                <label class="pb-label">رنگ پس‌زمینه کارت</label>
-                                                <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="(selected.content.cardBg ? `background-color:${selected.content.cardBg};background-image:none` : 'background-color:transparent')" @click.stop="openColorPicker($event, ()=>selected.content.cardBg, v=>selected.content.cardBg=v)"></button></div>
-                                            </div>
-                                            <div style="flex:1">
-                                                <label class="pb-label">انحنای کارت (px)</label>
-                                                <input type="number" class="pb-input" x-model.number="selected.content.cardRadius" min="0" max="30">
-                                            </div>
-                                        </div>
-                                        <div class="pb-field" style="margin-top:10px">
-                                            <label class="pb-label" style="margin-bottom:6px">نمایش</label>
-                                            <div style="display:flex;flex-direction:column;gap:6px">
-                                                <label style="display:flex;justify-content:space-between;align-items:center;cursor:pointer">
-                                                    <span style="font-size:12px;color:#374151">تصویر</span>
-                                                    <label class="pb-toggle"><input type="checkbox" x-model="selected.content.showImage"><span class="pb-toggle-slider"></span></label>
-                                                </label>
-                                                <label style="display:flex;justify-content:space-between;align-items:center;cursor:pointer">
-                                                    <span style="font-size:12px;color:#374151">قیمت</span>
-                                                    <label class="pb-toggle"><input type="checkbox" x-model="selected.content.showPrice"><span class="pb-toggle-slider"></span></label>
-                                                </label>
-                                                <label style="display:flex;justify-content:space-between;align-items:center;cursor:pointer">
-                                                    <span style="font-size:12px;color:#374151">قیمت قبل (خط‌خورده)</span>
-                                                    <label class="pb-toggle"><input type="checkbox" x-model="selected.content.showComparePrice"><span class="pb-toggle-slider"></span></label>
-                                                </label>
-                                                <label style="display:flex;justify-content:space-between;align-items:center;cursor:pointer">
-                                                    <span style="font-size:12px;color:#374151">دکمه افزودن به سبد</span>
-                                                    <label class="pb-toggle"><input type="checkbox" x-model="selected.content.showAddToCart"><span class="pb-toggle-slider"></span></label>
-                                                </label>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </template>
-
                                 {{-- ═══ POSTS (ویجت «نوشته‌ها») — بازسازی کامل ویجت Posts واقعی
-                                     المنتور (تصمیم کاربر 2026-10-20، بر اساس ویدیوی مرجع)، مستقل
-                                     از posts-grid/posts-list بالا. قدم اول: فقط آکاردئون «چیدمان»
+                                     المنتور (تصمیم کاربر 2026-10-20، بر اساس ویدیوی مرجع). «شبکه/لیست
+                                     مطالب» از ۲۰۲۶-۱۲-۰۸ در همین ویجت ادغام شدند. قدم اول: فقط آکاردئون «چیدمان»
                                      با انتخاب پوسته؛ فیلدهای هر پوسته (کلاسیک/کارت‌ها/محتوای کامل)
                                      + آکاردئون‌های «کوئری»/«صفحه‌بندی» در تسک‌های بعدی پر می‌شن.
                                      تب‌های استایل/پیشرفته فعلاً همون کنترل‌های عمومی مشترک همه‌ی
@@ -4314,12 +3995,27 @@
                                                                 </select>
                                                             </div>
                                                         </div>
+                                                        {{-- ۲۰۲۶-۱۲-۰۸ (ادغام «شبکه/لیست مطالب»): واحد ٪/px برای عرض (مثل Image Width المنتور)
+                                                             و «ارتفاع تصویر» ثابت با برش (object-fit:cover)؛ خالی = ارتفاع طبیعی. --}}
                                                         <div class="pb-field" style="margin-top:8px">
                                                             <div class="pb-row" style="justify-content:space-between;align-items:center">
-                                                                <label class="pb-label" style="margin:0">عرض تصویر (٪)</label>
-                                                                <input type="number" class="pb-input" style="width:64px" x-model.number="selected.content.imageWidth" min="0" max="100">
+                                                                <label class="pb-label" style="margin:0">عرض تصویر</label>
+                                                                <div style="display:flex;align-items:center;gap:4px">
+                                                                    <select class="pb-input pb-select pb-unit-select" style="width:auto;padding:2px 4px;font-size:11px;height:24px"
+                                                                            :value="selected.content.imageWidthUnit || '%'" @change="selected.content.imageWidthUnit = $event.target.value">
+                                                                        <option value="%">%</option>
+                                                                        <option value="px">px</option>
+                                                                    </select>
+                                                                    <input type="number" class="pb-input" style="width:64px" x-model.number="selected.content.imageWidth" min="0" :max="(selected.content.imageWidthUnit || '%') === 'px' ? 1200 : 100">
+                                                                </div>
                                                             </div>
-                                                            <input type="range" style="width:100%;margin-top:6px" x-model.number="selected.content.imageWidth" min="0" max="100" step="1">
+                                                            <input type="range" style="width:100%;margin-top:6px" x-model.number="selected.content.imageWidth" min="0" :max="(selected.content.imageWidthUnit || '%') === 'px' ? 600 : 100" step="1">
+                                                        </div>
+                                                        <div class="pb-field" style="margin-top:8px">
+                                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                                <label class="pb-label" style="margin:0">ارتفاع تصویر (px)</label>
+                                                                <input type="number" class="pb-input" style="width:64px" x-model.number="selected.content.imageHeight" min="0" max="2000" placeholder="خودکار">
+                                                            </div>
                                                         </div>
                                                     </div>
                                                 </template>
@@ -4404,7 +4100,7 @@
                                                     <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
                                                         <template x-for="(item, idx) in (selected.content.metaItems || [])" :key="idx">
                                                             <span style="display:inline-flex;align-items:center;gap:4px;background:#1e293b;color:#fff;border-radius:4px;padding:4px 8px;font-size:11px">
-                                                                <span x-text="({date:'تاریخ', author:'نویسنده', jdate:'تاریخ شمسی', jupdated:'تاریخ به‌روزرسانی (شمسی)', updated:'تاریخ به‌روزرسانی (میلادی)', readtime:'زمان مطالعه'})[item.type] || 'جداکننده (قدیمی، حذف‌شدنی)'"></span>
+                                                                <span x-text="({date:'تاریخ', author:'نویسنده', category:'دسته‌بندی', jdate:'تاریخ شمسی', jupdated:'تاریخ به‌روزرسانی (شمسی)', updated:'تاریخ به‌روزرسانی (میلادی)', readtime:'زمان مطالعه'})[item.type] || 'جداکننده (قدیمی، حذف‌شدنی)'"></span>
                                                                 <button type="button" @click="selected.content.metaItems.splice(idx, 1)" style="background:none;border:none;color:#fff;cursor:pointer;padding:0;font-size:12px">×</button>
                                                             </span>
                                                         </template>
@@ -4413,9 +4109,10 @@
                                                             <option value="">+ افزودن</option>
                                                             <option value="date">تاریخ</option>
                                                             <option value="author">نویسنده</option>
+                                                            <option value="category">دسته‌بندی</option>
                                                             <option value="jdate">تاریخ شمسی</option>
-                                                    <option value="jupdated">تاریخ به‌روزرسانی (شمسی)</option>
-                                                    <option value="updated">تاریخ به‌روزرسانی (میلادی)</option>
+                                                            <option value="jupdated">تاریخ به‌روزرسانی (شمسی)</option>
+                                                            <option value="updated">تاریخ به‌روزرسانی (میلادی)</option>
                                                             <option value="readtime">زمان مطالعه</option>
                                                         </select>
                                                     </div>
@@ -4562,6 +4259,7 @@
                                                             <option value="random">تصادفی</option>
                                                             <option value="modified">آخرین ویرایش</option>
                                                             <option value="comment_count">شمارش دیدگاه</option>
+                                                            <option value="popular">پربازدیدترین</option>
                                                         </select>
                                                     </div>
                                                 </div>
@@ -4585,6 +4283,21 @@
                                                         <label class="pb-toggle"><input type="checkbox" x-model="selected.content.ignoreSticky"><span class="pb-toggle-slider"></span></label>
                                                     </div>
                                                     <p style="margin:6px 0 0;font-size:11px;color:#94a3b8">ترتیب نوشته‌های چسبان برای نمایش فقط در بخش ظاهری سایت اعمال می‌شود.</p>
+                                                </div>
+
+                                                {{-- ۲۰۲۶-۱۲-۰۸ (ادغام «شبکه/لیست مطالب»): مرتب‌سازی «مطالب ویژه»ی قدیمی = فقط is_featured؛
+                                                     و «پیام عدم وجود نتیجه» (Nothing Found Message المنتور). --}}
+                                                <div class="pb-field">
+                                                    <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                        <label class="pb-label" style="margin:0">فقط نوشته‌های ویژه</label>
+                                                        <label class="pb-toggle"><input type="checkbox" x-model="selected.content.featuredOnly"><span class="pb-toggle-slider"></span></label>
+                                                    </div>
+                                                </div>
+                                                <div class="pb-field">
+                                                    <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                        <label class="pb-label" style="margin:0;flex-shrink:0">پیام عدم وجود نتیجه</label>
+                                                        <input type="text" class="pb-input" style="flex:1;min-width:0" x-model="selected.content.nothingFoundMessage" placeholder="موردی یافت نشد">
+                                                    </div>
                                                 </div>
 
                                                 {{-- شناسه‌ی کوئری — فقط ذخیره می‌شه (RULES.md ۴.۵: بدون
@@ -4839,11 +4552,22 @@
                                                         <label class="pb-label" style="margin:0">ردیف‌ها</label>
                                                         <input type="number" class="pb-input" style="width:64px" min="1" max="12" x-model.number="selected.content.rows">
                                                     </div>
+                                                    <template x-if="selected.content.carouselEnabled">
+                                                        <p style="margin:6px 0 0;font-size:11px;color:#94a3b8;line-height:1.7">در حالت چرخ و فلک، تعداد محصولات = ستون‌ها × ردیف‌ها.</p>
+                                                    </template>
                                                 </div>
+                                                <template x-if="!selected.content.carouselEnabled">
+                                                    <div class="pb-field">
+                                                        <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                            <label class="pb-label" style="margin:0">صفحه‌گذاری</label>
+                                                            <label class="pb-toggle"><input type="checkbox" x-model="selected.content.paginationEnabled"><span class="pb-toggle-slider"></span></label>
+                                                        </div>
+                                                    </div>
+                                                </template>
                                                 <div class="pb-field">
                                                     <div class="pb-row" style="justify-content:space-between;align-items:center">
-                                                        <label class="pb-label" style="margin:0">صفحه‌گذاری</label>
-                                                        <label class="pb-toggle"><input type="checkbox" x-model="selected.content.paginationEnabled"><span class="pb-toggle-slider"></span></label>
+                                                        <label class="pb-label" style="margin:0">دکمه‌ی افزودن به سبد</label>
+                                                        <label class="pb-toggle"><input type="checkbox" x-model="selected.content.showAddToCart"><span class="pb-toggle-slider"></span></label>
                                                     </div>
                                                 </div>
                                             </div>
@@ -4858,7 +4582,7 @@
                                                 <div class="pb-field">
                                                     <div class="pb-row" style="justify-content:space-between;align-items:center">
                                                         <label class="pb-label" style="margin:0">منبع</label>
-                                                        <select class="pb-input pb-select" style="width:auto" x-model="selected.content.querySource">
+                                                        <select class="pb-input pb-select" style="width:130px" x-model="selected.content.querySource">
                                                             <option value="current_query">کوئری فعلی</option>
                                                             <option value="latest">آخرین محصولات</option>
                                                             <option value="on_sale">حراج خورده‌ها</option>
@@ -4866,9 +4590,43 @@
                                                             <option value="manual">بخش دستی</option>
                                                             <option value="related">محصولات مرتبط</option>
                                                             <option value="best_selling">پر فروش‌ترین‌ها</option>
+                                                            <option value="top_rated">بالاترین امتیاز</option>
                                                         </select>
                                                     </div>
                                                 </div>
+
+                                                {{-- «مرتب با»/«ترتیب» (از «محصولات حرفه‌ای»؛ «قیمت» از «شبکه محصولات»). منبع‌هایی که خودشان
+                                                     ترتیب دارند (پرفروش/امتیاز/دستی) آن را ندارند. «پیش‌فرض» = ترتیب خودِ منبع. --}}
+                                                <template x-if="!['best_selling','top_rated','manual'].includes(selected.content.querySource)">
+                                                    <div>
+                                                        <div class="pb-field">
+                                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                                <label class="pb-label" style="margin:0">مرتب با</label>
+                                                                <select class="pb-input pb-select" style="width:130px" x-model="selected.content.orderBy">
+                                                                    <option value="">پیش‌فرض</option>
+                                                                    <option value="date">تاریخ</option>
+                                                                    <option value="id">شناسه</option>
+                                                                    <option value="title">عنوان</option>
+                                                                    <option value="price">قیمت</option>
+                                                                    <option value="popularity">محبوبیت</option>
+                                                                    <option value="rating">امتیاز</option>
+                                                                    <option value="random">تصادفی</option>
+                                                                </select>
+                                                            </div>
+                                                        </div>
+                                                        <template x-if="selected.content.orderBy && selected.content.orderBy !== 'random'">
+                                                            <div class="pb-field">
+                                                                <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                                    <label class="pb-label" style="margin:0">ترتیب</label>
+                                                                    <select class="pb-input pb-select" style="width:130px" x-model="selected.content.order">
+                                                                        <option value="asc">صعودی</option>
+                                                                        <option value="desc">نزولی</option>
+                                                                    </select>
+                                                                </div>
+                                                            </div>
+                                                        </template>
+                                                    </div>
+                                                </template>
 
                                                 {{-- «کوئری فعلی/آخرین/حراج/شاخص/پرفروش‌ترین» — همه با یک
                                                      مکانیزم فیلتر مشترک (مشمول/محروم + شرط/نویسنده). --}}
@@ -5039,124 +4797,17 @@
                                                 </template>
                                             </div>
                                         </template>
-                                    </div>
-                                </template>
-
-                                {{-- ادامه ۱۸۰ — ═══ محصولات حرفه‌ای (Professional Products) ═══
-                                     ویجت کاملاً مجزا از «محصولات» — موتور کوئری واقعی مشترکه
-                                     (Modules\Shop\Models\Product) ولی شکل دیتا/UI کاملاً مستقل.
-                                     فقط بخش «تنظیمات» فعلاً تأیید شده؛ ۵ آکاردئون بعدی (چرخ‌وفلک/
-                                     فلش‌ها/نقطه‌ها/تنظیمات‌بیشتر/پارالاکس) در راهه. --}}
-                                <template x-if="selected.widget === 'products-pro'">
-                                    <div>
-                                        <div class="pb-accordion-header" @click="toggleSection('productsProSettings')">
-                                            <span>تنظیمات</span>
-                                            <span x-text="activeSidebarSections.productsProSettings ? '▲' : '▼'"></span>
-                                        </div>
-                                        <template x-if="activeSidebarSections.productsProSettings">
-                                            <div class="pb-accordion-body">
-                                                <div class="pb-field">
-                                                    <div class="pb-row" style="justify-content:space-between;align-items:center">
-                                                        <label class="pb-label" style="margin:0">نوع محصولات</label>
-                                                        <select class="pb-input pb-select" style="width:auto" x-model="selected.content.queryType">
-                                                            <option value="all">محصولات</option>
-                                                            <option value="featured">محصولات ویژه</option>
-                                                            <option value="sale">محصولات حراجی</option>
-                                                            <option value="best_selling">محصولات پرفروش</option>
-                                                            <option value="new">محصولات جدید</option>
-                                                            <option value="top">محصولات برتر</option>
-                                                        </select>
-                                                    </div>
-                                                </div>
-
-                                                {{-- ⚠️ فقط وقتی «محصولات برتر» انتخاب شده معنی داره — «برتر»
-                                                     خودش به‌تنهایی معادل هیچ scope واقعی‌ای نیست، این فیلد
-                                                     تعیین می‌کنه منظور از «برتر» پرفروش‌ترین‌هاست یا
-                                                     بالاترین‌امتیازها (تأییدشده مستقیم با کاربر). --}}
-                                                <template x-if="selected.content.queryType === 'top'">
-                                                    <div class="pb-field">
-                                                        <div class="pb-row" style="justify-content:space-between;align-items:center">
-                                                            <label class="pb-label" style="margin:0">حراج</label>
-                                                            <select class="pb-input pb-select" style="width:auto" x-model="selected.content.topCriterion">
-                                                                <option value="best_selling">پرفروش</option>
-                                                                <option value="top_rated">امتیاز بالا</option>
-                                                            </select>
-                                                        </div>
-                                                    </div>
-                                                </template>
-
-                                                <div class="pb-field">
-                                                    <div class="pb-row" style="justify-content:space-between;align-items:flex-start">
-                                                        <label class="pb-label" style="margin:0;padding-top:6px;flex-shrink:0">انتخاب دسته</label>
-                                                        <div x-data="{ open:false, search:'', options:[] }" @click.outside="open=false" style="flex:1;position:relative">
-                                                            <div @click="open=true; if(!options.length) fetch('/api/builder/product-terms').then(r=>r.json()).then(d=>options=d.filter(o=>o.type==='category'))"
-                                                                 style="min-height:30px;border:1px solid #e5e7eb;border-radius:6px;padding:4px 30px 4px 6px;display:flex;flex-wrap:wrap;gap:4px;align-items:center;cursor:pointer;position:relative">
-                                                                <template x-for="item in selected.content.termItems" :key="item.id">
-                                                                    <span style="display:inline-flex;align-items:center;gap:4px;background:#eef2ff;color:#1967d2;border-radius:4px;padding:2px 6px;font-size:11px">
-                                                                        <span x-text="item.label"></span>
-                                                                        <button type="button" @click.stop="selected.content.termItems = selected.content.termItems.filter(i => i.id!==item.id)" style="background:none;border:none;color:#1967d2;cursor:pointer;padding:0;font-size:12px;line-height:1">✕</button>
-                                                                    </span>
-                                                                </template>
-                                                                <template x-if="!selected.content.termItems.length"><span style="font-size:11px;color:#94a3b8">انتخاب کنید...</span></template>
-                                                                <span style="position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:5px;border:1px solid #cbd5e1;background:#f8fafc;color:#475569;display:flex;align-items:center;justify-content:center;font-size:13px;line-height:1">+</span>
-                                                            </div>
-                                                            <div x-show="open" x-cloak @click.stop style="position:absolute;top:34px;right:0;left:0;background:#fff;border:1px solid #e5e7eb;border-radius:6px;box-shadow:0 4px 12px rgba(0,0,0,.08);z-index:20;max-height:220px;overflow:auto">
-                                                                <input type="text" x-model="search" placeholder="جستجو..." class="pb-input" style="margin:6px;width:calc(100% - 12px)">
-                                                                <template x-for="opt in options.filter(o => !search || o.label.includes(search))" :key="opt.id">
-                                                                    <div @click="if(!selected.content.termItems.some(i=>i.id===opt.id)) selected.content.termItems.push(opt); open=false"
-                                                                         style="padding:7px 10px;font-size:12px;color:#374151;cursor:pointer">
-                                                                        <span x-text="opt.label"></span>
-                                                                    </div>
-                                                                </template>
-                                                                <template x-if="!options.filter(o => !search || o.label.includes(search)).length"><div style="padding:10px;text-align:center;color:#94a3b8;font-size:11px">موردی یافت نشد</div></template>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                </div>
-
-                                                <div class="pb-field">
-                                                    <div class="pb-row" style="justify-content:space-between;align-items:center">
-                                                        <label class="pb-label" style="margin:0">محدودیت</label>
-                                                        <input type="number" class="pb-input" style="width:64px" min="1" max="50" x-model.number="selected.content.limit">
-                                                    </div>
-                                                </div>
-
-                                                <div class="pb-field">
-                                                    <div class="pb-row" style="justify-content:space-between;align-items:center">
-                                                        <label class="pb-label" style="margin:0">مرتب با</label>
-                                                        <select class="pb-input pb-select" style="width:auto" x-model="selected.content.orderBy">
-                                                            <option value="date">تاریخ</option>
-                                                            <option value="id">شناسه</option>
-                                                            <option value="popularity">محبوبیت</option>
-                                                            <option value="random">تصادفی</option>
-                                                            <option value="rating">امتیاز</option>
-                                                            <option value="title">عنوان</option>
-                                                        </select>
-                                                    </div>
-                                                </div>
-
-                                                <div class="pb-field">
-                                                    <div class="pb-row" style="justify-content:space-between;align-items:center">
-                                                        <label class="pb-label" style="margin:0">ترتیب</label>
-                                                        <select class="pb-input pb-select" style="width:auto" x-model="selected.content.order">
-                                                            <option value="asc">صعودی</option>
-                                                            <option value="desc">نزولی</option>
-                                                        </select>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </template>
 
                                         {{-- ادامه ۱۸۱ — آکاردئون «چرخ و فلک» (Capture175). موتور
                                              نمایش/JS همون چرخ‌وفلک حلقه‌ی از‌قبل‌ساخته‌شده (کلاس‌های
                                              .pb-loop-carousel-* + pbLoopCarNext/Prev/GoDot/AutoTick در
                                              render.blade.php) بدون هیچ تغییری reuse می‌شه — فقط اسلایدها
                                              کارت محصول واقعی‌ان، نه «قالب حلقه». --}}
-                                        <div class="pb-accordion-header" @click="toggleSection('productsProCarousel')">
+                                        <div class="pb-accordion-header" @click="toggleSection('productsCarousel')">
                                             <span>چرخ و فلک</span>
-                                            <span x-text="activeSidebarSections.productsProCarousel ? '▲' : '▼'"></span>
+                                            <span x-text="activeSidebarSections.productsCarousel ? '▲' : '▼'"></span>
                                         </div>
-                                        <template x-if="activeSidebarSections.productsProCarousel">
+                                        <template x-if="activeSidebarSections.productsCarousel">
                                             <div class="pb-accordion-body">
                                                 <div class="pb-field">
                                                     <div class="pb-row" style="justify-content:space-between;align-items:center">
@@ -5263,211 +4914,216 @@
                                             </div>
                                         </template>
 
-                                        {{-- ادامه ۱۸۲ — آکاردئون «فلش‌ها» (Capture176). --}}
-                                        <div class="pb-accordion-header" @click="toggleSection('productsProArrows')">
-                                            <span>فلش ها</span>
-                                            <span x-text="activeSidebarSections.productsProArrows ? '▲' : '▼'"></span>
-                                        </div>
-                                        <template x-if="activeSidebarSections.productsProArrows">
-                                            <div class="pb-accordion-body">
-                                                <div class="pb-field">
-                                                    <div class="pb-row" style="justify-content:space-between;align-items:center">
-                                                        <label class="pb-label" style="margin:0">موقعیت فلش ها</label>
-                                                        <select class="pb-input pb-select" style="width:auto" x-model="selected.content.carousel.arrowsPosition">
-                                                            <option value="none">هیچکدام</option>
-                                                            <option value="top-left-both">هر دو بالا چپ</option>
-                                                            <option value="top-center-both">هر دو بالا وسط</option>
-                                                            <option value="top-right-both">هر دو بالا راست</option>
-                                                            <option value="top-split">بالا چپ/راست</option>
-                                                            <option value="middle-split">وسط چپ/راست</option>
-                                                            <option value="bottom-split">پائین چپ/راست</option>
-                                                            <option value="bottom-left-both">هر دو پائین چپ</option>
-                                                            <option value="bottom-center-both">هر دو پائین وسط</option>
-                                                            <option value="bottom-right-both">هر دو پائین راست</option>
-                                                        </select>
-                                                    </div>
-                                                </div>
-
-                                                <template x-if="selected.content.carousel.arrowsPosition !== 'none'">
-                                                    <div>
-                                                        <div class="pb-field">
-                                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
-                                                                <label class="pb-label" style="margin:0">فلش ها داخل چرخ و فلک باشد؟</label>
-                                                                <label class="pb-toggle"><input type="checkbox" x-model="selected.content.carousel.arrowsInside"><span class="pb-toggle-slider"></span></label>
-                                                            </div>
-                                                        </div>
-
-                                                        <div class="pb-field">
-                                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
-                                                                <label class="pb-label" style="margin:0">نمایش در حالت شناور؟</label>
-                                                                <label class="pb-toggle"><input type="checkbox" x-model="selected.content.carousel.arrowsHoverOnly"><span class="pb-toggle-slider"></span></label>
-                                                            </div>
-                                                        </div>
-
-                                                        <div class="pb-field">
-                                                            <label class="pb-label" style="display:block;margin-bottom:6px">آیکون قبلی</label>
-                                                            <div style="width:100%;height:70px;border-radius:8px;border:1px dashed #cbd5e1;display:flex;align-items:center;justify-content:center;cursor:pointer;background-image:repeating-conic-gradient(#e2e8f0 0% 25%, transparent 0% 50%);background-size:10px 10px"
-                                                                 @click="openIconPicker(cls => { selected.content.carousel.arrowIconPrev = cls; isDirty = true })">
-                                                                <i :class="selected.content.carousel.arrowIconPrev || 'fa-solid fa-chevron-left'" style="font-size:26px;color:#475569"></i>
-                                                            </div>
-                                                        </div>
-
-                                                        <div class="pb-field">
-                                                            <label class="pb-label" style="display:block;margin-bottom:6px">آیکون بعدی</label>
-                                                            <div style="width:100%;height:70px;border-radius:8px;border:1px dashed #cbd5e1;display:flex;align-items:center;justify-content:center;cursor:pointer;background-image:repeating-conic-gradient(#e2e8f0 0% 25%, transparent 0% 50%);background-size:10px 10px"
-                                                                 @click="openIconPicker(cls => { selected.content.carousel.arrowIconNext = cls; isDirty = true })">
-                                                                <i :class="selected.content.carousel.arrowIconNext || 'fa-solid fa-chevron-right'" style="font-size:26px;color:#475569"></i>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                </template>
+                                        {{-- فلش‌ها/نقطه‌ها/تنظیمات بیشتر/پارالاکس فقط وقتی «چرخ فلک؟» روشن است اثر دارند --}}
+                                        <template x-if="selected.content.carouselEnabled">
+                                        <div>
+                                            {{-- ادامه ۱۸۲ — آکاردئون «فلش‌ها» (Capture176). --}}
+                                            <div class="pb-accordion-header" @click="toggleSection('productsArrows')">
+                                                <span>فلش ها</span>
+                                                <span x-text="activeSidebarSections.productsArrows ? '▲' : '▼'"></span>
                                             </div>
-                                        </template>
-
-                                        {{-- ادامه ۱۸۳ — آکاردئون «نقطه‌ها» (Capture177). --}}
-                                        <div class="pb-accordion-header" @click="toggleSection('productsProDots')">
-                                            <span>نقطه ها</span>
-                                            <span x-text="activeSidebarSections.productsProDots ? '▲' : '▼'"></span>
-                                        </div>
-                                        <template x-if="activeSidebarSections.productsProDots">
-                                            <div class="pb-accordion-body">
-                                                <div class="pb-field">
-                                                    <div class="pb-row" style="justify-content:space-between;align-items:center">
-                                                        <label class="pb-label" style="margin:0">موقعیت نقطه ها</label>
-                                                        <select class="pb-input pb-select" style="width:auto" x-model="selected.content.carousel.dotsPosition">
-                                                            <option value="none">هیچکدام</option>
-                                                            <option value="top-left">بالا چپ</option>
-                                                            <option value="top-center">بالا وسط</option>
-                                                            <option value="top-right">بالا راست</option>
-                                                            <option value="bottom-left">پائین چپ</option>
-                                                            <option value="bottom-center">پائین وسط</option>
-                                                            <option value="bottom-right">پائین راست</option>
-                                                            <option value="v-top-left">عمودی بالا چپ</option>
-                                                            <option value="v-middle-left">عمودی وسط چپ</option>
-                                                            <option value="v-bottom-left">عمودی پائین چپ</option>
-                                                            <option value="v-top-right">عمودی بالا راست</option>
-                                                            <option value="v-middle-right">عمودی وسط راست</option>
-                                                            <option value="v-bottom-right">عمودی پائین راست</option>
-                                                        </select>
-                                                    </div>
-                                                </div>
-
-                                                <template x-if="selected.content.carousel.dotsPosition !== 'none'">
-                                                    <div>
-                                                        <div class="pb-field">
-                                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
-                                                                <label class="pb-label" style="margin:0">طرح ها</label>
-                                                                <select class="pb-input pb-select" style="width:auto" x-model="selected.content.carousel.dotsPreset">
-                                                                    <option value="default">پیش‌فرض</option>
-                                                                    <option value="circle">دایره</option>
-                                                                    <option value="circle2">دایره ۲</option>
-                                                                    <option value="ring">خط دور دایره</option>
-                                                                    <option value="square">مربع</option>
-                                                                    <option value="diamond">لوزی</option>
-                                                                    <option value="line">خط نازک</option>
-                                                                </select>
-                                                            </div>
-                                                        </div>
-
-                                                        <div class="pb-field">
-                                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
-                                                                <label class="pb-label" style="margin:0">نقطه ها داخل چرخ و فلک باشد؟</label>
-                                                                <label class="pb-toggle"><input type="checkbox" x-model="selected.content.carousel.dotsInside"><span class="pb-toggle-slider"></span></label>
-                                                            </div>
-                                                        </div>
-
-                                                        <div class="pb-field">
-                                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
-                                                                <label class="pb-label" style="margin:0">نمایش در حالت شناور؟</label>
-                                                                <label class="pb-toggle"><input type="checkbox" x-model="selected.content.carousel.dotsHoverOnly"><span class="pb-toggle-slider"></span></label>
-                                                            </div>
+                                            <template x-if="activeSidebarSections.productsArrows">
+                                                <div class="pb-accordion-body">
+                                                    <div class="pb-field">
+                                                        <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                            <label class="pb-label" style="margin:0">موقعیت فلش ها</label>
+                                                            <select class="pb-input pb-select" style="width:auto" x-model="selected.content.carousel.arrowsPosition">
+                                                                <option value="none">هیچکدام</option>
+                                                                <option value="top-left-both">هر دو بالا چپ</option>
+                                                                <option value="top-center-both">هر دو بالا وسط</option>
+                                                                <option value="top-right-both">هر دو بالا راست</option>
+                                                                <option value="top-split">بالا چپ/راست</option>
+                                                                <option value="middle-split">وسط چپ/راست</option>
+                                                                <option value="bottom-split">پائین چپ/راست</option>
+                                                                <option value="bottom-left-both">هر دو پائین چپ</option>
+                                                                <option value="bottom-center-both">هر دو پائین وسط</option>
+                                                                <option value="bottom-right-both">هر دو پائین راست</option>
+                                                            </select>
                                                         </div>
                                                     </div>
-                                                </template>
-                                            </div>
-                                        </template>
 
-                                        {{-- ادامه ۱۸۵ — آکاردئون «تنظیمات بیشتر» (Capture178). «موقعیت
-                                             دلخواه» طبق تأیید صریح کاربر عمداً ساخته نشد. --}}
-                                        <div class="pb-accordion-header" @click="toggleSection('productsProMore')">
-                                            <span>تنظیمات بیشتر</span>
-                                            <span x-text="activeSidebarSections.productsProMore ? '▲' : '▼'"></span>
-                                        </div>
-                                        <template x-if="activeSidebarSections.productsProMore">
-                                            <div class="pb-accordion-body">
-                                                <div class="pb-field">
-                                                    <div class="pb-row" style="justify-content:space-between;align-items:center">
-                                                        <label class="pb-label" style="margin:0">نمایش سرریز؟</label>
-                                                        <label class="pb-toggle"><input type="checkbox" x-model="selected.content.carousel.showOverflow"><span class="pb-toggle-slider"></span></label>
-                                                    </div>
-                                                </div>
-                                                <div class="pb-field">
-                                                    <div class="pb-row" style="justify-content:space-between;align-items:center">
-                                                        <label class="pb-label" style="margin:0">حالت محوشدگی؟</label>
-                                                        <label class="pb-toggle"><input type="checkbox" x-model="selected.content.carousel.fadeEffect"><span class="pb-toggle-slider"></span></label>
-                                                    </div>
-                                                </div>
-                                                <div class="pb-field">
-                                                    <div class="pb-row" style="justify-content:space-between;align-items:center">
-                                                        <label class="pb-label" style="margin:0">غلطک موس؟</label>
-                                                        <label class="pb-toggle"><input type="checkbox" x-model="selected.content.carousel.mouseWheel"><span class="pb-toggle-slider"></span></label>
-                                                    </div>
-                                                </div>
-                                                <div class="pb-field">
-                                                    <div class="pb-row" style="justify-content:space-between;align-items:center">
-                                                        <label class="pb-label" style="margin:0">غیرفعال‌سازی لینک‌های اسلاید؟</label>
-                                                        <label class="pb-toggle"><input type="checkbox" x-model="selected.content.carousel.disableSlideLinks"><span class="pb-toggle-slider"></span></label>
-                                                    </div>
-                                                </div>
-                                                <div class="pb-field">
-                                                    <div class="pb-row" style="justify-content:space-between;align-items:center">
-                                                        <label class="pb-label" style="margin:0">یافتن عرض به‌صورت اتوماتیک؟</label>
-                                                        <label class="pb-toggle"><input type="checkbox" x-model="selected.content.carousel.autoWidth"><span class="pb-toggle-slider"></span></label>
-                                                    </div>
-                                                </div>
-                                                <div class="pb-field">
-                                                    <div class="pb-row" style="justify-content:space-between;align-items:center">
-                                                        <label class="pb-label" style="margin:0">عمودی؟</label>
-                                                        <label class="pb-toggle"><input type="checkbox" x-model="selected.content.carousel.vertical"><span class="pb-toggle-slider"></span></label>
-                                                    </div>
-                                                </div>
-                                                <div class="pb-field">
-                                                    <div class="pb-row" style="justify-content:space-between;align-items:center">
-                                                        <label class="pb-label" style="margin:0">تعداد ردیف‌ها</label>
-                                                        <input type="number" class="pb-input" style="width:64px" min="1" max="4" x-model.number="selected.content.carousel.rows">
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </template>
+                                                    <template x-if="selected.content.carousel.arrowsPosition !== 'none'">
+                                                        <div>
+                                                            <div class="pb-field">
+                                                                <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                                    <label class="pb-label" style="margin:0">فلش ها داخل چرخ و فلک باشد؟</label>
+                                                                    <label class="pb-toggle"><input type="checkbox" x-model="selected.content.carousel.arrowsInside"><span class="pb-toggle-slider"></span></label>
+                                                                </div>
+                                                            </div>
 
-                                        {{-- ادامه ۱۸۸ — آکاردئون «افکت پارالاکس». طبق تحقیق رفتار واقعی
-                                             المنتور (Scrolling Effects/Mouse Effects): عمودی/افقی یعنی
-                                             حرکت کلِ کاروسل با سرعت متفاوت از بقیه‌ی صفحه هنگام اسکرول؛
-                                             «پارالاکس ماوس» یعنی تیلت سه‌بعدی متناسب با موقعیت نسبیِ ماوس
-                                             (فقط دسکتاپ). این یک تفسیر مستقل از پیاده‌سازیِ از‌قبل‌موجودِ
-                                             «موشن افکت» کانتینر است (چون آن سیستم روی advanced.motionEffects
-                                             کانتینرهاست، نه ویجت‌ها) — با همون فرمول‌های ریاضی و همون منطق
-                                             تیلت، فقط مستقل و مخصوص خودِ این کاروسل. --}}
-                                        <div class="pb-accordion-header" @click="toggleSection('productsProParallax')">
-                                            <span>افکت پارالاکس</span>
-                                            <span x-text="activeSidebarSections.productsProParallax ? '▲' : '▼'"></span>
-                                        </div>
-                                        <template x-if="activeSidebarSections.productsProParallax">
-                                            <div class="pb-accordion-body">
-                                                <div class="pb-field">
-                                                    <div class="pb-row" style="justify-content:space-between;align-items:center">
-                                                        <label class="pb-label" style="margin:0">افکت پارالاکس</label>
-                                                        <select class="pb-input pb-select" style="width:180px" x-model="selected.content.carousel.parallax">
-                                                            <option value="none">انتخاب</option>
-                                                            <option value="vertical">عمودی</option>
-                                                            <option value="vertical-mouse">عمودی + پارالاکس ماوس</option>
-                                                            <option value="horizontal">افقی</option>
-                                                            <option value="horizontal-mouse">افقی + پارالاکس ماوس</option>
-                                                            <option value="mouse">پارالاکس ماوس</option>
-                                                        </select>
+                                                            <div class="pb-field">
+                                                                <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                                    <label class="pb-label" style="margin:0">نمایش در حالت شناور؟</label>
+                                                                    <label class="pb-toggle"><input type="checkbox" x-model="selected.content.carousel.arrowsHoverOnly"><span class="pb-toggle-slider"></span></label>
+                                                                </div>
+                                                            </div>
+
+                                                            <div class="pb-field">
+                                                                <label class="pb-label" style="display:block;margin-bottom:6px">آیکون قبلی</label>
+                                                                <div style="width:100%;height:70px;border-radius:8px;border:1px dashed #cbd5e1;display:flex;align-items:center;justify-content:center;cursor:pointer;background-image:repeating-conic-gradient(#e2e8f0 0% 25%, transparent 0% 50%);background-size:10px 10px"
+                                                                     @click="openIconPicker(cls => { selected.content.carousel.arrowIconPrev = cls; isDirty = true })">
+                                                                    <i :class="selected.content.carousel.arrowIconPrev || 'fa-solid fa-chevron-left'" style="font-size:26px;color:#475569"></i>
+                                                                </div>
+                                                            </div>
+
+                                                            <div class="pb-field">
+                                                                <label class="pb-label" style="display:block;margin-bottom:6px">آیکون بعدی</label>
+                                                                <div style="width:100%;height:70px;border-radius:8px;border:1px dashed #cbd5e1;display:flex;align-items:center;justify-content:center;cursor:pointer;background-image:repeating-conic-gradient(#e2e8f0 0% 25%, transparent 0% 50%);background-size:10px 10px"
+                                                                     @click="openIconPicker(cls => { selected.content.carousel.arrowIconNext = cls; isDirty = true })">
+                                                                    <i :class="selected.content.carousel.arrowIconNext || 'fa-solid fa-chevron-right'" style="font-size:26px;color:#475569"></i>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </template>
+                                                </div>
+                                            </template>
+
+                                            {{-- ادامه ۱۸۳ — آکاردئون «نقطه‌ها» (Capture177). --}}
+                                            <div class="pb-accordion-header" @click="toggleSection('productsDots')">
+                                                <span>نقطه ها</span>
+                                                <span x-text="activeSidebarSections.productsDots ? '▲' : '▼'"></span>
+                                            </div>
+                                            <template x-if="activeSidebarSections.productsDots">
+                                                <div class="pb-accordion-body">
+                                                    <div class="pb-field">
+                                                        <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                            <label class="pb-label" style="margin:0">موقعیت نقطه ها</label>
+                                                            <select class="pb-input pb-select" style="width:auto" x-model="selected.content.carousel.dotsPosition">
+                                                                <option value="none">هیچکدام</option>
+                                                                <option value="top-left">بالا چپ</option>
+                                                                <option value="top-center">بالا وسط</option>
+                                                                <option value="top-right">بالا راست</option>
+                                                                <option value="bottom-left">پائین چپ</option>
+                                                                <option value="bottom-center">پائین وسط</option>
+                                                                <option value="bottom-right">پائین راست</option>
+                                                                <option value="v-top-left">عمودی بالا چپ</option>
+                                                                <option value="v-middle-left">عمودی وسط چپ</option>
+                                                                <option value="v-bottom-left">عمودی پائین چپ</option>
+                                                                <option value="v-top-right">عمودی بالا راست</option>
+                                                                <option value="v-middle-right">عمودی وسط راست</option>
+                                                                <option value="v-bottom-right">عمودی پائین راست</option>
+                                                            </select>
+                                                        </div>
+                                                    </div>
+
+                                                    <template x-if="selected.content.carousel.dotsPosition !== 'none'">
+                                                        <div>
+                                                            <div class="pb-field">
+                                                                <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                                    <label class="pb-label" style="margin:0">طرح ها</label>
+                                                                    <select class="pb-input pb-select" style="width:auto" x-model="selected.content.carousel.dotsPreset">
+                                                                        <option value="default">پیش‌فرض</option>
+                                                                        <option value="circle">دایره</option>
+                                                                        <option value="circle2">دایره ۲</option>
+                                                                        <option value="ring">خط دور دایره</option>
+                                                                        <option value="square">مربع</option>
+                                                                        <option value="diamond">لوزی</option>
+                                                                        <option value="line">خط نازک</option>
+                                                                    </select>
+                                                                </div>
+                                                            </div>
+
+                                                            <div class="pb-field">
+                                                                <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                                    <label class="pb-label" style="margin:0">نقطه ها داخل چرخ و فلک باشد؟</label>
+                                                                    <label class="pb-toggle"><input type="checkbox" x-model="selected.content.carousel.dotsInside"><span class="pb-toggle-slider"></span></label>
+                                                                </div>
+                                                            </div>
+
+                                                            <div class="pb-field">
+                                                                <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                                    <label class="pb-label" style="margin:0">نمایش در حالت شناور؟</label>
+                                                                    <label class="pb-toggle"><input type="checkbox" x-model="selected.content.carousel.dotsHoverOnly"><span class="pb-toggle-slider"></span></label>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </template>
+                                                </div>
+                                            </template>
+
+                                            {{-- ادامه ۱۸۵ — آکاردئون «تنظیمات بیشتر» (Capture178). «موقعیت
+                                                 دلخواه» طبق تأیید صریح کاربر عمداً ساخته نشد. --}}
+                                            <div class="pb-accordion-header" @click="toggleSection('productsMore')">
+                                                <span>تنظیمات بیشتر</span>
+                                                <span x-text="activeSidebarSections.productsMore ? '▲' : '▼'"></span>
+                                            </div>
+                                            <template x-if="activeSidebarSections.productsMore">
+                                                <div class="pb-accordion-body">
+                                                    <div class="pb-field">
+                                                        <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                            <label class="pb-label" style="margin:0">نمایش سرریز؟</label>
+                                                            <label class="pb-toggle"><input type="checkbox" x-model="selected.content.carousel.showOverflow"><span class="pb-toggle-slider"></span></label>
+                                                        </div>
+                                                    </div>
+                                                    <div class="pb-field">
+                                                        <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                            <label class="pb-label" style="margin:0">حالت محوشدگی؟</label>
+                                                            <label class="pb-toggle"><input type="checkbox" x-model="selected.content.carousel.fadeEffect"><span class="pb-toggle-slider"></span></label>
+                                                        </div>
+                                                    </div>
+                                                    <div class="pb-field">
+                                                        <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                            <label class="pb-label" style="margin:0">غلطک موس؟</label>
+                                                            <label class="pb-toggle"><input type="checkbox" x-model="selected.content.carousel.mouseWheel"><span class="pb-toggle-slider"></span></label>
+                                                        </div>
+                                                    </div>
+                                                    <div class="pb-field">
+                                                        <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                            <label class="pb-label" style="margin:0">غیرفعال‌سازی لینک‌های اسلاید؟</label>
+                                                            <label class="pb-toggle"><input type="checkbox" x-model="selected.content.carousel.disableSlideLinks"><span class="pb-toggle-slider"></span></label>
+                                                        </div>
+                                                    </div>
+                                                    <div class="pb-field">
+                                                        <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                            <label class="pb-label" style="margin:0">یافتن عرض به‌صورت اتوماتیک؟</label>
+                                                            <label class="pb-toggle"><input type="checkbox" x-model="selected.content.carousel.autoWidth"><span class="pb-toggle-slider"></span></label>
+                                                        </div>
+                                                    </div>
+                                                    <div class="pb-field">
+                                                        <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                            <label class="pb-label" style="margin:0">عمودی؟</label>
+                                                            <label class="pb-toggle"><input type="checkbox" x-model="selected.content.carousel.vertical"><span class="pb-toggle-slider"></span></label>
+                                                        </div>
+                                                    </div>
+                                                    <div class="pb-field">
+                                                        <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                            <label class="pb-label" style="margin:0">تعداد ردیف‌ها</label>
+                                                            <input type="number" class="pb-input" style="width:64px" min="1" max="4" x-model.number="selected.content.carousel.rows">
+                                                        </div>
                                                     </div>
                                                 </div>
+                                            </template>
+
+                                            {{-- ادامه ۱۸۸ — آکاردئون «افکت پارالاکس». طبق تحقیق رفتار واقعی
+                                                 المنتور (Scrolling Effects/Mouse Effects): عمودی/افقی یعنی
+                                                 حرکت کلِ کاروسل با سرعت متفاوت از بقیه‌ی صفحه هنگام اسکرول؛
+                                                 «پارالاکس ماوس» یعنی تیلت سه‌بعدی متناسب با موقعیت نسبیِ ماوس
+                                                 (فقط دسکتاپ). این یک تفسیر مستقل از پیاده‌سازیِ از‌قبل‌موجودِ
+                                                 «موشن افکت» کانتینر است (چون آن سیستم روی advanced.motionEffects
+                                                 کانتینرهاست، نه ویجت‌ها) — با همون فرمول‌های ریاضی و همون منطق
+                                                 تیلت، فقط مستقل و مخصوص خودِ این کاروسل. --}}
+                                            <div class="pb-accordion-header" @click="toggleSection('productsParallax')">
+                                                <span>افکت پارالاکس</span>
+                                                <span x-text="activeSidebarSections.productsParallax ? '▲' : '▼'"></span>
                                             </div>
+                                            <template x-if="activeSidebarSections.productsParallax">
+                                                <div class="pb-accordion-body">
+                                                    <div class="pb-field">
+                                                        <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                            <label class="pb-label" style="margin:0">افکت پارالاکس</label>
+                                                            <select class="pb-input pb-select" style="width:180px" x-model="selected.content.carousel.parallax">
+                                                                <option value="none">انتخاب</option>
+                                                                <option value="vertical">عمودی</option>
+                                                                <option value="vertical-mouse">عمودی + پارالاکس ماوس</option>
+                                                                <option value="horizontal">افقی</option>
+                                                                <option value="horizontal-mouse">افقی + پارالاکس ماوس</option>
+                                                                <option value="mouse">پارالاکس ماوس</option>
+                                                            </select>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </template>
+                                        </div>
                                         </template>
                                     </div>
                                 </template>
@@ -5618,7 +5274,8 @@
                                                                     </span>
                                                                 </template>
                                                                 <template x-if="selected.content.target.type === 'all'">
-                                                                    <span style="font-size:11px;color:#94a3b8">همه</span>
+                                                                    {{-- target «all» = محصول رکورد جاری (حلقه یا قالب تک‌محصول) — pbRenderAddToCartInner --}}
+                                                                    <span style="font-size:11px;color:#94a3b8">محصول جاری</span>
                                                                 </template>
                                                             </div>
                                                             <div x-show="open" x-cloak @click.stop style="position:absolute;top:34px;right:0;left:0;background:#fff;border:1px solid #e5e7eb;border-radius:6px;box-shadow:0 4px 12px rgba(0,0,0,.08);z-index:20;max-height:220px;overflow:auto">
@@ -5648,6 +5305,14 @@
                                                         <label class="pb-toggle"><input type="checkbox" x-model="selected.content.showQuantity"><span class="pb-toggle-slider"></span></label>
                                                     </div>
                                                 </div>
+                                                {{-- انتخاب متغیر (۲۰۲۶-۱۲-۰۸): '' خودکار = فقط وقتی دکمه مال محصولِ همین صفحه است (قالب تک‌محصول) --}}
+                                                @include('artmentor::partials.widget-settings._fx_row', ['type' => 'select', 'path' => 'content.showVariations', 'label' => 'انتخاب متغیر', 'options' => ['' => 'خودکار', 'show' => 'نمایش', 'hide' => 'پنهان'], 'width' => '120px'])
+                                                {{-- شکل انتخاب (۲۰۲۶-۱۲-۰۸): دراپ‌داون برای هر ویژگی (پیش‌فرض)؛ «دکمه» فقط برای چند مقدار کوتاه/رنگ --}}
+                                                <template x-if="selected.content.showVariations !== 'hide'">
+                                                    <div>@include('artmentor::partials.widget-settings._fx_row', ['type' => 'select', 'path' => 'content.variationStyle', 'label' => 'شکل انتخاب', 'options' => ['select' => 'دراپ‌داون', 'buttons' => 'دکمه'], 'width' => '120px'])</div>
+                                                </template>
+                                                {{-- نوار خرید چسبان موبایل (۲۰۲۶-۱۲-۰۸): فقط روی صفحه‌ی خودِ محصول، وقتی ردیف خرید از دید بیرون رفته --}}
+                                                @include('artmentor::partials.widget-settings._fx_row', ['type' => 'toggle', 'path' => 'content.stickyMobile', 'label' => 'نوار خرید چسبان در موبایل'])
                                             </div>
                                         </template>
 
@@ -5826,6 +5491,21 @@
                                                     </div>
                                                 </div>
 
+                                                {{-- ۲۰۲۶-۱۲-۰۸ — اندازه/رنگ آیکون، رنگ حباب و «نمایش متن» از «سبد خرید» هدر (header-cart)
+                                                     ادغام‌شده، با همان برچسب‌ها. خالی = ظاهر قبلی همین ویجت (۲۲px، رنگ متن، حباب قرمز). --}}
+                                                <div class="pb-field">
+                                                    <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                        <label class="pb-label" style="margin:0">اندازه آیکون (px)</label>
+                                                        <input type="number" class="pb-input" style="width:64px" min="10" max="64" placeholder="22" x-model.number="selected.content.iconSize">
+                                                    </div>
+                                                </div>
+                                                <div class="pb-field">
+                                                    <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                        <label class="pb-label" style="margin:0">رنگ آیکون</label>
+                                                        <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="(selected.content.iconColor ? `background-color:${selected.content.iconColor};background-image:none` : 'background-color:transparent')" @click.stop="openColorPicker($event, ()=>selected.content.iconColor, v=>selected.content.iconColor=v)"></button></div>
+                                                    </div>
+                                                </div>
+
                                                 <!-- نمایش تعداد -->
                                                 <div class="pb-field">
                                                     <div class="pb-row" style="justify-content:space-between;align-items:center">
@@ -5835,6 +5515,20 @@
                                                             <option value="bubble">حباب</option>
                                                             <option value="simple">ساده</option>
                                                         </select>
+                                                    </div>
+                                                </div>
+                                                <template x-if="selected.content.showCount === 'bubble'">
+                                                    <div class="pb-field">
+                                                        <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                            <label class="pb-label" style="margin:0">رنگ حباب</label>
+                                                            <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="(selected.content.badgeColor ? `background-color:${selected.content.badgeColor};background-image:none` : 'background-color:transparent')" @click.stop="openColorPicker($event, ()=>selected.content.badgeColor, v=>selected.content.badgeColor=v)"></button></div>
+                                                        </div>
+                                                    </div>
+                                                </template>
+                                                <div class="pb-field">
+                                                    <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                        <label class="pb-label" style="margin:0">نمایش متن «سبد خرید»</label>
+                                                        <label class="pb-toggle"><input type="checkbox" x-model="selected.content.showLabel"><span class="pb-toggle-slider"></span></label>
                                                     </div>
                                                 </div>
 
@@ -5894,10 +5588,24 @@
                                                         <select class="pb-input pb-select" style="width:auto" x-model="selected.content.cartType">
                                                             <option value="side">سبد خرید جانبی</option>
                                                             <option value="mini">سبد خرید کوچک</option>
+                                                            <option value="link">لینک به صفحه‌ی سبد</option>
                                                         </select>
                                                     </div>
                                                 </div>
 
+                                                {{-- ۲۰۲۶-۱۲-۰۸ — از «سبد خرید» هدر (header-cart) ادغام‌شده: کلیک مستقیم به صفحه‌ی سبد، بدون پنل.
+                                                     خالی = آدرس واقعی صفحه‌ی سبد فروشگاه. --}}
+                                                <template x-if="selected.content.cartType === 'link'">
+                                                    <div class="pb-field">
+                                                        <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                            <label class="pb-label" style="margin:0">لینک سبد خرید</label>
+                                                            <input type="text" class="pb-input" style="width:140px;direction:ltr" x-model="selected.content.cartUrl" placeholder="/cart">
+                                                        </div>
+                                                    </div>
+                                                </template>
+
+                                                <template x-if="selected.content.cartType !== 'link'">
+                                                <div>
                                                 <!-- باز کردن سبد خرید -->
                                                 <div class="pb-field">
                                                     <div class="pb-row" style="justify-content:space-between;align-items:center">
@@ -6068,6 +5776,8 @@
                                                         </div>
                                                     </div>
                                                 </div>
+                                                </div>
+                                                </template>
                                             </div>
                                         </template>
 
@@ -6275,7 +5985,7 @@
                                                          @click="selected.content.slides.forEach((s,i)=> s._open = (i===si ? !s._open : false))">
                                                         <span style="font-size:12px;font-weight:600;color:#374151" x-text="sl.title || ('اسلاید ' + (si+1))"></span>
                                                         <div style="display:flex;align-items:center;gap:10px">
-                                                            <button type="button" @click.stop="var copy=JSON.parse(JSON.stringify(sl)); copy.id='s'+Date.now(); copy._open=false; selected.content.slides.splice(si+1,0,copy)" title="کپی" style="background:none;border:none;color:#64748b;cursor:pointer;font-size:13px;padding:0"><i class="ti ti-copy"></i></button>
+                                                            <button type="button" @click.stop="const copy=JSON.parse(JSON.stringify(sl)); copy.id='s'+Date.now(); copy._open=false; selected.content.slides.splice(si+1,0,copy)" title="کپی" style="background:none;border:none;color:#64748b;cursor:pointer;font-size:13px;padding:0"><i class="ti ti-copy"></i></button>
                                                             <button type="button" @click.stop="selected.content.slides.splice(si,1)" title="حذف" style="background:none;border:none;color:#dc2626;cursor:pointer;font-size:15px;padding:0">✕</button>
                                                         </div>
                                                     </div>
@@ -7781,7 +7491,11 @@
                                             </div>
                                             <div style="flex:1">
                                                 <label class="pb-label">لینک دکمه</label>
-                                                <input type="text" class="pb-input" x-model="selected.content.btnUrl" placeholder="https://...">
+                                                <div style="display:flex;gap:6px;align-items:center">
+                                                    <input type="text" class="pb-input" style="flex:1;min-width:0" x-model="selected.content.btnUrl" placeholder="https://...">
+                                                    @include('artmentor::partials.widget-settings._link_action', ['path' => 'content.btnUrl'])
+                                                </div>
+                                                @include('artmentor::partials.widget-settings._link_action', ['path' => 'content.btnUrl', 'part' => 'note'])
                                             </div>
                                         </div>
                                         <div class="pb-row">
@@ -7866,6 +7580,9 @@
                                 <!-- ══ PORTFOLIO (نمونه کار) ══ — فایل مستقل (قانون ۴.۷) -->
                                 @include('artmentor::partials.widget-settings.portfolio')
 
+                                {{-- تب‌بندی/آکاردئون/کاروسل تودرتو — تب محتوا، فایل مستقل (قانون ۴.۷) --}}
+                                @include('artmentor::partials.widget-settings.nested')
+
                                 {{-- ویجت‌های «جلوه‌های تعاملی» — هر کدام فایل مستقل (قانون ۴.۷) --}}
                                 @include('artmentor::partials.widget-settings.scroll-sequence')
                                 @include('artmentor::partials.widget-settings.gallery-3d')
@@ -7877,6 +7594,26 @@
                                 @include('artmentor::partials.widget-settings.aparat-video')
                                 @include('artmentor::partials.widget-settings.post-parts')
                                 @include('artmentor::partials.widget-settings.language-switcher')
+                                {{-- «دکمه‌های اشتراک‌گذاری» و «ناوبری نوشته» (۲۰۲۶-۱۲-۰۹) — هر دو تب در همان فایل ($tab) --}}
+                                @include('artmentor::partials.widget-settings.share-buttons', ['tab' => 'content'])
+                                @include('artmentor::partials.widget-settings.post-navigation', ['tab' => 'content'])
+                                {{-- «پاپ‌آپ» (۲۰۲۶-۱۲-۰۹) — هر دو تب در همان فایل ($tab) --}}
+                                @include('artmentor::partials.widget-settings.popup', ['tab' => 'content'])
+                                {{-- «پنل کناری» (Off-Canvas المنتور، ۲۰۲۶-۱۲-۰۹) — هر دو تب در همان فایل ($tab) --}}
+                                @include('artmentor::partials.widget-settings.off-canvas', ['tab' => 'content'])
+                                @include('artmentor::partials.widget-settings.media-carousel', ['tab' => 'content'])
+                                {{-- «منو» (mega-menu؛ Menu تودرتوی المنتور، ۲۰۲۶-۱۲-۰۹) — هر دو تب در همان فایل ($tab) --}}
+                                @include('artmentor::partials.widget-settings.mega-menu', ['tab' => 'content'])
+                                {{-- «فیلتر طبقه‌بندی» (Taxonomy Filter المنتور، ۲۰۲۶-۱۲-۰۹) — هر دو تب در همان فایل ($tab) --}}
+                                @include('artmentor::partials.widget-settings.taxonomy-filter', ['tab' => 'content'])
+                                {{-- ویجت‌های «محصول» (قالب تک‌محصول) — هر کدام فایل مستقل، هر دو تب در همان فایل ($tab) --}}
+                                @include('artmentor::partials.widget-settings.product-images', ['tab' => 'content'])
+                                @include('artmentor::partials.widget-settings.product-price', ['tab' => 'content'])
+                                @include('artmentor::partials.widget-settings.product-rating', ['tab' => 'content'])
+                                @include('artmentor::partials.widget-settings.product-stock', ['tab' => 'content'])
+                                @include('artmentor::partials.widget-settings.product-meta', ['tab' => 'content'])
+                                @include('artmentor::partials.widget-settings.product-attributes', ['tab' => 'content'])
+                                @include('artmentor::partials.widget-settings.product-tabs', ['tab' => 'content'])
 
                                 <!-- ══ TESTIMONIAL CAROUSEL ══ -->
                                 <template x-if="selected.widget === 'testimonial-carousel'">
@@ -8181,10 +7918,17 @@
                                      از /api/builder/menus) انتخاب می‌شه، نه یک باکس متنی. -->
                                 <template x-if="selected.widget === 'nav-menu'">
                                     <div class="pb-accordion-body" style="border-top:1px solid #f1f5f9">
+                                        {{-- ۲۰۲۶-۱۲-۰۹ — عکس‌های پنل المنتور کاربر (Capture36-46): Menu Name = aria-label خودِ <nav> --}}
                                         <div class="pb-field">
                                             <div style="display:flex;align-items:center;justify-content:space-between">
+                                                <label class="pb-label" style="margin:0">نام منو</label>
+                                                <input type="text" class="pb-input" style="width:150px;flex:none" placeholder="منو" x-model="selected.content.menuName">
+                                            </div>
+                                        </div>
+                                        <div class="pb-field" style="margin-top:8px">
+                                            <div style="display:flex;align-items:center;justify-content:space-between">
                                                 <label class="pb-label" style="margin:0">منو</label>
-                                                <select class="pb-input pb-select" style="width:auto" x-model="selected.content.menuLocation">
+                                                <select class="pb-input pb-select" style="width:150px;flex:none" x-model="selected.content.menuLocation">
                                                     <template x-for="m in menus" :key="m.location">
                                                         <option :value="m.location" x-text="m.name"></option>
                                                     </template>
@@ -8193,16 +7937,16 @@
                                                     </template>
                                                 </select>
                                             </div>
-                                            <div style="font-size:11px;color:#94a3b8;margin-top:4px">برای مدیریت منوهای خود به صفحه‌ی منوها بروید</div>
+                                            <div style="font-size:11px;color:#94a3b8;margin-top:4px">برای مدیریت منوهای خود به صفحه منوها بروید.</div>
                                         </div>
                                         <div class="pb-field" style="margin-top:8px">
                                             <div style="display:flex;align-items:center;justify-content:space-between">
-                                                <label class="pb-label" style="margin:0">طرح‌بندی</label>
-                                                <div class="pb-btn-group">
-                                                    <button :class="{active: selected.content.layout==='horizontal'}" @click="selected.content.layout='horizontal'">افقی</button>
-                                                    <button :class="{active: selected.content.layout==='vertical'}" @click="selected.content.layout='vertical'">عمودی</button>
-                                                    <button :class="{active: selected.content.layout==='dropdown'}" @click="selected.content.layout='dropdown'">کشویی</button>
-                                                </div>
+                                                <label class="pb-label" style="margin:0">طرح بندی</label>
+                                                <select class="pb-input pb-select" style="width:150px;flex:none" x-model="selected.content.layout">
+                                                    <option value="horizontal">افقی</option>
+                                                    <option value="vertical">عمودی</option>
+                                                    <option value="dropdown">کرکره‌ای</option>
+                                                </select>
                                             </div>
                                         </div>
                                         <div class="pb-field" style="margin-top:8px">
@@ -8218,14 +7962,14 @@
                                         </div>
                                         <div class="pb-field" style="margin-top:8px">
                                             <div style="display:flex;align-items:center;justify-content:space-between">
-                                                <label class="pb-label" style="margin:0">اشاره‌گر</label>
-                                                <select class="pb-input pb-select" style="width:auto" x-model="selected.content.pointer">
-                                                    <option value="none">هیچ</option>
-                                                    <option value="underline">زیرخط</option>
-                                                    <option value="overline">روخط</option>
-                                                    <option value="double-line">دوخط</option>
-                                                    <option value="framed">قاب‌دار</option>
-                                                    <option value="background">پس‌زمینه</option>
+                                                <label class="pb-label" style="margin:0">اشارگر</label>
+                                                <select class="pb-input pb-select" style="width:150px;flex:none" x-model="selected.content.pointer">
+                                                    <option value="none">هیچکدام</option>
+                                                    <option value="underline">زیر خط</option>
+                                                    <option value="overline">رو خط دار</option>
+                                                    <option value="double-line">خط دو</option>
+                                                    <option value="framed">قاب شده</option>
+                                                    <option value="background">پیش زمینه</option>
                                                     <option value="text">متن</option>
                                                 </select>
                                             </div>
@@ -8236,9 +7980,10 @@
                                         <div class="pb-field" style="margin-top:8px">
                                             <div style="display:flex;align-items:center;justify-content:space-between">
                                                 <label class="pb-label" style="margin:0">انیمیشن</label>
-                                                <select class="pb-input pb-select" style="width:auto" x-model="selected.content.pointerAnimation">
+                                                <select class="pb-input pb-select" style="width:150px;flex:none" x-model="selected.content.pointerAnimation">
                                                     <template x-for="opt in pointerAnimationOptions(selected.content.pointer)" :key="opt.value">
-                                                        <option :value="opt.value" x-text="opt.label"></option>
+                                                        {{-- گزینه‌ها با x-for بعد از x-model ساخته می‌شوند ⇒ بدون :selected همیشه اولی («محو شدن») دیده می‌شد --}}
+                                                        <option :value="opt.value" x-text="opt.label" :selected="opt.value === selected.content.pointerAnimation"></option>
                                                     </template>
                                                 </select>
                                             </div>
@@ -8248,7 +7993,7 @@
                                         آیکون + یک دکمه‌ی «غیرفعال» جدا، دقیقاً مثل اسکرین‌شات. -->
                                         <div class="pb-field" style="margin-top:8px">
                                             <div style="display:flex;align-items:center;justify-content:space-between">
-                                                <label class="pb-label" style="margin:0">شاخص ساب‌منو</label>
+                                                <label class="pb-label" style="margin:0">شاخص ساب منو</label>
                                                 <div style="display:flex;align-items:center;gap:6px">
                                                     <button type="button" title="انتخاب آیکون"
                                                             style="width:28px;height:28px;border:1px solid #e5e7eb;border-radius:6px;display:flex;align-items:center;justify-content:center;background:#f8fafc;cursor:pointer"
@@ -8271,7 +8016,7 @@
 
                                         <!-- کارکردهای موبایل — هدر بخش/جداکننده‌ی بصری (نه فیلد)،
                                         دقیقاً مثل اسکرین‌شات واقعی المنتور. -->
-                                        <div style="margin-top:16px;padding-top:12px;border-top:1px solid #f1f5f9;font-size:12px;font-weight:700;color:#374151">کارکردهای موبایل</div>
+                                        <div style="margin-top:16px;padding-top:12px;border-top:1px solid #f1f5f9;font-size:12px;font-weight:700;color:#374151">کرکره‌ای موبایل</div>
 
                                         <!-- «کشویی» همیشه مستقل از breakpoint جمع‌شده‌ست (طبق
                                         رفتار واقعی المنتور) — این فیلد فقط برای افقی/عمودی
@@ -8280,30 +8025,31 @@
                                         <div class="pb-field" style="margin-top:10px">
                                             <div style="display:flex;align-items:center;justify-content:space-between">
                                                 <label class="pb-label" style="margin:0">نقطه انفصال</label>
-                                                <select class="pb-input pb-select" style="width:auto" x-model="selected.content.breakpoint">
-                                                    <option value="mobile">موبایل</option>
-                                                    <option value="tablet">تبلت</option>
-                                                    <option value="none">هیچ‌کدام</option>
+                                                <select class="pb-input pb-select" style="width:150px;flex:none" x-model="selected.content.breakpoint">
+                                                    <option value="mobile">حالت عمودی موبایل (&gt; 767px)</option>
+                                                    <option value="tablet">حالت عمودی تبلت (&gt; 1024px)</option>
+                                                    <option value="none">هیچکدام</option>
                                                 </select>
                                             </div>
                                         </div>
                                         </template>
                                         <div class="pb-field" style="margin-top:8px">
                                             <div style="display:flex;align-items:center;justify-content:space-between">
-                                                <label class="pb-label" style="margin:0">تمام‌عرض</label>
+                                                <label class="pb-label" style="margin:0">تمام عرض</label>
                                                 <label class="pb-toggle"><input type="checkbox" x-model="selected.content.toggleFullWidth"><span class="pb-toggle-slider"></span></label>
                                             </div>
-                                            <div style="font-size:11px;color:#94a3b8;margin-top:4px">برای تمام‌عرض کردن پنل منو در موبایل روشن کنید</div>
+                                            <div style="font-size:11px;color:#94a3b8;margin-top:4px">برای تمام عرض کردن منوی کرکره‌ای روشن کنید.</div>
                                         </div>
                                         {{-- ۲۰۲۶-۱۱-۰۸ — «حالت منوی موبایل»: کشویی زیر سربرگ | کشوی کناری (فایل مستقل) --}}
                                         @include('artmentor::partials.widget-settings.nav-menu-drawer')
                                         <div class="pb-field" style="margin-top:8px">
                                             <div style="display:flex;align-items:center;justify-content:space-between">
                                                 <label class="pb-label" style="margin:0">چینش متن</label>
-                                                <select class="pb-input pb-select" style="width:auto" x-model="selected.content.mobileItemAlign">
-                                                    <option value="right">راست</option>
+                                                <select class="pb-input pb-select" style="width:150px;flex:none" x-model="selected.content.mobileItemAlign">
+                                                    {{-- المنتور: «ستون کناری» (کنار شروع سطر = راست در RTL) / «وسط»؛ «چپ» فقط برای داده‌ی قدیمی --}}
+                                                    <option value="right">ستون کناری</option>
                                                     <option value="center">وسط</option>
-                                                    <option value="left">چپ</option>
+                                                    <template x-if="selected.content.mobileItemAlign === 'left'"><option value="left">چپ</option></template>
                                                 </select>
                                             </div>
                                         </div>
@@ -8312,9 +8058,20 @@
                                         فیلد)؛ زیرش تب‌های عادی/هاور/فعال فقط روی آیکون + رنگِ
                                         خودِ دکمه‌ی همبرگر اثر می‌ذارن — کاملاً مستقل از رنگ
                                         لینک‌های منو (که در تب استایل کنترل می‌شن). -->
-                                        <div style="margin-top:16px;padding-top:12px;border-top:1px solid #f1f5f9;font-size:12px;font-weight:700;color:#374151">دکمه تغییر</div>
+                                        {{-- المنتور: «دکمه تغییر» یک دراپ‌داون است (هیچکدام = منوی کرکره‌ای بدون دکمه، همیشه باز) --}}
+                                        <div class="pb-field" style="margin-top:8px">
+                                            <div style="display:flex;align-items:center;justify-content:space-between">
+                                                <label class="pb-label" style="margin:0">دکمه تغییر</label>
+                                                <select class="pb-input pb-select" style="width:150px;flex:none" x-model="selected.content.toggleButton">
+                                                    <option value="none">هیچکدام</option>
+                                                    <option value="burger">همبرگر</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <template x-if="(selected.content.toggleButton ?? 'burger') !== 'none'">
+                                        <div>
                                         <div class="pb-state-tabs" style="width:100%;margin-top:10px">
-                                            <button :class="{active: stateTab.navMenuToggle==='normal'}" @click="stateTab.navMenuToggle='normal'">عادی</button>
+                                            <button :class="{active: stateTab.navMenuToggle==='normal'}" @click="stateTab.navMenuToggle='normal'">نرمال</button>
                                             <button :class="{active: stateTab.navMenuToggle==='hover'}" @click="stateTab.navMenuToggle='hover'">هاور</button>
                                             <button :class="{active: stateTab.navMenuToggle==='active'}" @click="stateTab.navMenuToggle='active'">فعال</button>
                                         </div>
@@ -8410,7 +8167,7 @@
                                         باشه، جای خودِ دکمه‌ی همبرگر ثابته). -->
                                         <div class="pb-field" style="margin-top:8px">
                                             <div style="display:flex;align-items:center;justify-content:space-between">
-                                                <label class="pb-label" style="margin:0">ترازبندی دکمه</label>
+                                                <label class="pb-label" style="margin:0">ترازبندی تاگل</label>
                                                 <div class="pb-btn-group pb-btn-group-icons">
                                                     <button :class="{active: selected.content.toggleAlign==='right'}" @click="selected.content.toggleAlign='right'" title="راست"><i class="mdi mdi-format-align-right"></i></button>
                                                     <button :class="{active: selected.content.toggleAlign==='center'}" @click="selected.content.toggleAlign='center'" title="وسط"><i class="mdi mdi-format-align-center"></i></button>
@@ -8418,75 +8175,14 @@
                                                 </div>
                                             </div>
                                         </div>
+                                        </div>
+                                        </template>
                                     </div>
                                 </template>
 
                                 <!-- search-bar -->
-                                <template x-if="selected.widget === 'search-bar'">
-                                    <div class="pb-accordion-body" style="border-top:1px solid #f1f5f9">
-                                        <div class="pb-field">
-                                            <label class="pb-label">placeholder</label>
-                                            <input type="text" class="pb-input" x-model="selected.content.placeholder" placeholder="جستجو کنید...">
-                                        </div>
-                                        <div class="pb-field">
-                                            <label class="pb-label">آدرس جستجو</label>
-                                            <input type="text" class="pb-input" x-model="selected.content.action" placeholder="/search">
-                                        </div>
-                                        <div class="pb-field">
-                                            <label class="pb-label">نام پارامتر</label>
-                                            <input type="text" class="pb-input" x-model="selected.content.paramName" placeholder="q">
-                                        </div>
-                                        <div class="pb-row">
-                                            <div style="flex:1">
-                                                <label class="pb-label">رنگ پس‌زمینه</label>
-                                                <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="`background:${selected.content.bgColor||'#f1f5f9'}`" @click.stop="openColorPicker($event, ()=>selected.content.bgColor, v=>selected.content.bgColor=v)"></button></div>
-                                            </div>
-                                            <div style="flex:1">
-                                                <label class="pb-label">رنگ آیکون</label>
-                                                <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="`background:${selected.content.iconColor||'#1967d2'}`" @click.stop="openColorPicker($event, ()=>selected.content.iconColor, v=>selected.content.iconColor=v)"></button></div>
-                                            </div>
-                                        </div>
-                                        <div class="pb-field" style="margin-top:8px">
-                                            <label class="pb-label">عرض (px یا %)</label>
-                                            <input type="text" class="pb-input" x-model="selected.content.width" placeholder="100%">
-                                        </div>
-                                        <div class="pb-field">
-                                            <label class="pb-label">شعاع گوشه (px)</label>
-                                            <input type="number" class="pb-input" x-model.number="selected.content.borderRadius" min="0" max="50">
-                                        </div>
-                                    </div>
-                                </template>
-
-                                <!-- header-cart -->
-                                <template x-if="selected.widget === 'header-cart'">
-                                    <div class="pb-accordion-body" style="border-top:1px solid #f1f5f9">
-                                        <div class="pb-field">
-                                            <label class="pb-label">لینک سبد خرید</label>
-                                            <input type="text" class="pb-input" x-model="selected.content.cartUrl" placeholder="/cart">
-                                        </div>
-                                        <div class="pb-row">
-                                            <div style="flex:1">
-                                                <label class="pb-label">رنگ آیکون</label>
-                                                <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="`background:${selected.content.iconColor||'#1e293b'}`" @click.stop="openColorPicker($event, ()=>selected.content.iconColor, v=>selected.content.iconColor=v)"></button></div>
-                                            </div>
-                                            <div style="flex:1">
-                                                <label class="pb-label">رنگ badge</label>
-                                                <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="`background:${selected.content.badgeColor||'#1967d2'}`" @click.stop="openColorPicker($event, ()=>selected.content.badgeColor, v=>selected.content.badgeColor=v)"></button></div>
-                                            </div>
-                                        </div>
-                                        <div class="pb-field" style="margin-top:8px">
-                                            <label class="pb-label">اندازه آیکون (px)</label>
-                                            <input type="number" class="pb-input" x-model.number="selected.content.iconSize" min="16" max="48">
-                                        </div>
-                                        <div class="pb-field">
-                                            <label class="pb-label">نمایش متن «سبد خرید»</label>
-                                            <div class="pb-row" style="align-items:center;gap:8px;margin:0">
-                                                <label class="pb-toggle"><input type="checkbox" x-model="selected.content.showLabel"><span class="pb-toggle-slider"></span></label>
-                                                <span style="font-size:12px;color:#374151">نمایش متن</span>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </template>
+                                {{-- «جستجو» (ارتقای «نوار جستجو» به Search المنتور با نتایج زنده، ۲۰۲۶-۱۲-۰۹) — هر دو تب در همان فایل ($tab) --}}
+                                @include('artmentor::partials.widget-settings.search-bar', ['tab' => 'content'])
 
                                 <!-- header-button -->
                                 <template x-if="selected.widget === 'header-button'">
@@ -8497,7 +8193,11 @@
                                         </div>
                                         <div class="pb-field">
                                             <label class="pb-label">لینک</label>
-                                            <input type="text" class="pb-input" x-model="selected.content.url" placeholder="#">
+                                            <div style="display:flex;gap:6px;align-items:center">
+                                                <input type="text" class="pb-input" style="flex:1;min-width:0" x-model="selected.content.url" placeholder="#">
+                                                @include('artmentor::partials.widget-settings._link_action', ['path' => 'content.url'])
+                                            </div>
+                                            @include('artmentor::partials.widget-settings._link_action', ['path' => 'content.url', 'part' => 'note'])
                                         </div>
                                         <div class="pb-field">
                                             <label class="pb-label">هدف</label>
@@ -9488,13 +9188,31 @@
 
                         <!-- ═══ STYLE TAB ═══ -->
                         <template x-if="activeTab === 'style'">
-                            <div>
+                            <div data-pb-style-root>
                                 {{-- طبق قانون ۴.۷ RULES.md — پنل استایل این ویجت به فایل
                                      مستقل منتقل شده (جدا از price-table.blade.php که فقط
                                      تب محتواست). --}}
                                 @include('artmentor::partials.widget-settings.price-table-style')
                                 {{-- «نمونه کار» — تب استایل، فایل مستقل (قانون ۴.۷) --}}
                                 @include('artmentor::partials.widget-settings.portfolio-style')
+                                {{-- تب‌بندی/آکاردئون/کاروسل تودرتو — تب استایل --}}
+                                @include('artmentor::partials.widget-settings.nested-style')
+                                {{-- ویجت‌های «محصول» — تب استایل --}}
+                                @include('artmentor::partials.widget-settings.product-images', ['tab' => 'style'])
+                                @include('artmentor::partials.widget-settings.product-price', ['tab' => 'style'])
+                                @include('artmentor::partials.widget-settings.product-rating', ['tab' => 'style'])
+                                @include('artmentor::partials.widget-settings.product-stock', ['tab' => 'style'])
+                                @include('artmentor::partials.widget-settings.product-meta', ['tab' => 'style'])
+                                @include('artmentor::partials.widget-settings.product-attributes', ['tab' => 'style'])
+                                @include('artmentor::partials.widget-settings.product-tabs', ['tab' => 'style'])
+                                @include('artmentor::partials.widget-settings.share-buttons', ['tab' => 'style'])
+                                @include('artmentor::partials.widget-settings.post-navigation', ['tab' => 'style'])
+                                @include('artmentor::partials.widget-settings.popup', ['tab' => 'style'])
+                                @include('artmentor::partials.widget-settings.off-canvas', ['tab' => 'style'])
+                                @include('artmentor::partials.widget-settings.media-carousel', ['tab' => 'style'])
+                                @include('artmentor::partials.widget-settings.mega-menu', ['tab' => 'style'])
+                                @include('artmentor::partials.widget-settings.taxonomy-filter', ['tab' => 'style'])
+                                @include('artmentor::partials.widget-settings.search-bar', ['tab' => 'style'])
 
                                 <!-- Form — اولین آکاردئون «فرم» (۲۰۲۶-۰۹-۲۷). آیکون‌های
                                      «افزودن برچسب پویا» کنار باکس‌های رنگ عمداً بدون
@@ -12120,36 +11838,6 @@
                                         </div>
                                     </template>
 
-                                    <div class="pb-accordion-header" @click="toggleSection('richtextLinkColor')">
-                                        <span>رنگ لینک‌ها</span>
-                                        <span x-text="activeSidebarSections.richtextLinkColor ? '▲' : '▼'"></span>
-                                    </div>
-                                    <template x-if="activeSidebarSections.richtextLinkColor">
-                                        <div class="pb-accordion-body">
-                                            <div class="pb-field">
-                                                <div style="display:flex;align-items:center;justify-content:space-between">
-                                                    <label class="pb-label" style="margin:0">رنگ عادی</label>
-                                                    <div class="pb-color-row">
-                                                        <button type="button" class="pb-color-preview" :style="(selected.content.linkColor ? `background-color:${selected.content.linkColor};background-image:none` : 'background-color:transparent')" @click.stop="openColorPicker($event, ()=>selected.content.linkColor, v=>selected.content.linkColor=v)"></button>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            <div class="pb-field">
-                                                <div style="display:flex;align-items:center;justify-content:space-between">
-                                                    <label class="pb-label" style="margin:0">رنگ هاور</label>
-                                                    <div class="pb-color-row">
-                                                        <button type="button" class="pb-color-preview" :style="(selected.content.linkHoverColor ? `background-color:${selected.content.linkHoverColor};background-image:none` : 'background-color:transparent')" @click.stop="openColorPicker($event, ()=>selected.content.linkHoverColor, v=>selected.content.linkHoverColor=v)"></button>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            <div class="pb-field">
-                                                <div style="display:flex;align-items:center;justify-content:space-between">
-                                                    <label class="pb-label" style="margin:0">مدت گذار (ms)</label>
-                                                    <input type="number" class="pb-input" style="width:auto" min="0" step="50" x-model.number="selected.content.linkHoverTransitionDuration">
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </template>
 
                                     <div class="pb-field" style="border-top:1px solid #f1f5f9;padding-top:8px">
                                         <div style="display:flex;align-items:center;justify-content:space-between">
@@ -12586,164 +12274,6 @@
                                         </div>
                                     </template>
 
-                                    <!-- حاشیه — کپی از بخش «حاشیه»ی تب پیشرفته‌ی ویجت عنوان
-                                         (2026-08-23)، با یک استثنای صریح: زیربخش «انحنای
-                                         حاشیه» کپی نشد چون دکمه از قبل فیلد ساده‌ی خودش
-                                         («انحنا (px)»، content.borderRadius) رو داره —
-                                         همون تصمیمی که برای «سایز» در تایپوگرافی گرفته
-                                         شد، اینجا هم عیناً تکرار شد. برخلاف heading، این
-                                         بخش روی خودِ باکس دکمه (تگ <span>/<a>) اعمال میشه
-                                         نه روی wrapper نامرئی تمام‌عرض — رندررها
-                                         (generateWidgetStyle/renderWidgetHTML در JS،
-                                         pbRenderWidget/pbBuildCustomCss در PHP) طبق همین
-                                         منطق جدا شدن. کلید toggleSection از «border» عمومی
-                                         به «buttonBorder» تغییر کرد (2026-09-09) — چون
-                                         «border» با آکاردئون عمومیِ کانتینر/heading-advanced
-                                         تصادم داشت و باعث می‌شد قانون «فقط یک آکاردئون
-                                         هم‌گروه باز» سیبلینگ‌های واقعی (تایپوگرافی/سایه‌متن
-                                         دکمه) رو نبنده. stateTab.border (حالت عادی/هاور)
-                                         عمداً دست‌نخورده موند — اون یک نگرانی کاملاً جداست. -->
-                                    <div class="pb-accordion-header" @click="toggleSection('buttonBorder')">
-                                        <span>حاشیه</span>
-                                        <span x-text="activeSidebarSections.buttonBorder ? '▲' : '▼'"></span>
-                                    </div>
-                                    <template x-if="activeSidebarSections.buttonBorder">
-                                        <div class="pb-accordion-body">
-
-                                            <!-- State Switcher -->
-                                            <div class="pb-state-tabs">
-                                                <button :class="{active: stateTab.border==='normal'}" @click="stateTab.border='normal'">عادی</button>
-                                                <button :class="{active: stateTab.border==='hover'}" @click="stateTab.border='hover'">هاور</button>
-                                            </div>
-
-                                            <!-- Border Type -->
-                                            <div class="pb-field">
-                                                <div class="pb-row" style="justify-content:space-between;align-items:center">
-                                                    <label class="pb-label" style="margin:0">نوع حاشیه</label>
-                                                    <select class="pb-input pb-select" style="width:auto;min-width:130px"
-                                                            :value="(stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).type"
-                                                            @change="(stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).type=$event.target.value">
-                                                        <option value="none">پیش‌فرض</option>
-                                                        <option value="solid">توپر</option>
-                                                        <option value="dashed">خط‌چین</option>
-                                                        <option value="dotted">نقطه‌چین</option>
-                                                        <option value="double">دوخطی</option>
-                                                        <option value="groove">شیاردار</option>
-                                                        <option value="ridge">برجسته</option>
-                                                    </select>
-                                                </div>
-                                            </div>
-
-                                            <!-- Color + Width (when type !== none) -->
-                                            <template x-if="(stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).type !== 'none'">
-                                                <div>
-                                                    <div class="pb-field" style="display:flex;align-items:center;justify-content:space-between">
-                                                        <label class="pb-label" style="margin:0">رنگ حاشیه</label>
-                                                        <button type="button" class="pb-color-preview"
-                                                                :style="((stateTab.border==='hover'?selected.style.borderHover:selected.style.border).color ? `background-color:${(stateTab.border==='hover'?selected.style.borderHover:selected.style.border).color};background-image:none` : 'background-color:transparent')"
-                                                                @click.stop="openColorPicker($event, ()=>(stateTab.border==='hover'?selected.style.borderHover:selected.style.border).color, v=>(stateTab.border==='hover'?selected.style.borderHover:selected.style.border).color=v)"></button>
-                                                    </div>
-                                                    <div class="pb-field">
-                                                        <div class="pb-row" style="justify-content:space-between;align-items:center;margin-bottom:4px">
-                                                            <label class="pb-label" style="margin:0">ضخامت</label>
-                                                            <button class="pb-link-btn" :class="{ active: (stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).width.linked }"
-                                                                    @click="(stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).width.linked = !(stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).width.linked"
-                                                                    :title="linkTooltip((stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).width.linked)"
-                                                                    :aria-label="linkTooltip((stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).width.linked)">
-                                                                <i class="mdi mdi-vector-link" aria-hidden="true"></i>
-                                                            </button>
-                                                        </div>
-                                                        <div class="pb-4-grid">
-                                                            <input type="number" class="pb-input" min="0"
-                                                                   :value="(stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).width.top"
-                                                                   @input="const b=stateTab.border==='hover'?selected.style.borderHover:selected.style.border; b.width.top=+$event.target.value; if(b.width.linked){b.width.right=b.width.top;b.width.bottom=b.width.top;b.width.left=b.width.top;}">
-                                                            <input type="number" class="pb-input" min="0"
-                                                                   :value="(stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).width.right"
-                                                                   @input="const b=stateTab.border==='hover'?selected.style.borderHover:selected.style.border; b.width.right=+$event.target.value; if(b.width.linked){b.width.top=b.width.right;b.width.bottom=b.width.right;b.width.left=b.width.right;}">
-                                                            <input type="number" class="pb-input" min="0"
-                                                                   :value="(stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).width.bottom"
-                                                                   @input="const b=stateTab.border==='hover'?selected.style.borderHover:selected.style.border; b.width.bottom=+$event.target.value; if(b.width.linked){b.width.top=b.width.bottom;b.width.right=b.width.bottom;b.width.left=b.width.bottom;}">
-                                                            <input type="number" class="pb-input" min="0"
-                                                                   :value="(stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).width.left"
-                                                                   @input="const b=stateTab.border==='hover'?selected.style.borderHover:selected.style.border; b.width.left=+$event.target.value; if(b.width.linked){b.width.top=b.width.left;b.width.right=b.width.left;b.width.bottom=b.width.left;}">
-                                                        </div>
-                                                        <div class="pb-4-grid-labels"><span>بالا</span><span>راست</span><span>پایین</span><span>چپ</span></div>
-                                                    </div>
-                                                </div>
-                                            </template>
-
-                                            <!-- Shadow (nested within Border) -->
-                                            <div style="border-top:1px solid #f1f5f9;margin-top:12px;padding-top:12px">
-                                                <div class="pb-field">
-                                                    <div class="pb-row" style="justify-content:space-between;align-items:center">
-                                                        <label class="pb-label" style="margin:0;font-weight:600">سایه جعبه</label>
-                                                        <label class="pb-toggle" style="display:inline-block">
-                                                            <input type="checkbox"
-                                                                   :checked="stateTab.shadow==='hover' ? selected.style.shadowHover.enabled : selected.style.shadow.enabled"
-                                                                   @change="stateTab.shadow==='hover' ? selected.style.shadowHover.enabled=$event.target.checked : selected.style.shadow.enabled=$event.target.checked">
-                                                            <span class="pb-toggle-slider"></span>
-                                                        </label>
-                                                    </div>
-                                                </div>
-                                                <template x-if="stateTab.shadow==='hover' ? selected.style.shadowHover.enabled : selected.style.shadow.enabled">
-                                                    <div>
-                                                        <!-- Shadow State Switcher -->
-                                                        <div class="pb-state-tabs">
-                                                            <button :class="{active: stateTab.shadow==='normal'}" @click="stateTab.shadow='normal'">عادی</button>
-                                                            <button :class="{active: stateTab.shadow==='hover'}" @click="stateTab.shadow='hover'">هاور</button>
-                                                        </div>
-                                                        <!-- X Y Blur Spread -->
-                                                        <div class="pb-row">
-                                                            <div style="flex:1">
-                                                                <label class="pb-label">X</label>
-                                                                <input type="number" class="pb-input"
-                                                                       :value="stateTab.shadow==='hover' ? selected.style.shadowHover.x : selected.style.shadow.x"
-                                                                       @input="const v=$event.target.value===''?'':+$event.target.value; if(stateTab.shadow==='hover'){selected.style.shadowHover.x=v}else{selected.style.shadow.x=v}">
-                                                            </div>
-                                                            <div style="flex:1">
-                                                                <label class="pb-label">Y</label>
-                                                                <input type="number" class="pb-input"
-                                                                       :value="stateTab.shadow==='hover' ? selected.style.shadowHover.y : selected.style.shadow.y"
-                                                                       @input="const v=$event.target.value===''?'':+$event.target.value; if(stateTab.shadow==='hover'){selected.style.shadowHover.y=v}else{selected.style.shadow.y=v}">
-                                                            </div>
-                                                            <div style="flex:1">
-                                                                <label class="pb-label">Blur</label>
-                                                                <input type="number" class="pb-input" min="0"
-                                                                       :value="stateTab.shadow==='hover' ? selected.style.shadowHover.blur : selected.style.shadow.blur"
-                                                                       @input="const v=$event.target.value===''?'':+$event.target.value; if(stateTab.shadow==='hover'){selected.style.shadowHover.blur=v}else{selected.style.shadow.blur=v}">
-                                                            </div>
-                                                            <div style="flex:1">
-                                                                <label class="pb-label">Spread</label>
-                                                                <input type="number" class="pb-input"
-                                                                       :value="stateTab.shadow==='hover' ? selected.style.shadowHover.spread : selected.style.shadow.spread"
-                                                                       @input="const v=$event.target.value===''?'':+$event.target.value; if(stateTab.shadow==='hover'){selected.style.shadowHover.spread=v}else{selected.style.shadow.spread=v}">
-                                                            </div>
-                                                        </div>
-                                                        <!-- Color (rgba text + swatch) -->
-                                                        <div class="pb-field" style="margin-top:8px;display:flex;align-items:center;justify-content:space-between">
-                                                            <label class="pb-label" style="margin:0">رنگ سایه</label>
-                                                            <button type="button" class="pb-color-preview"
-                                                                    :style="`background:${stateTab.shadow==='hover'?selected.style.shadowHover.color:selected.style.shadow.color}`"
-                                                                    @click.stop="openColorPicker($event, ()=>stateTab.shadow==='hover'?selected.style.shadowHover.color:selected.style.shadow.color, v=>{ stateTab.shadow==='hover'?selected.style.shadowHover.color=v:selected.style.shadow.color=v })"></button>
-                                                        </div>
-                                                        <!-- Inset -->
-                                                        <div class="pb-field">
-                                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
-                                                                <label class="pb-label" style="margin:0">Inset</label>
-                                                                <label class="pb-toggle" style="display:inline-block">
-                                                                    <input type="checkbox"
-                                                                           :checked="stateTab.shadow==='hover' ? selected.style.shadowHover.inset : selected.style.shadow.inset"
-                                                                           @change="stateTab.shadow==='hover' ? selected.style.shadowHover.inset=$event.target.checked : selected.style.shadow.inset=$event.target.checked">
-                                                                    <span class="pb-toggle-slider"></span>
-                                                                </label>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                </template>
-                                            </div>
-
-                                        </div>
-                                    </template>
                                 </div>
                                 </template>
 
@@ -14348,18 +13878,18 @@
                                 </div>
                                 </template>
 
-                                <!-- ادامه ۱۸۹ — تب استایل products-pro: دقیقاً ۲ آکاردئون («طرح»
+                                <!-- ادامه ۱۸۹ — تب استایل «محصولات» (از products-pro، ادغام ۲۰۲۶-۱۲-۰۸): ۲ آکاردئون («طرح»
                                      با ۱۳ ردیف، «چرخ و فلک» با ۶ ردیف)، هرکدوم فقط لیبل + دکمه‌ی
                                      مداد که پاپ‌آپ عمومی استایل همون بخش رو باز می‌کنه
                                      (openPartStyleEditor). x-for روی PART_STYLE_KEYS.layout/
                                      .carousel تا کد ۱۹ باری تکرار نشه. -->
-                                <template x-if="selected.type === 'widget' && selected.widget === 'products-pro'">
+                                <template x-if="selected.type === 'widget' && selected.widget === 'products'">
                                 <div>
-                                    <div class="pb-accordion-header" @click="toggleSection('productsProLayout')">
+                                    <div class="pb-accordion-header" @click="toggleSection('productsLayoutStyle')">
                                         <span>طرح</span>
-                                        <span x-text="activeSidebarSections.productsProLayout ? '▲' : '▼'"></span>
+                                        <span x-text="activeSidebarSections.productsLayoutStyle ? '▲' : '▼'"></span>
                                     </div>
-                                    <template x-if="activeSidebarSections.productsProLayout">
+                                    <template x-if="activeSidebarSections.productsLayoutStyle">
                                         <div class="pb-accordion-body" style="padding-top:2px">
                                             <template x-for="item in PART_STYLE_KEYS.layout" :key="item.key">
                                                 <div style="display:flex;align-items:center;justify-content:space-between;padding:7px 2px;border-bottom:1px solid #f1f5f9">
@@ -14374,11 +13904,13 @@
                                         </div>
                                     </template>
 
-                                    <div class="pb-accordion-header" @click="toggleSection('productsProCarouselStyle')" style="margin-top:6px">
+                                    <template x-if="selected.content.carouselEnabled">
+                                    <div>
+                                    <div class="pb-accordion-header" @click="toggleSection('productsCarouselStyle')" style="margin-top:6px">
                                         <span>چرخ و فلک</span>
-                                        <span x-text="activeSidebarSections.productsProCarouselStyle ? '▲' : '▼'"></span>
+                                        <span x-text="activeSidebarSections.productsCarouselStyle ? '▲' : '▼'"></span>
                                     </div>
-                                    <template x-if="activeSidebarSections.productsProCarouselStyle">
+                                    <template x-if="activeSidebarSections.productsCarouselStyle">
                                         <div class="pb-accordion-body" style="padding-top:2px">
                                             <template x-for="item in PART_STYLE_KEYS.carousel" :key="item.key">
                                                 <div style="display:flex;align-items:center;justify-content:space-between;padding:7px 2px;border-bottom:1px solid #f1f5f9">
@@ -14391,6 +13923,8 @@
                                                 </div>
                                             </template>
                                         </div>
+                                    </template>
+                                    </div>
                                     </template>
                                 </div>
                                 </template>
@@ -17273,23 +16807,15 @@
                                 </div>
                                 </template><!-- /posts style: صفحه‌گذاری -->
 
-                                <!-- Background / Overlay / Border+Shadow / Shape Divider / Global
-                                     Colors (Link Color) — container-only concepts, hidden for the
-                                     heading, richtext, and button widgets (each has its own curated
-                                     Style tab now). Still shared/visible for containers and any other
-                                     widget that hasn't gotten its own curated Style tab yet. -->
-                                <template x-if="!(selected.type === 'widget' && (selected.widget === 'heading' || selected.widget === 'richtext' || selected.widget === 'button' || selected.widget === 'icon' || selected.widget === 'products-pro' || selected.widget === 'add-to-cart'))">
+                                <!-- ۲۰۲۶-۱۲-۰۹ — قانون تب استایل (RULES.md ۳.۵، دستور کاربر، گزینه‌ی «یک قانون برای همه»): بعد از
+                                     آکاردئون‌های خودِ هر ویجت، همیشه پس‌زمینه، روکش پس‌زمینه، حاشیه و جدا کننده؛ «رنگ لینک‌ها» پنجم و
+                                     فقط برای ویجت لینک‌دار (styleKitShows در pagebuilder.js). استثناهای قبلی هر ویجت برداشته شد — تاریخچه:
+                                     CHANGELOG-ARCHIVE.md. اولین آکاردئون باز و فقط یکی باز: openFirstStyleAccordion/toggleSection. -->
+                                <template x-if="selected">
                                 <div>
-                                <!-- Background + Overlay — طبق درخواست صریح کاربر (2026-08-26)
-                                     برای ویجت ویدیو هم مخفی شدن (خودش یه «تصویر پوشش» اختصاصی
-                                     در تب محتوا داره که با این مفهوم عمومی پس‌زمینه/روکش قاطی
-                                     می‌شد)؛ «حاشیه» عمداً بیرون از این exclusion موند — کاربر فقط
-                                     همین دوتا رو خواسته بود حذف بشه، نه حاشیه. ادامه ۱۴۷ — toc
-                                     هم اضافه شد: خودش «رنگ پس‌زمینه» رو در تب محتوا به‌عنوان
-                                     فیلد اختصاصی داره («حالت اولیه» تکراری که کاربر گزارش داد)،
-                                     پس نسخه‌ی عمومی این بخش (که روی style.background می‌نویسه،
-                                     مسیری که رندرر toc اصلاً نمی‌خونه) باید حذف بشه. -->
-                                <template x-if="!(selected.type === 'widget' && (selected.widget === 'video' || selected.widget === 'toc' || selected.widget === 'products-pro'))">
+                                {{-- «جدول قیمت»: پس‌زمینه‌ی خودِ کارت در جای «پس‌زمینه»ی مشترک (تصمیم کاربر ۲۰۲۶-۱۲-۰۹) --}}
+                                @include('artmentor::partials.widget-settings.price-table-style', ['part' => 'background'])
+                                <template x-if="styleKitShows('background')">
                                 <div>
                                 <!-- Background -->
                                 <div class="pb-accordion-header" @click="toggleSection('background')">
@@ -17530,20 +17056,8 @@
                                     </div>
                                 </template>
                                 </div>
-                                </template><!-- /video exclusion (Background only, ادامه ۱۳۵) -->
-                                <!-- ادامه ۱۳۵ — قبلاً «روکش پس‌زمینه» با «پس‌زمینه» توی
-                                     یک exclusion مشترک (فقط ویدیو) بودن. کاربر فقط خواست
-                                     روکش برای فاصله‌گذار (spacer) حذف بشه، نه خودِ
-                                     پس‌زمینه — پس این دو به exclusion جدا شکسته شدن (هم‌سطح،
-                                     نه تودرتو). ادامه ۱۴۲ — همون exclusion برای google-map
-                                     هم اضافه شد (فقط این بخش، «پس‌زمینه» و «جدا کننده»
-                                     عمداً دست‌نخورده موندن). ۲۰۲۶-۰۹-۲۶ — «صفحه‌های فروشگاه»
-                                     (shop-pages) هم اضافه شد: طبق درخواست صریح کاربر، تب استایل
-                                     این ویجت باید فقط «پس‌زمینه»/«حاشیه»/«جدا کننده» رو داشته
-                                     باشه، پس «روکش پس‌زمینه» (همینجا) و «رنگ لینک‌ها» (پایین‌تر)
-                                     مستثنا شدن. ۲۰۲۶-۰۹-۲۷ — ویجت «فرم» هم به همین دلیل
-                                     (طبق درخواست صریح کاربر) اضافه شد. -->
-                                <template x-if="!(selected.type === 'widget' && (selected.widget === 'video' || selected.widget === 'spacer' || selected.widget === 'google-map' || selected.widget === 'posts-list' || selected.widget === 'toc' || selected.widget === 'nav-menu' || selected.widget === 'html' || selected.widget === 'products-pro' || selected.widget === 'product-categories' || selected.widget === 'add-to-cart' || selected.widget === 'shop-pages' || selected.widget === 'form'))">
+                                </template><!-- /پس‌زمینه -->
+                                <template x-if="styleKitShows('overlay')">
                                 <div>
 
                                 <!-- Overlay -->
@@ -17730,8 +17244,10 @@
                                 </template>
 
                                 </div>
-                                </template><!-- /video+spacer exclusion (Overlay only, ادامه ۱۳۵) -->
+                                </template><!-- /روکش پس‌زمینه -->
 
+                                <template x-if="styleKitShows('border')">
+                                <div>
                                 <!-- Border + Shadow (Part A — file 03) -->
                                 <div class="pb-accordion-header" @click="toggleSection('border')">
                                     <span>حاشیه</span>
@@ -17935,12 +17451,173 @@
                                     </div>
                                 </template>
 
-                                <!-- Shape Divider + Global Colors — طبق درخواست صریح کاربر
-                                     (2026-08-26) برای ویجت ویدیو هم مخفی شدن. ادامه ۱۴۶ —
-                                     posts-list هم اضافه شد (کاربر صریح خواست هر سه بخش
-                                     روکش/جدا‌کننده/رنگ‌لینک‌ها حذف بشه، بر خلاف spacer/
-                                     google-map که فقط ۲ تا از این ۳ رو حذف کرده بودن). -->
-                                <template x-if="!(selected.type === 'widget' && (selected.widget === 'video' || selected.widget === 'posts-list' || selected.widget === 'toc' || selected.widget === 'nav-menu' || selected.widget === 'products-pro'))">
+                                </div>
+                                </template>
+                                <!-- «حاشیه»ی دکمه در جای حاشیه‌ی مشترک (همان داده‌ی style.border؛ انحنا از content.borderRadius خودِ دکمه) -->
+                                <template x-if="selected.type === 'widget' && selected.widget === 'button'">
+                                <div>
+                                    <!-- حاشیه — کپی از بخش «حاشیه»ی تب پیشرفته‌ی ویجت عنوان
+                                         (2026-08-23)، با یک استثنای صریح: زیربخش «انحنای
+                                         حاشیه» کپی نشد چون دکمه از قبل فیلد ساده‌ی خودش
+                                         («انحنا (px)»، content.borderRadius) رو داره —
+                                         همون تصمیمی که برای «سایز» در تایپوگرافی گرفته
+                                         شد، اینجا هم عیناً تکرار شد. برخلاف heading، این
+                                         بخش روی خودِ باکس دکمه (تگ <span>/<a>) اعمال میشه
+                                         نه روی wrapper نامرئی تمام‌عرض — رندررها
+                                         (generateWidgetStyle/renderWidgetHTML در JS،
+                                         pbRenderWidget/pbBuildCustomCss در PHP) طبق همین
+                                         منطق جدا شدن. کلید toggleSection از «border» عمومی
+                                         به «buttonBorder» تغییر کرد (2026-09-09) — چون
+                                         «border» با آکاردئون عمومیِ کانتینر/heading-advanced
+                                         تصادم داشت و باعث می‌شد قانون «فقط یک آکاردئون
+                                         هم‌گروه باز» سیبلینگ‌های واقعی (تایپوگرافی/سایه‌متن
+                                         دکمه) رو نبنده. stateTab.border (حالت عادی/هاور)
+                                         عمداً دست‌نخورده موند — اون یک نگرانی کاملاً جداست. -->
+                                    <div class="pb-accordion-header" @click="toggleSection('buttonBorder')">
+                                        <span>حاشیه</span>
+                                        <span x-text="activeSidebarSections.buttonBorder ? '▲' : '▼'"></span>
+                                    </div>
+                                    <template x-if="activeSidebarSections.buttonBorder">
+                                        <div class="pb-accordion-body">
+
+                                            <!-- State Switcher -->
+                                            <div class="pb-state-tabs">
+                                                <button :class="{active: stateTab.border==='normal'}" @click="stateTab.border='normal'">عادی</button>
+                                                <button :class="{active: stateTab.border==='hover'}" @click="stateTab.border='hover'">هاور</button>
+                                            </div>
+
+                                            <!-- Border Type -->
+                                            <div class="pb-field">
+                                                <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                    <label class="pb-label" style="margin:0">نوع حاشیه</label>
+                                                    <select class="pb-input pb-select" style="width:auto;min-width:130px"
+                                                            :value="(stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).type"
+                                                            @change="(stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).type=$event.target.value">
+                                                        <option value="none">پیش‌فرض</option>
+                                                        <option value="solid">توپر</option>
+                                                        <option value="dashed">خط‌چین</option>
+                                                        <option value="dotted">نقطه‌چین</option>
+                                                        <option value="double">دوخطی</option>
+                                                        <option value="groove">شیاردار</option>
+                                                        <option value="ridge">برجسته</option>
+                                                    </select>
+                                                </div>
+                                            </div>
+
+                                            <!-- Color + Width (when type !== none) -->
+                                            <template x-if="(stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).type !== 'none'">
+                                                <div>
+                                                    <div class="pb-field" style="display:flex;align-items:center;justify-content:space-between">
+                                                        <label class="pb-label" style="margin:0">رنگ حاشیه</label>
+                                                        <button type="button" class="pb-color-preview"
+                                                                :style="((stateTab.border==='hover'?selected.style.borderHover:selected.style.border).color ? `background-color:${(stateTab.border==='hover'?selected.style.borderHover:selected.style.border).color};background-image:none` : 'background-color:transparent')"
+                                                                @click.stop="openColorPicker($event, ()=>(stateTab.border==='hover'?selected.style.borderHover:selected.style.border).color, v=>(stateTab.border==='hover'?selected.style.borderHover:selected.style.border).color=v)"></button>
+                                                    </div>
+                                                    <div class="pb-field">
+                                                        <div class="pb-row" style="justify-content:space-between;align-items:center;margin-bottom:4px">
+                                                            <label class="pb-label" style="margin:0">ضخامت</label>
+                                                            <button class="pb-link-btn" :class="{ active: (stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).width.linked }"
+                                                                    @click="(stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).width.linked = !(stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).width.linked"
+                                                                    :title="linkTooltip((stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).width.linked)"
+                                                                    :aria-label="linkTooltip((stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).width.linked)">
+                                                                <i class="mdi mdi-vector-link" aria-hidden="true"></i>
+                                                            </button>
+                                                        </div>
+                                                        <div class="pb-4-grid">
+                                                            <input type="number" class="pb-input" min="0"
+                                                                   :value="(stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).width.top"
+                                                                   @input="const b=stateTab.border==='hover'?selected.style.borderHover:selected.style.border; b.width.top=+$event.target.value; if(b.width.linked){b.width.right=b.width.top;b.width.bottom=b.width.top;b.width.left=b.width.top;}">
+                                                            <input type="number" class="pb-input" min="0"
+                                                                   :value="(stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).width.right"
+                                                                   @input="const b=stateTab.border==='hover'?selected.style.borderHover:selected.style.border; b.width.right=+$event.target.value; if(b.width.linked){b.width.top=b.width.right;b.width.bottom=b.width.right;b.width.left=b.width.right;}">
+                                                            <input type="number" class="pb-input" min="0"
+                                                                   :value="(stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).width.bottom"
+                                                                   @input="const b=stateTab.border==='hover'?selected.style.borderHover:selected.style.border; b.width.bottom=+$event.target.value; if(b.width.linked){b.width.top=b.width.bottom;b.width.right=b.width.bottom;b.width.left=b.width.bottom;}">
+                                                            <input type="number" class="pb-input" min="0"
+                                                                   :value="(stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).width.left"
+                                                                   @input="const b=stateTab.border==='hover'?selected.style.borderHover:selected.style.border; b.width.left=+$event.target.value; if(b.width.linked){b.width.top=b.width.left;b.width.right=b.width.left;b.width.bottom=b.width.left;}">
+                                                        </div>
+                                                        <div class="pb-4-grid-labels"><span>بالا</span><span>راست</span><span>پایین</span><span>چپ</span></div>
+                                                    </div>
+                                                </div>
+                                            </template>
+
+                                            <!-- Shadow (nested within Border) -->
+                                            <div style="border-top:1px solid #f1f5f9;margin-top:12px;padding-top:12px">
+                                                <div class="pb-field">
+                                                    <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                        <label class="pb-label" style="margin:0;font-weight:600">سایه جعبه</label>
+                                                        <label class="pb-toggle" style="display:inline-block">
+                                                            <input type="checkbox"
+                                                                   :checked="stateTab.shadow==='hover' ? selected.style.shadowHover.enabled : selected.style.shadow.enabled"
+                                                                   @change="stateTab.shadow==='hover' ? selected.style.shadowHover.enabled=$event.target.checked : selected.style.shadow.enabled=$event.target.checked">
+                                                            <span class="pb-toggle-slider"></span>
+                                                        </label>
+                                                    </div>
+                                                </div>
+                                                <template x-if="stateTab.shadow==='hover' ? selected.style.shadowHover.enabled : selected.style.shadow.enabled">
+                                                    <div>
+                                                        <!-- Shadow State Switcher -->
+                                                        <div class="pb-state-tabs">
+                                                            <button :class="{active: stateTab.shadow==='normal'}" @click="stateTab.shadow='normal'">عادی</button>
+                                                            <button :class="{active: stateTab.shadow==='hover'}" @click="stateTab.shadow='hover'">هاور</button>
+                                                        </div>
+                                                        <!-- X Y Blur Spread -->
+                                                        <div class="pb-row">
+                                                            <div style="flex:1">
+                                                                <label class="pb-label">X</label>
+                                                                <input type="number" class="pb-input"
+                                                                       :value="stateTab.shadow==='hover' ? selected.style.shadowHover.x : selected.style.shadow.x"
+                                                                       @input="const v=$event.target.value===''?'':+$event.target.value; if(stateTab.shadow==='hover'){selected.style.shadowHover.x=v}else{selected.style.shadow.x=v}">
+                                                            </div>
+                                                            <div style="flex:1">
+                                                                <label class="pb-label">Y</label>
+                                                                <input type="number" class="pb-input"
+                                                                       :value="stateTab.shadow==='hover' ? selected.style.shadowHover.y : selected.style.shadow.y"
+                                                                       @input="const v=$event.target.value===''?'':+$event.target.value; if(stateTab.shadow==='hover'){selected.style.shadowHover.y=v}else{selected.style.shadow.y=v}">
+                                                            </div>
+                                                            <div style="flex:1">
+                                                                <label class="pb-label">Blur</label>
+                                                                <input type="number" class="pb-input" min="0"
+                                                                       :value="stateTab.shadow==='hover' ? selected.style.shadowHover.blur : selected.style.shadow.blur"
+                                                                       @input="const v=$event.target.value===''?'':+$event.target.value; if(stateTab.shadow==='hover'){selected.style.shadowHover.blur=v}else{selected.style.shadow.blur=v}">
+                                                            </div>
+                                                            <div style="flex:1">
+                                                                <label class="pb-label">Spread</label>
+                                                                <input type="number" class="pb-input"
+                                                                       :value="stateTab.shadow==='hover' ? selected.style.shadowHover.spread : selected.style.shadow.spread"
+                                                                       @input="const v=$event.target.value===''?'':+$event.target.value; if(stateTab.shadow==='hover'){selected.style.shadowHover.spread=v}else{selected.style.shadow.spread=v}">
+                                                            </div>
+                                                        </div>
+                                                        <!-- Color (rgba text + swatch) -->
+                                                        <div class="pb-field" style="margin-top:8px;display:flex;align-items:center;justify-content:space-between">
+                                                            <label class="pb-label" style="margin:0">رنگ سایه</label>
+                                                            <button type="button" class="pb-color-preview"
+                                                                    :style="`background:${stateTab.shadow==='hover'?selected.style.shadowHover.color:selected.style.shadow.color}`"
+                                                                    @click.stop="openColorPicker($event, ()=>stateTab.shadow==='hover'?selected.style.shadowHover.color:selected.style.shadow.color, v=>{ stateTab.shadow==='hover'?selected.style.shadowHover.color=v:selected.style.shadow.color=v })"></button>
+                                                        </div>
+                                                        <!-- Inset -->
+                                                        <div class="pb-field">
+                                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                                <label class="pb-label" style="margin:0">Inset</label>
+                                                                <label class="pb-toggle" style="display:inline-block">
+                                                                    <input type="checkbox"
+                                                                           :checked="stateTab.shadow==='hover' ? selected.style.shadowHover.inset : selected.style.shadow.inset"
+                                                                           @change="stateTab.shadow==='hover' ? selected.style.shadowHover.inset=$event.target.checked : selected.style.shadow.inset=$event.target.checked">
+                                                                    <span class="pb-toggle-slider"></span>
+                                                                </label>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </template>
+                                            </div>
+
+                                        </div>
+                                    </template>
+                                </div>
+                                </template>
+
+                                <template x-if="styleKitShows('divider')">
                                 <div>
                                 <!-- Shape Divider (Part B — file 03) -->
                                 <div class="pb-accordion-header" @click="toggleSection('divider')">
@@ -18028,21 +17705,8 @@
                                     </div>
                                 </template>
                                 </div>
-                                </template><!-- /video+posts-list exclusion (Divider only, ادامه ۱۳۵/۱۴۶) -->
-                                <!-- ادامه ۱۳۵ — «رنگ لینک‌ها» قبلاً با «جدا کننده» توی یک
-                                     exclusion مشترک (فقط ویدیو) بود. کاربر خواست برای
-                                     فاصله‌گذار (spacer) فقط «رنگ لینک‌ها» حذف بشه، «جدا
-                                     کننده» دقیقاً مثل کانتینر (بدون تغییر) باقی بمونه —
-                                     پس این دو هم به exclusion جدا شکسته شدن (هم‌سطح، نه
-                                     تودرتو). ادامه ۱۴۲ — همون exclusion برای google-map هم
-                                     اضافه شد (فقط «رنگ لینک‌ها»، «جدا کننده» دست‌نخورده).
-                                     ۲۰۲۶-۰۹-۲۶ — «صفحه‌های فروشگاه» (shop-pages) هم اضافه شد
-                                     (رجوع کن به کامنت مشابه بالای exclusion «روکش پس‌زمینه»).
-                                     ۲۰۲۶-۰۹-۲۷ — ویجت «فرم» هم اضافه شد (طبق درخواست صریح کاربر).
-                                     ۲۰۲۶-۱۰-۰۳ — «جدول قیمت» هم اضافه شد (طبق درخواست صریح کاربر؛
-                                     این ویجت الان تب استایل کاملاً اختصاصی خودش رو داره).
-                                     ۲۰۲۶-۱۲-۰۸ — «نمونه کار» (portfolio) هم اضافه شد (درخواست صریح کاربر). -->
-                                <template x-if="!(selected.type === 'widget' && (selected.widget === 'video' || selected.widget === 'spacer' || selected.widget === 'google-map' || selected.widget === 'posts-list' || selected.widget === 'toc' || selected.widget === 'nav-menu' || selected.widget === 'html' || selected.widget === 'products-pro' || selected.widget === 'product-categories' || selected.widget === 'add-to-cart' || selected.widget === 'slides' || selected.widget === 'shop-pages' || selected.widget === 'form' || selected.widget === 'price-table' || selected.widget === 'portfolio'))">
+                                </template><!-- /جدا کننده -->
+                                <template x-if="styleKitShows('kit')">
                                 <div>
 
                                 <!-- Global Colors / Kit (Part C — file 03) — ۲۰۲۶-۰۹-۲۰: «اسلاید»
@@ -18071,9 +17735,44 @@
                                     </div>
                                 </template>
                                 </div>
-                                </template><!-- /video+spacer exclusion (Global Colors / Link Color only, ادامه ۱۳۵) -->
+                                </template><!-- /رنگ لینک‌ها (styleKitShows('kit')) -->
+                                <!-- «رنگ لینک‌ها»ی ویجت «متن» (رنگ عادی/هاور خودش، content.linkColor) — جای پنجم، بعد از جدا کننده -->
+                                <template x-if="selected.type === 'widget' && selected.widget === 'richtext'">
+                                <div>
+                                    <div class="pb-accordion-header" @click="toggleSection('richtextLinkColor')">
+                                        <span>رنگ لینک‌ها</span>
+                                        <span x-text="activeSidebarSections.richtextLinkColor ? '▲' : '▼'"></span>
+                                    </div>
+                                    <template x-if="activeSidebarSections.richtextLinkColor">
+                                        <div class="pb-accordion-body">
+                                            <div class="pb-field">
+                                                <div style="display:flex;align-items:center;justify-content:space-between">
+                                                    <label class="pb-label" style="margin:0">رنگ عادی</label>
+                                                    <div class="pb-color-row">
+                                                        <button type="button" class="pb-color-preview" :style="(selected.content.linkColor ? `background-color:${selected.content.linkColor};background-image:none` : 'background-color:transparent')" @click.stop="openColorPicker($event, ()=>selected.content.linkColor, v=>selected.content.linkColor=v)"></button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="pb-field">
+                                                <div style="display:flex;align-items:center;justify-content:space-between">
+                                                    <label class="pb-label" style="margin:0">رنگ هاور</label>
+                                                    <div class="pb-color-row">
+                                                        <button type="button" class="pb-color-preview" :style="(selected.content.linkHoverColor ? `background-color:${selected.content.linkHoverColor};background-image:none` : 'background-color:transparent')" @click.stop="openColorPicker($event, ()=>selected.content.linkHoverColor, v=>selected.content.linkHoverColor=v)"></button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="pb-field">
+                                                <div style="display:flex;align-items:center;justify-content:space-between">
+                                                    <label class="pb-label" style="margin:0">مدت گذار (ms)</label>
+                                                    <input type="number" class="pb-input" style="width:auto" min="0" step="50" x-model.number="selected.content.linkHoverTransitionDuration">
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </template>
                                 </div>
-                                </template><!-- /container-only Style sections, hidden for heading -->
+                                </template>
+                                </div>
+                                </template><!-- /آکاردئون‌های مشترک تب استایل -->
 
                                 <!-- Phase 6.7: the Style-tab "فضابندی" (padding/margin) editor that used
                                      to live here has been removed — it was a plain, non-responsive
@@ -20398,7 +20097,8 @@ function pbApplyElementsPanel() {
         }
         if (el.classList.contains('pb-element-item')) {
             const nameSpan = el.querySelector('span:last-child');
-            const text = nameSpan ? nameSpan.textContent.toLowerCase() : '';
+            // data-keywords: نام‌های دیگرِ همان ویجت (مثلاً «تب» برای «زبانه‌ها») تا جستجو با نام قدیمی/رایج هم پیدایش کند
+            const text = ((nameSpan ? nameSpan.textContent : '') + ' ' + (el.dataset.keywords || '')).toLowerCase();
             const match = !q || text.includes(q);
             el.style.display = match && (q || !currentCollapsed) ? '' : 'none';
             if (match) labelHasMatch = true;
@@ -20428,22 +20128,46 @@ window.pbToggleSection = pbToggleSection;
     if (!canvas) return;
 
     canvas.addEventListener('mouseover', function(e) {
-        // همه pb-hovered فعلی پاک شود
-        document.querySelectorAll('.pb-container-wrapper.pb-hovered')
-            .forEach(function(el) { el.classList.remove('pb-hovered'); });
+        // همه pb-hovered / pb-hover-path فعلی پاک شود
+        document.querySelectorAll('.pb-container-wrapper.pb-hovered, .pb-container-wrapper.pb-hover-path')
+            .forEach(function(el) { el.classList.remove('pb-hovered', 'pb-hover-path'); });
 
-        // اگر mouse روی widget است → هیچ container hovered نشود
-        if (e.target.closest('.pb-widget-wrapper')) return;
+        // «کجا هستم؟»: کانتینرهای دربرگیرنده (حتی وقتی موس روی ویجت است) فقط خط رنگی می‌گیرند
+        var widget = e.target.closest('.pb-widget-wrapper');
+        var target = widget ? null : e.target.closest('.pb-container-wrapper');
+        var from = widget || target;
+        for (var p = from && from.parentElement && from.parentElement.closest('.pb-container-wrapper'); p;
+             p = p.parentElement && p.parentElement.closest('.pb-container-wrapper')) {
+            p.classList.add('pb-hover-path');
+        }
+
+        // اگر mouse روی widget است → هیچ container دکمه‌هایش را نشان ندهد
+        if (widget) return;
 
         // عمیق‌ترین container زیر cursor
-        var target = e.target.closest('.pb-container-wrapper');
         if (target) target.classList.add('pb-hovered');
     });
 
+    // نوار بخش: بالای خط جا نیست (لبه‌ی بالای ناحیه‌ی اسکرول کانواس) ⇒ .pb-chip-below (زیر همان خط)
+    var scroller = canvas;
+    while (scroller && scroller !== document.body && !/(auto|scroll)/.test(getComputedStyle(scroller).overflowY)) {
+        scroller = scroller.parentElement;
+    }
+    function flipChips() {
+        var top = scroller && scroller !== document.body ? scroller.getBoundingClientRect().top : 0;
+        canvas.querySelectorAll('.pb-container-wrapper.pb-depth-0').forEach(function(el) {
+            el.classList.toggle('pb-chip-below', el.getBoundingClientRect().top - 26 < top);
+        });
+    }
+    canvas.addEventListener('mouseover', flipChips);
+    canvas.addEventListener('click', function() { setTimeout(flipChips, 0); });
+    (scroller === document.body ? window : scroller).addEventListener('scroll', flipChips, { passive: true });
+    window.addEventListener('resize', flipChips);
+
     // وقتی mouse از canvas کلاً خارج شد pb-hovered را بردار
     canvas.addEventListener('mouseleave', function() {
-        document.querySelectorAll('.pb-container-wrapper.pb-hovered')
-            .forEach(function(el) { el.classList.remove('pb-hovered'); });
+        document.querySelectorAll('.pb-container-wrapper.pb-hovered, .pb-container-wrapper.pb-hover-path')
+            .forEach(function(el) { el.classList.remove('pb-hovered', 'pb-hover-path'); });
     });
 })();
 </script>

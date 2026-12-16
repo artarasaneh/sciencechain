@@ -39,18 +39,22 @@ return [
             'currency'       => env('STRIPE_CURRENCY', 'usd'),
         ],
 
+        // کارت‌به‌کارت. اطلاعات حساب از «پنل ‹ فروشگاه ‹ تنظیمات پرداخت» یا
+        // .env سرور می‌آید، هرگز از کد. تا شماره کارت یا شبا ست نشده، این گزینه
+        // اصلاً در تسویه‌حساب دیده نمی‌شود (`PaymentSettings::apply()`): روش
+        // پرداختی با کارت ساختگی از نبودش بدتر است.
         'offline' => [
             'enabled' => (bool) env('OFFLINE_PAYMENT_ENABLED', true),
-            'label'   => 'انتقال بانکی',
+            'label'   => 'کارت به کارت',
             // فیش واریز اطلاعات بانکی مشتری است: دیسک خصوصی، هرگز `public`
             // (ریشه‌ی آن زیر ریشه‌ی وب است). دانلود فقط از مسیر ادمین.
             'receipt_disk' => env('OFFLINE_RECEIPT_DISK', 'local'),
             'bank_accounts' => [
                 [
                     'bank'    => 'بانک ملت',
-                    'card'    => env('OFFLINE_CARD_1', '6104-XXXX-XXXX-XXXX'),
-                    'sheba'   => env('OFFLINE_SHEBA_1', 'IR00 0120 0000 0000 0000 0000 00'),
-                    'owner'   => env('OFFLINE_OWNER_1', 'نام صاحب حساب'),
+                    'card'    => env('OFFLINE_CARD_1', ''),
+                    'sheba'   => env('OFFLINE_SHEBA_1', ''),
+                    'owner'   => env('OFFLINE_OWNER_1', ''),
                 ],
             ],
         ],

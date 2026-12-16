@@ -1,0 +1,105 @@
+/* ═══ ویجت‌های تودرتوی آرت‌منتور — CSS پایه (۲۰۲۶-۱۲-۰۸، کد خودمان) ═══
+   «تب‌بندی» (.pb-ntabs)، «آکاردئون» (.pb-nacc) و «کاروسل» (.pb-ncar). رندرر: modules/ArtMentor/Resources/views/widgets/
+   {tabs,accordion,nested-carousel}.blade.php؛ runtime: public/js/artmentor/nested.js. اینجا فقط چیدمان ثابت است؛ رنگ/فاصله/
+   تایپوگرافی هر نمونه در <style> اختصاصی خودش (#pb-ntabs-{id} و …) با تنظیمات کاربر نوشته می‌شود.
+   منطقی (inline-start/end) نوشته شده ⇒ در راست‌به‌چپ و چپ‌به‌راست درست است. سایت و کانواس ویرایشگر هر دو همین فایل را لود می‌کنند. */
+
+/* ── تب‌بندی ── */
+.pb-ntabs { display: flex; flex-direction: column; width: 100%; min-width: 0; }
+.pb-ntabs--bottom { flex-direction: column-reverse; }
+.pb-ntabs--start { flex-direction: row; }
+.pb-ntabs--end { flex-direction: row-reverse; }
+.pb-ntabs__nav { display: flex; flex-wrap: wrap; align-items: stretch; min-width: 0; }
+.pb-ntabs--start > .pb-ntabs__nav,
+.pb-ntabs--end > .pb-ntabs__nav { flex-direction: column; flex-wrap: nowrap; }
+.pb-ntabs--top.pb-ntabs--stretch > .pb-ntabs__nav > .pb-ntabs__tab,
+.pb-ntabs--bottom.pb-ntabs--stretch > .pb-ntabs__nav > .pb-ntabs__tab { flex: 1 1 0; min-width: 0; }
+.pb-ntabs--top.pb-ntabs--scroll > .pb-ntabs__nav,
+.pb-ntabs--bottom.pb-ntabs--scroll > .pb-ntabs__nav { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+.pb-ntabs--scroll > .pb-ntabs__nav::-webkit-scrollbar { display: none; }
+.pb-ntabs--scroll > .pb-ntabs__nav > .pb-ntabs__tab { flex-shrink: 0; white-space: nowrap; }
+.pb-ntabs__tab {
+  -webkit-appearance: none; appearance: none; margin: 0; border: 0; box-shadow: none;
+  font: inherit; line-height: 1.5; letter-spacing: inherit; text-transform: none;
+  display: inline-flex; align-items: center; gap: 8px; cursor: pointer; box-sizing: border-box;
+  transition: background-color .2s ease, color .2s ease, border-color .2s ease;
+}
+.pb-ntabs__tab:focus { outline: none; }
+.pb-ntabs__tab:focus-visible { outline: 2px solid #1967d2; outline-offset: 2px; }
+.pb-ntabs--icon-end .pb-ntabs__tab { flex-direction: row-reverse; }
+.pb-ntabs--icon-top .pb-ntabs__tab { flex-direction: column; }
+.pb-ntabs__icon { line-height: 1; flex-shrink: 0; transition: color .2s ease; }
+.pb-ntabs__panels { flex: 1 1 auto; min-width: 0; }
+.pb-ntabs__panel { box-sizing: border-box; min-width: 0; }
+.pb-ntabs__panel[hidden] { display: none !important; }
+.pb-ntabs__panel:focus { outline: none; }
+.pb-ntabs__panel:focus-visible { outline: 2px solid #1967d2; outline-offset: -2px; }
+
+/* ── آکاردئون ── */
+.pb-nacc { display: flex; flex-direction: column; width: 100%; min-width: 0; box-sizing: border-box; }
+.pb-nacc__item { margin: 0; padding: 0; box-sizing: border-box; }
+.pb-nacc__header {
+  display: flex; align-items: center; gap: 10px; list-style: none; cursor: pointer;
+  -webkit-user-select: none; user-select: none; box-sizing: border-box;
+  transition: background-color .2s ease, color .2s ease;
+}
+.pb-nacc__header::-webkit-details-marker { display: none; }
+.pb-nacc__header::marker { content: ''; }
+.pb-nacc__header:focus { outline: none; }
+.pb-nacc__header:focus-visible { outline: 2px solid #1967d2; outline-offset: -2px; }
+.pb-nacc--icon-start .pb-nacc__header { flex-direction: row-reverse; }
+.pb-nacc__title { display: flex; align-items: center; gap: 8px; flex: 1 1 auto; min-width: 0; margin: 0; padding: 0;
+  font: inherit; color: inherit; line-height: inherit; letter-spacing: inherit; text-transform: inherit; }
+.pb-nacc__title-icon { line-height: 1; flex-shrink: 0; }
+.pb-nacc__icon { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; line-height: 1; }
+.pb-nacc__icon-opened { display: none; }
+.pb-nacc__item[open] > .pb-nacc__header .pb-nacc__icon-closed { display: none; }
+.pb-nacc__item[open] > .pb-nacc__header .pb-nacc__icon-opened { display: inline-block; }
+.pb-nacc__panel { box-sizing: border-box; min-width: 0; }
+
+/* ── کاروسل ── */
+.pb-ncar { --pb-ncar-spv: 3; --pb-ncar-gap: 20px; position: relative; width: 100%; min-width: 0; box-sizing: border-box; }
+.pb-ncar__viewport { position: relative; min-width: 0; box-sizing: border-box; }
+.pb-ncar__track {
+  display: grid; grid-auto-flow: column; align-items: stretch;
+  grid-auto-columns: calc((100% - (var(--pb-ncar-spv) - 1) * var(--pb-ncar-gap)) / var(--pb-ncar-spv));
+  gap: var(--pb-ncar-gap);
+  overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory; scroll-behavior: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+}
+.pb-ncar__track::-webkit-scrollbar { display: none; }
+.pb-ncar__track:focus { outline: none; }
+.pb-ncar__track:focus-visible { outline: 2px solid #1967d2; outline-offset: 2px; }
+.pb-ncar__track.is-animating { scroll-snap-type: none; }
+.pb-ncar__slide { scroll-snap-align: start; min-width: 0; box-sizing: border-box; }
+.pb-ncar__slide > .pb-c { height: 100%; }
+.pb-ncar__arrow {
+  -webkit-appearance: none; appearance: none; position: absolute; top: 50%; z-index: 3; margin: 0; padding: 0;
+  transform: translateY(-50%); display: inline-flex; align-items: center; justify-content: center;
+  border: 0; cursor: pointer; box-sizing: border-box; line-height: 1; box-shadow: 0 1px 2px rgba(15, 23, 42, .08);
+  transition: background-color .2s ease, color .2s ease, opacity .2s ease;
+}
+.pb-ncar__arrow svg { display: block; width: 1em; height: 1em; }
+.pb-ncar__arrow:disabled { opacity: .35; cursor: default; }
+.pb-ncar__arrow:focus { outline: none; }
+.pb-ncar__arrow:focus-visible { outline: 2px solid #1967d2; outline-offset: 2px; }
+.pb-ncar__pagination { display: flex; justify-content: center; align-items: center; }
+.pb-ncar__dots { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; }
+.pb-ncar__dot {
+  -webkit-appearance: none; appearance: none; margin: 0; padding: 0; border: 0; border-radius: 50%;
+  cursor: pointer; box-sizing: border-box; transition: background-color .2s ease, transform .2s ease;
+}
+.pb-ncar__dot[hidden] { display: none; }
+.pb-ncar__dot[aria-current="true"] { transform: scale(1.25); }
+.pb-ncar__dot:focus { outline: none; }
+.pb-ncar__dot:focus-visible { outline: 2px solid #1967d2; outline-offset: 2px; }
+.pb-ncar__fraction { font-size: 14px; line-height: 1.5; font-variant-numeric: tabular-nums; }
+.pb-ncar__progress { display: block; position: relative; width: 100%; height: 3px; border-radius: 3px; overflow: hidden; }
+.pb-ncar__progress-bar { display: block; position: absolute; top: 0; bottom: 0; inset-inline-start: 0; border-radius: inherit; transition: width .3s ease; }
+/* همه‌ی اسلایدها جا شده‌اند ⇒ فلش و صفحه‌شمار معنی ندارند (runtime این کلاس را می‌گذارد) */
+.pb-ncar.is-static .pb-ncar__arrow,
+.pb-ncar.is-static > .pb-ncar__pagination { visibility: hidden; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pb-ntabs__tab, .pb-nacc__header, .pb-ncar__arrow, .pb-ncar__dot, .pb-ncar__progress-bar { transition: none; }
+}

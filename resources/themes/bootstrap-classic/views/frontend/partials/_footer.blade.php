@@ -3,9 +3,12 @@
  * اگر صفحه __footer__ در ArtMentor ساخته شده، همان را رندر کن (یک ویژگی
  * سراسری سایت، مستقل از قالب فعال) — وگرنه فوتر پیش‌فرض این قالب.
  */
+// کانواس ویرایشگر «پاورقی‌ساز» (PageBuilderController::canvasFrame): بخش‌ها را ویرایشگر جای همین
+// کانتینرها تزریق می‌کند (نشانگر pb-canvas-anchor)، حتی وقتی پاورقی هنوز خالی است.
+$pbCanvasFooter = !empty($pbCanvasFooter);
 try {
     $footerBuilderPage = \App\Models\Page::where('slug', '__footer__')->first();
-    $hasBuilderFooter  = !empty($footerBuilderPage?->config['containers']) && module_active('art-mentor');
+    $hasBuilderFooter  = $pbCanvasFooter || (!empty($footerBuilderPage?->config['containers']) && module_active('art-mentor'));
 } catch (\Throwable $e) {
     $hasBuilderFooter  = false;
     $footerBuilderPage = null;
@@ -28,7 +31,8 @@ try {
     // (همون نقش‌های AdminMiddleware) رندر پنهانش می‌مونه، چون پیش‌نمایش زنده‌ی کاستومایزر برای برگشت به «پیش‌فرض»
     // بدون بارگذاری دوباره و برای پیش‌نمایش بخش‌های دیگه‌ی پاورقی به همین DOM نیاز داره.
     $bsFpSkipDefault = $bsFpDesk !== '' && ($bsFpSame || $bsFpMob !== '')
-        && ! (auth()->check() && auth()->user()->hasAnyRole(['admin', 'super-admin']));
+        && ! (auth()->check() && auth()->user()->hasAnyRole(['admin', 'super-admin']))
+        && ! $pbCanvasFooter;
 @endphp
 <div id="bsFtrPatDesk" class="{{ $bsFpSame ? '' : 'd-none d-lg-block' }}">{!! bs_pattern_footer_landmark($bsFpDesk) !!}</div>
 <div id="bsFtrPatMob" class="d-lg-none">{!! bs_pattern_footer_landmark($bsFpMob) !!}</div>
@@ -38,19 +42,24 @@ try {
 @if($hasBuilderFooter)
     @include('artmentor::partials._render_functions')
     @php
-        $fbContainers = $footerBuilderPage->config['containers'];
+        $fbContainers = $pbCanvasFooter ? [] : $footerBuilderPage->config['containers'];
         $fbRespCss    = pbBuildResponsiveCss($fbContainers);
         $fbCustomCss  = pbBuildCustomCss($fbContainers);
     @endphp
     {!! \App\Support\BuilderRuntime::open() !!}{{-- runtime تعاملی ویجت‌ها (app/Support/BuilderRuntime.php) --}}
+    @unless($pbCanvasFooter){{-- در کانواس CSS را ویرایشگر در <head> می‌گذارد (#pb-canvas-*-css) --}}
     <style>
         {!! $fbRespCss !!}
         {!! $fbCustomCss !!}
     </style>
-    <footer class="site-footer" data-pb-page="{{ $footerBuilderPage->id }}">
+    @endunless
+    <footer class="site-footer" data-pb-page="{{ $footerBuilderPage?->id }}">
     {{-- «پاورقی ‹ جداکننده» روی لبه‌ی بالای خودِ پاورقی (مدل Elementor، تصمیم کاربر ۲۰۲۶-۱۰-۱۶): شکل به رنگ صفحه روی پس‌زمینه‌ی
          پاورقی، زیر محتوا (بالای همه با «اولویت بالا؟»). CSS: .bs-fdiv-edge در layouts/app.blade.php --}}
     <div id="bsFooterDividerSlot" class="bs-fdiv-edge">{!! bs_divider_html('footer_divider', 'bsFooterDivider', 'bs-fdiv', 'var(--bs-body-bg)', 'top') !!}</div>
+        @if($pbCanvasFooter)
+            <template id="pb-canvas-anchor"></template>
+        @endif
         @foreach($fbContainers as $container)
             {!! renderContainer($container) !!}
         @endforeach

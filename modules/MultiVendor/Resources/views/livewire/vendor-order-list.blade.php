@@ -40,7 +40,7 @@
                 <tr class="hover:bg-gray-50">
                     <td class="px-4 py-3 font-mono text-indigo-700 text-xs">{{ $order->order_number }}</td>
                     <td class="px-4 py-3">{{ $order->user?->name ?? '—' }}</td>
-                    <td class="px-4 py-3">{{ number_format($order->total) }}</td>
+                    <td class="px-4 py-3">{{ number_format($order->vendor_id === null ? (int) $order->vendor_items_total : $order->total) }}</td>
                     <td class="px-4 py-3">
                         <span class="px-2 py-0.5 rounded-full text-xs bg-gray-100 text-gray-700">
                             {{ \Modules\Shop\Models\Order::statusLabel($order->status) }}

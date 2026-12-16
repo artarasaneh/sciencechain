@@ -239,7 +239,7 @@ class Product extends Model
     /** قیمت فرمت‌شده فارسی */
     public function getFormattedPriceAttribute(): string
     {
-        return number_format($this->price) . ' تومان';
+        return \App\Support\Price::number($this->price) . ' تومان';
     }
 
     /** درصد تخفیف نسبت به قیمت مقایسه */

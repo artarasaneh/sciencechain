@@ -418,7 +418,7 @@ class Updater
                 new \RecursiveDirectoryIterator($root, \FilesystemIterator::SKIP_DOTS),
             );
             foreach ($iterator as $file) {
-                $relative = $dir . '/' . substr($file->getPathname(), strlen($root) + 1);
+                $relative = $dir . '/' . UpdatePaths::fromFilesystem(substr($file->getPathname(), strlen($root) + 1));
                 if (! isset($files[$relative]) && ($file->isFile() || $file->isLink())) {
                     $leftovers[] = $relative;
                 }

@@ -148,12 +148,124 @@ test('builder editor passes canvas v2 urls', function () {
         ->assertSee(json_encode(route('builder.canvas-render', $page)), false);
 });
 
-test('loop-item templates stay on the old canvas (no published page to mirror)', function () {
+test('loop-item templates get canvas v2 too (the host grid cell; details: ArtMentorLoopItemCanvasTest)', function () {
+    // تا ۲۰۲۶-۱۲-۰۸ الگوی آیتم حلقه روی کانواس قدیمی می‌ماند؛ حالا کانواس = بخش سایتی که شبکه‌ی میزبانش در آن است
     $page = Page::create(['title' => 'CP', 'slug' => 'cp-tpl-' . uniqid(), 'content' => '', 'status' => 'draft', 'config' => ['containers' => []]]);
     $page->forceFill(['template_type' => 'loop-item'])->save();
     cpAdmin($this);
 
-    $html = $this->get(route('builder.edit', $page))->assertOk()->getContent();
-    expect($html)->toContain('window.PB_CANVAS_FRAME_URL = null')
-        ->not->toContain(route('builder.canvas-frame', $page));
+    $this->get(route('builder.edit', $page))->assertOk()
+        ->assertSee(json_encode(route('builder.canvas-frame', $page)), false)
+        ->assertSee('window.PB_CANVAS_LOOP_ITEM = true', false);
+});
+
+test('footer builder canvas puts the sections inside the theme footer, without a second saved copy', function () {
+    // ۲۰۲۶-۱۲-۰۸ — پاورقی‌ساز (__footer__) روی سایت داخل <footer class="site-footer"> قالب است؛ کانواس
+    // قبلاً آن را وسط صفحه (محتوای برگه) می‌گذاشت و نسخه‌ی ذخیره‌شده را هم پایین تکرار می‌کرد.
+    $footer = Page::firstOrCreate(['slug' => '__footer__'], ['title' => 'Footer Builder', 'content' => '', 'status' => 'draft', 'config' => ['containers' => []]]);
+    $footer->forceFill(['config' => ['containers' => cpContainers()]])->save();
+    $page = Page::create(['title' => 'CP', 'slug' => 'cp-page-' . uniqid(), 'content' => '', 'status' => 'published', 'config' => ['containers' => []]]);
+
+    // سایت: پاورقی ساخته‌شده داخل نوار پاورقی قالب
+    $site = $this->get(route('page.show', $page->slug))->assertOk()->getContent();
+    $siteFooter = substr($site, strpos($site, '<footer class="site-footer" data-pb-page'));
+    expect($siteFooter)->toContain('سلام کانواس');
+
+    cpAdmin($this);
+    $frame = $this->get(route('builder.canvas-frame', $footer))->assertOk()->getContent();
+    expect(substr_count($frame, 'id="pb-canvas-anchor"'))->toBe(1);
+    $at = strpos($frame, 'id="pb-canvas-anchor"');
+    $footerAt = strpos($frame, '<footer class="site-footer" data-pb-page="' . $footer->id . '"');
+    expect($footerAt)->not->toBeFalse()
+        ->and($at)->toBeGreaterThan($footerAt)
+        // بخش‌ها را ویرایشگر تزریق می‌کند؛ نسخه‌ی ذخیره‌شده دوباره چاپ نمی‌شود
+        ->and($frame)->not->toContain('سلام کانواس');
+
+    // برگه‌ی معمولی همچنان نشانگر را در محتوای صفحه دارد، نه در پاورقی
+    $pageFrame = $this->get(route('builder.canvas-frame', $page))->assertOk()->getContent();
+    expect(substr_count($pageFrame, 'id="pb-canvas-anchor"'))->toBe(1)
+        ->and(strpos($pageFrame, 'id="pb-canvas-anchor"'))->toBeLessThan(strpos($pageFrame, '<footer class="site-footer" data-pb-page'));
+});
+
+test('header builder shows on the site in place of the default header, and its canvas edits it in place', function () {
+    // ۲۰۲۶-۱۲-۰۸ (تصمیم کاربر) — سربرگ‌ساز (__header__) از حذف RedParts در هیچ ویوی قالب رندر نمی‌شد؛ حالا
+    // مثل پاورقی‌ساز جای <header> پیش‌فرض قالب می‌نشیند و کانواسش نشانگر را داخل همان <header> می‌گذارد.
+    $page = Page::create(['title' => 'CP', 'slug' => 'cp-page-' . uniqid(), 'content' => '', 'status' => 'published', 'config' => ['containers' => []]]);
+
+    // بدون سربرگ‌ساز ⇒ سربرگ پیش‌فرض قالب
+    $plain = $this->get(route('page.show', $page->slug))->assertOk()->getContent();
+    expect($plain)->toContain('<header class="bsc-main-header')->not->toContain('bsc-builder-header');
+
+    $header = Page::firstOrCreate(['slug' => '__header__'], ['title' => 'Header Builder', 'content' => '', 'status' => 'draft', 'config' => ['containers' => []]]);
+    $header->forceFill(['config' => ['containers' => cpContainers()]])->save();
+
+    $site = $this->get(route('page.show', $page->slug))->assertOk()->getContent();
+    $siteHeader = substr($site, strpos($site, '<header class="site-header bsc-builder-header" data-pb-page="' . $header->id . '"'));
+    expect($site)->not->toContain('<header class="bsc-main-header')
+        ->and(strpos($site, 'bsc-builder-header'))->not->toBeFalse()
+        ->and(substr($siteHeader, 0, strpos($siteHeader, '</header>')))->toContain('سلام کانواس');
+
+    cpAdmin($this);
+    $frame = $this->get(route('builder.canvas-frame', $header))->assertOk()->getContent();
+    expect(substr_count($frame, 'id="pb-canvas-anchor"'))->toBe(1);
+    $at = strpos($frame, 'id="pb-canvas-anchor"');
+    $headerAt = strpos($frame, '<header class="site-header bsc-builder-header" data-pb-page="' . $header->id . '"');
+    expect($headerAt)->not->toBeFalse()
+        ->and($at)->toBeGreaterThan($headerAt)
+        ->and($at)->toBeLessThan(strpos($frame, '</header>', $headerAt))
+        ->and($frame)->not->toContain('سلام کانواس');
+});
+
+test('update clears the never-shown header builder content (with a backup) so no site header changes, and rollback restores it', function () {
+    // ۲۰۲۶-۱۲-۰۸ (تصمیم کاربر: «خالی کن») — محتوای قبلی سربرگ‌ساز تا این نسخه روی هیچ صفحه‌ای دیده نمی‌شد؛ بدون
+    // این migration با آپدیت ناگهان جای سربرگ فعلی هر سایت می‌نشست.
+    $migration = require base_path('modules/ArtMentor/Database/Migrations/2026_12_08_000003_clear_hidden_header_builder.php');
+    $backupDir = storage_path('app/artmentor-backups/header-builder-2026-12-08');
+    \Illuminate\Support\Facades\File::deleteDirectory($backupDir);
+
+    $header = Page::firstOrCreate(['slug' => '__header__'], ['title' => 'Header Builder', 'content' => '', 'status' => 'draft', 'config' => ['containers' => []]]);
+    $header->forceFill(['config' => ['version' => '1.0', 'containers' => cpContainers()]])->save();
+    $page = Page::create(['title' => 'CP', 'slug' => 'cp-page-' . uniqid(), 'content' => '', 'status' => 'published', 'config' => ['containers' => []]]);
+
+    $migration->up();
+
+    expect($header->fresh()->config)->toBe(['version' => '1.0', 'containers' => []])
+        ->and(json_decode(json_decode(file_get_contents($backupDir . '/pages-' . $header->id . '.json'), true)['config'], true)['containers'])->toBe(cpContainers());
+    $site = $this->get(route('page.show', $page->slug))->assertOk()->getContent();
+    expect($site)->toContain('<header class="bsc-main-header')->not->toContain('bsc-builder-header');
+
+    // تکرار بی‌اثر؛ برگشت فقط وقتی سربرگ‌ساز هنوز خالی است
+    $migration->up();
+    $migration->down();
+    expect($header->fresh()->config['containers'])->toBe(cpContainers());
+    $header->forceFill(['config' => ['containers' => []]])->save();
+    $header->forceFill(['config' => ['containers' => [['id' => 'new_c', 'type' => 'container', 'children' => []]]]])->save();
+    $migration->down();
+    expect($header->fresh()->config['containers'][0]['id'])->toBe('new_c');
+
+    \Illuminate\Support\Facades\File::deleteDirectory($backupDir);
+});
+
+test('sample header (seed route and header:seed) keeps its content-sized cells on one line', function () {
+    // ۲۰۲۶-۱۲-۰۸ — «سربرگ نمونه» سه سلول هم‌عرض (⅓) داشت ⇒ منو زیر جستجو می‌رفت و «تماس با ما» دو خط می‌شد.
+    // حالا یک منبع (Support\HeaderSample) برای هر دو مسیر، سلول‌های لوگو/اکشن به اندازه‌ی محتوا و دکمه nowrap.
+    $this->artisan('header:seed', ['--force' => true])->assertSuccessful();
+    $config = Page::where('slug', '__header__')->value('config');
+    $row = $config['containers'][0]['children'][0]['children'];
+    expect(array_column(array_column($row, 'advanced'), 'flexCustom'))->toBe([
+        ['grow' => 0, 'shrink' => 0, 'basis' => 'content'],
+        ['grow' => 1, 'shrink' => 1, 'basis' => '0%'],
+        ['grow' => 0, 'shrink' => 0, 'basis' => 'content'],
+    ]);
+
+    cpAdmin($this);
+    $this->get(route('admin.header-builder.seed', ['force' => 1]))->assertRedirect();
+    expect(Page::where('slug', '__header__')->value('config')['containers'][0]['children'][0]['children'][2]['children'][2]['content']['text'])->toBe('تماس با ما');
+
+    $page = Page::create(['title' => 'HS', 'slug' => 'hs-page-' . uniqid(), 'content' => '', 'status' => 'published', 'config' => ['containers' => []]]);
+    $site = $this->get(route('page.show', $page->slug))->assertOk()->getContent();
+    $header = substr($site, strpos($site, '<header class="site-header bsc-builder-header"'));
+    $header = substr($header, 0, strpos($header, '</header>'));
+    expect($header)->toContain('flex:0 0 content')
+        ->and($header)->toMatch('#<a href="/page/contact"[^>]*white-space:nowrap#u');
 });

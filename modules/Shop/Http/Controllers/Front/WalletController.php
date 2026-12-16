@@ -46,6 +46,6 @@ class WalletController extends Controller
         );
 
         return redirect()->route('shop.account.wallet')
-            ->with('success', number_format($data['amount']) . ' تومان به کیف پول شما اضافه شد.');
+            ->with('success', \App\Support\Price::number($data['amount']) . ' تومان به کیف پول شما اضافه شد.');
     }
 }

@@ -104,7 +104,7 @@
                              @click="selected.content.features.forEach((f,i)=> f._open = (i===fi ? !f._open : false))">
                             <span style="font-size:12px;font-weight:600;color:#374151" x-text="feat.text || ('ویژگی ' + (fi+1))"></span>
                             <div style="display:flex;align-items:center;gap:10px">
-                                <button type="button" @click.stop="var copy=JSON.parse(JSON.stringify(feat)); copy._open=false; selected.content.features.splice(fi+1,0,copy)" title="کپی" style="background:none;border:none;color:#64748b;cursor:pointer;font-size:13px;padding:0"><i class="ti ti-copy"></i></button>
+                                <button type="button" @click.stop="const copy=JSON.parse(JSON.stringify(feat)); copy._open=false; selected.content.features.splice(fi+1,0,copy)" title="کپی" style="background:none;border:none;color:#64748b;cursor:pointer;font-size:13px;padding:0"><i class="ti ti-copy"></i></button>
                                 <button type="button" @click.stop="selected.content.features.splice(fi,1)" title="حذف" style="background:none;border:none;color:#dc2626;cursor:pointer;font-size:15px;padding:0">✕</button>
                             </div>
                         </div>

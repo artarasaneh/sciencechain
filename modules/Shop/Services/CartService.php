@@ -3,6 +3,7 @@
 namespace Modules\Shop\Services;
 
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Session;
 use Modules\Shop\Models\Cart;
 use Modules\Shop\Models\CartItem;
@@ -11,6 +12,9 @@ use Modules\Shop\Models\ProductVariation;
 
 class CartService
 {
+    /** کلید داده‌ی سشن که کلید سبد مهمان را نگه می‌دارد (`sessionId()`) */
+    public const GUEST_KEY = 'shop.cart_guest_key';
+
     /**
      * سبد خرید فعلی را برمی‌گرداند یا ایجاد می‌کند
      */
@@ -109,45 +113,62 @@ class CartService
     }
 
     /**
-     * ادغام سبد مهمان با سبد کاربر هنگام لاگین
+     * ادغام سبد مهمان با سبد کاربر هنگام ورود (`Listeners\MergeGuestCartOnLogin`)
      *
-     * آیتم‌های سبد مهمان به سبد کاربر منتقل می‌شوند
+     * 🐛 ۲۰۲۶-۱۲-۰۹: این متد تعریف شده بود ولی هیچ‌جا صدا زده نمی‌شد ⇒ مهمانی که
+     * سبد پر کرد و در تسویه‌حساب مجبور به ورود (پیامکی یا ایمیلی) شد، بعد از ورود
+     * سبد خالی می‌دید. اقلام سبد مهمان به سبد کاربر منتقل می‌شوند و سبد مهمان
+     * حذف می‌شود. محصول دانلودی در ادغام هم ۱ می‌ماند (همان قاعده‌ی `add()`).
      */
     public function mergeGuestCart(int $userId): void
     {
-        $sessionId  = $this->sessionId();
-        $guestCart  = Cart::where('session_id', $sessionId)->where('user_id', null)->first();
+        $sessionId = $this->sessionId();
+        $guestCart = Cart::with('items.product')
+            ->where('session_id', $sessionId)
+            ->whereNull('user_id')
+            ->first();
 
-        if (! $guestCart || $guestCart->items->isEmpty()) {
+        if (! $guestCart) {
             return;
         }
 
-        $userCart = Cart::firstOrCreate(
-            ['user_id' => $userId],
-            ['session_id' => $sessionId]
-        );
+        if ($guestCart->items->isEmpty()) {
+            $guestCart->delete();   // سبد خالیِ مهمان دیگر به کاری نمی‌آید
+            return;
+        }
 
-        foreach ($guestCart->items as $guestItem) {
-            $existing = $userCart->items()
-                ->where('product_id', $guestItem->product_id)
-                ->where('variation_id', $guestItem->variation_id)
-                ->first();
+        DB::transaction(function () use ($guestCart, $userId, $sessionId) {
+            $userCart = Cart::firstOrCreate(
+                ['user_id' => $userId],
+                ['session_id' => $sessionId]
+            );
 
-            if ($existing) {
-                $existing->increment('quantity', $guestItem->quantity);
-            } else {
-                $userCart->items()->create($guestItem->only([
-                    'product_id', 'variation_id', 'quantity', 'price', 'original_price', 'options',
-                ]));
+            foreach ($guestCart->items as $guestItem) {
+                $existing = $userCart->items()
+                    ->where('product_id', $guestItem->product_id)
+                    ->where('variation_id', $guestItem->variation_id)
+                    ->first();
+
+                if ($existing) {
+                    // دانلودی: همان ۱، نه ۱+۱ (دو بار پول برای یک لینک)
+                    if (! $guestItem->product?->is_downloadable) {
+                        $existing->increment('quantity', $guestItem->quantity);
+                    }
+                } else {
+                    $userCart->items()->create($guestItem->only([
+                        'product_id', 'variation_id', 'quantity', 'price', 'original_price', 'options',
+                    ]));
+                }
             }
-        }
 
-        // کوپن را هم انتقال بده اگر سبد کاربر کوپن نداشت
-        if (! $userCart->coupon_id && $guestCart->coupon_id) {
-            $userCart->update(['coupon_id' => $guestCart->coupon_id]);
-        }
+            // کوپن را هم انتقال بده اگر سبد کاربر کوپن نداشت
+            if (! $userCart->coupon_id && $guestCart->coupon_id) {
+                $userCart->update(['coupon_id' => $guestCart->coupon_id]);
+            }
 
-        $guestCart->delete();
+            $userCart->touch();
+            $guestCart->delete();
+        });
     }
 
     /**
@@ -251,8 +272,27 @@ class CartService
         }
     }
 
+    /**
+     * کلید سبد مهمان.
+     *
+     * 🐛 ۲۰۲۶-۱۲-۰۹: قبلاً خودِ شناسه‌ی سشن بود، ولی شناسه‌ی سشن در لحظه‌ی ورود
+     * عوض می‌شود — `Auth::login()` خودش `session()->migrate(true)` می‌زند (و
+     * کنترلرهای ورود `regenerate()` هم) ⇒ سبد مهمان با شناسه‌ی قبلی یتیم می‌شد.
+     * *داده*‌ی سشن ولی از migrate/regenerate سالم می‌گذرد، پس کلید یک بار در خود
+     * سشن نوشته می‌شود و تا خروج (invalidate) ثابت می‌ماند.
+     *
+     * بار اول همان شناسه‌ی فعلی سشن است تا سبدهای مهمانی که پیش از این تغییر
+     * ساخته شده‌اند (کلیدشان شناسه‌ی سشن است) گم نشوند.
+     */
     private function sessionId(): string
     {
-        return Session::getId();
+        $key = Session::get(self::GUEST_KEY);
+
+        if (! is_string($key) || $key === '') {
+            $key = Session::getId();
+            Session::put(self::GUEST_KEY, $key);
+        }
+
+        return $key;
     }
 }

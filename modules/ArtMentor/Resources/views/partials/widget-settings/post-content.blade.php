@@ -4,6 +4,8 @@
 <template x-if="selected.widget === 'post-content'">
     <div class="pb-accordion-body" style="border-top:1px solid #f1f5f9">
         @include('artmentor::partials.widget-settings._fx_row', ['type' => 'toggle', 'path' => 'content.placeholderNote', 'label' => 'برچسب «نمونه» در ویرایشگر'])
+        {{-- قالب تک‌محصول (۲۰۲۶-۱۲-۰۸): کدام متن محصول — فقط در صفحه‌ی محصول اثر دارد --}}
+        @include('artmentor::partials.widget-settings._fx_row', ['type' => 'select', 'path' => 'content.productField', 'label' => 'محتوای محصول', 'options' => ['description' => 'توضیحات کامل', 'short' => 'توضیح کوتاه'], 'width' => '130px'])
     </div>
 </template>
 <template x-if="selected.widget === 'reading-progress'">

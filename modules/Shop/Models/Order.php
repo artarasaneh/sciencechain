@@ -144,6 +144,26 @@ class Order extends Model
         return $query->where('user_id', $userId);
     }
 
+    /**
+     * سفارش‌هایی که این فروشنده در آن‌ها فروش دارد (پنل فروشنده، ۲۰۲۶-۱۲-۰۸).
+     *
+     * سفارش تک‌فروشنده‌ای `vendor_id` را روی خودش دارد؛ سفارش چندفروشنده‌ای سرش `vendor_id` ندارد و فروشنده فقط روی
+     * اقلامش ثبت است (`VendorSaleService` ماژول MultiVendor) ⇐ از روی `order_items.vendor_id` پیدا می‌شود. پنل تا
+     * امروز فقط `is_sub_order = true` را نشان می‌داد، ولی هیچ مسیری زیرسفارش نمی‌سازد ⇐ پنل همیشه خالی بود.
+     *
+     * @param Builder<Order> $query
+     */
+    public function scopeOfVendor(Builder $query, int $vendorId): Builder
+    {
+        return $query->where(fn (Builder $q) => $q
+            ->where('vendor_id', $vendorId)
+            ->orWhere(fn (Builder $mixed) => $mixed
+                ->whereNull('vendor_id')
+                ->whereIn('id', fn ($items) => $items->select('order_id')
+                    ->from('order_items')
+                    ->where('vendor_id', $vendorId))));
+    }
+
     // ─── Helpers ─────────────────────────────────────────────────────────────
 
     /**

@@ -19,11 +19,18 @@ use Modules\MultiVendor\Http\Middleware\VendorOwnerMiddleware;
 use Modules\MultiVendor\Listeners\NotifyVendorApproved;
 use Modules\MultiVendor\Listeners\NotifyVendorRejected;
 use Modules\MultiVendor\Listeners\NotifyVendorSuspended;
+use Modules\MultiVendor\Listeners\RecordVendorSale;
 use Modules\MultiVendor\Models\Vendor;
 use Modules\MultiVendor\Services\CommissionService;
 use Modules\MultiVendor\Services\OrderSplittingService;
 use Modules\MultiVendor\Services\PayoutService;
+use Modules\MultiVendor\Services\VendorSaleService;
 use Modules\MultiVendor\Services\VendorService;
+use Modules\Shop\Events\OrderPlaced;
+use Modules\Shop\Events\OrderStatusChanged;
+use Modules\Shop\Events\PaymentRefunded;
+use Modules\Shop\Events\PaymentSucceeded;
+use Modules\Shop\Models\Order;
 use Modules\MultiVendor\Support\AccountMerge;
 
 class MultiVendorServiceProvider extends ServiceProvider
@@ -42,6 +49,7 @@ class MultiVendorServiceProvider extends ServiceProvider
         $this->app->singleton(CommissionService::class);
         $this->app->singleton(PayoutService::class);
         $this->app->singleton(OrderSplittingService::class);
+        $this->app->singleton(VendorSaleService::class);
     }
 
     /**
@@ -112,6 +120,36 @@ class MultiVendorServiceProvider extends ServiceProvider
         Event::listen(VendorApproved::class,  NotifyVendorApproved::class);
         Event::listen(VendorRejected::class,  NotifyVendorRejected::class);
         Event::listen(VendorSuspended::class, NotifyVendorSuspended::class);
+
+        $this->registerSaleRecording();
+    }
+
+    /**
+     * فروش ⇒ فروشنده و کمیسیون ({@see VendorSaleService}، ۲۰۲۶-۱۲-۰۸).
+     *
+     * `Order::updated` برای مسیرهایی که پرداخت‌شدن را روی مدل می‌نویسند (تأیید
+     * فیش کارت‌به‌کارت) و رویداد پرداختشان ممکن است اصلاً زده نشود.
+     */
+    private function registerSaleRecording(): void
+    {
+        Event::listen(OrderPlaced::class,        [RecordVendorSale::class, 'handleOrderPlaced']);
+        Event::listen(PaymentSucceeded::class,   [RecordVendorSale::class, 'handlePaymentSucceeded']);
+        Event::listen(PaymentRefunded::class,    [RecordVendorSale::class, 'handlePaymentRefunded']);
+        Event::listen(OrderStatusChanged::class, [RecordVendorSale::class, 'handleStatusChanged']);
+
+        Order::updated(function (Order $order) {
+            if (! $order->wasChanged('payment_status')) {
+                return;
+            }
+
+            $sales = $this->app->make(VendorSaleService::class);
+
+            if ($order->isPaid()) {
+                $sales->recordPaid($order);
+            } elseif ($order->payment_status === Order::PAYMENT_REFUNDED) {
+                $sales->reverse($order);
+            }
+        });
     }
 
     /** ثبت Livewire components اگر نصب باشد */

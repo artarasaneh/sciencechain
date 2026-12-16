@@ -1,0 +1,166 @@
+/* ویجت «جستجو» آرت‌منتور (search-bar، ارتقای نوار جستجو با نتایج زنده) — ۲۰۲۶-۱۲-۰۹. کد خودمان (هیچ CSS المنتور).
+   رندرر: modules/ArtMentor/Resources/views/widgets/search-bar.blade.php — هر چه کاربر در تب استایل بگذارد را همان رندرر با
+   شناسه‌ی نمونه (#pb-sw-…) می‌نویسد؛ این‌جا فقط ظاهر پایه، مثل فیلم پنل کاربر: فیلد حاشیه‌دار، دکمه‌ی تیره‌ی «جستجو» کنار
+   آن، × داخل فیلد وقتی متنی هست، کشوی نتایج زیر فیلد هم‌عرض آن. */
+
+.pb-sw { position: relative; width: 100%; max-width: 100%; box-sizing: border-box; }
+.pb-sw *, .pb-sw *::before, .pb-sw *::after { box-sizing: border-box; }
+
+.pb-sw .pb-sw__form { display: flex; align-items: stretch; gap: 8px; margin: 0; padding: 0; width: 100%; }
+.pb-sw .pb-sw__wrap { position: relative; flex: 1 1 auto; min-width: 0; display: flex; }
+
+.pb-sw .pb-sw__field {
+    position: relative;
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    background-color: #fff;
+    border: 1px solid #d0d5dd;
+    border-radius: 4px;
+    transition: background-color .3s, border-color .3s, box-shadow .3s;
+}
+.pb-sw .pb-sw__field:focus-within { border-color: #98a2b3; }
+
+.pb-sw .pb-sw__icon { flex: 0 0 auto; display: inline-flex; align-items: center; color: #667085; line-height: 1; cursor: text; margin: 0; }
+
+.pb-sw .pb-sw__input {
+    flex: 1 1 auto;
+    min-width: 0;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    outline: 0;
+    color: #1d2939;
+    font: inherit;
+    font-size: 15px;
+    line-height: 1.6;
+    -webkit-appearance: none;
+    appearance: none;
+    transition: color .3s;
+}
+.pb-sw .pb-sw__input::placeholder { color: #98a2b3; opacity: 1; }
+.pb-sw .pb-sw__input::-webkit-search-cancel-button,
+.pb-sw .pb-sw__input::-webkit-search-decoration { -webkit-appearance: none; appearance: none; display: none; }
+
+/* «پاک کردن»: فقط وقتی متنی در فیلد هست (search.js ⇒ .has-value) */
+.pb-sw .pb-sw__clear {
+    flex: 0 0 auto;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #98a2b3;
+    font-size: 14px;
+    line-height: 1;
+    cursor: pointer;
+    transition: color .3s;
+}
+.pb-sw.has-value .pb-sw__clear { display: inline-flex; }
+.pb-sw .pb-sw__clear:hover { color: #475467; }
+
+/* «دکمه ثبت» */
+.pb-sw .pb-sw__submit {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin: 0;
+    padding: 10px 20px;
+    border: 0 solid transparent;
+    border-radius: 4px;
+    background-color: #1d2939;
+    color: #fff;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 1.6;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color .3s, background-color .3s, border-color .3s, box-shadow .3s;
+}
+.pb-sw .pb-sw__submit:hover { background-color: #344054; }
+.pb-sw .pb-sw__submit:focus-visible, .pb-sw .pb-sw__clear:focus-visible { outline: 2px solid #1967d2; outline-offset: 2px; }
+
+/* کشوی نتایج — داخل .pb-sw__wrap (عرض فیلد) یا زیر کل ویجت (عرض ویجت) */
+.pb-sw .pb-sw__results {
+    position: absolute;
+    top: 100%;
+    inset-inline-start: 0;
+    inset-inline-end: 0;
+    z-index: 1000;
+    margin-top: 6px;
+    padding: 12px;
+    max-height: 420px;
+    overflow: auto;
+    background-color: #fff;
+    border: 1px solid #e4e7ec;
+    border-radius: 6px;
+    box-shadow: 0 12px 32px rgba(16, 24, 40, .12);
+    text-align: start;
+}
+.pb-sw .pb-sw__results[hidden] { display: none; }
+
+.pb-sw .pb-sw__grid { display: grid; grid-template-columns: repeat(1, minmax(0, 1fr)); gap: 12px 16px; align-items: start; }
+.pb-sw.pb-sw--eq .pb-sw__item > * { height: 100%; }
+.pb-sw .pb-sw__item { min-width: 0; }
+
+/* ردیف پیش‌فرض (بدون الگو): عنوان پیوندی + جزئیات */
+.pb-sw .pb-sw__row { display: block; text-decoration: none; color: inherit; }
+.pb-sw .pb-sw__title { display: block; color: #1967d2; font-weight: 600; font-size: 15px; line-height: 1.6; }
+.pb-sw .pb-sw__row:hover .pb-sw__title, .pb-sw .pb-sw__row:focus-visible .pb-sw__title { text-decoration: underline; }
+.pb-sw .pb-sw__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 2px; color: #667085; font-size: 12px; line-height: 1.6; }
+.pb-sw .pb-sw__sep { color: #d0d5dd; }
+
+/* «پیام نبود نتیجه» */
+.pb-sw .pb-sw__empty { display: block; margin: 0; padding: 4px 2px; color: #475467; }
+div.pb-sw__empty, span.pb-sw__empty, p.pb-sw__empty { font-size: 14px; line-height: 1.8; }
+
+/* «نشانگر بارگذاری» */
+.pb-sw .pb-sw__loader { display: flex; justify-content: center; padding: 10px 0; }
+.pb-sw .pb-sw__loader::after {
+    content: '';
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 2px solid #e4e7ec;
+    border-top-color: #1967d2;
+    animation: pbSwSpin .7s linear infinite;
+}
+.pb-sw.is-loading .pb-sw__grid, .pb-sw.is-loading .pb-sw__pages { opacity: .5; }
+@keyframes pbSwSpin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .pb-sw .pb-sw__loader::after { animation-duration: 2s; } }
+
+/* صفحه‌بندی داخل کشو */
+.pb-sw .pb-sw__pages { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; margin-top: 12px; }
+.pb-sw .pb-sw__page {
+    min-width: 32px;
+    height: 32px;
+    margin: 0;
+    padding: 0 10px;
+    border: 1px solid #e4e7ec;
+    border-radius: 6px;
+    background: #fff;
+    color: #344054;
+    font: inherit;
+    font-size: 13px;
+    line-height: 1;
+    cursor: pointer;
+}
+.pb-sw .pb-sw__page:hover { border-color: #98a2b3; }
+.pb-sw .pb-sw__page.is-current { background: #1967d2; border-color: #1967d2; color: #fff; cursor: default; }
+.pb-sw .pb-sw__dots { color: #98a2b3; padding: 0 2px; }
+
+/* کشوی باز روی بخش‌های بعدی صفحه (همان مشکل «مگامنو»): هر .pb-c/.pb-ci با z-index یک بافت انباشت می‌سازد و بخش بعدی
+   (دیرتر در DOM، مثلاً محتوای برگه زیر سربرگ‌ساز) روی کشو نقاشی می‌شد. تا کشو باز است کانتینرهای دربرگیرنده بالاتر می‌نشینند. */
+.pb-c:has(.pb-sw__results:not([hidden])), .pb-ci:has(.pb-sw__results:not([hidden])) { z-index: 60; }

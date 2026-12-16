@@ -46,7 +46,7 @@ it('shows the coupon discount on the customer order page', function () {
     $order = totOrder($user, 400000, 400000, 0);
 
     $this->actingAs($user)->get(route('shop.orders.show', $order))->assertOk()
-        ->assertSeeInOrder(['400,000 تومان', 'جمع محصولات', '400,000 تومان', 'تخفیف', '- 400,000 تومان', 'مبلغ کل', '0 تومان'])
+        ->assertSeeInOrder(['۴۰۰٬۰۰۰ تومان', 'جمع محصولات', '۴۰۰٬۰۰۰ تومان', 'تخفیف', '- ۴۰۰٬۰۰۰ تومان', 'مبلغ کل', '۰ تومان'])
         ->assertDontSee('هزینه ارسال');
 });
 
@@ -55,7 +55,7 @@ it('shows the coupon discount and shipping on the track-order page', function ()
     $order = totOrder($user, 200000, 50000, 30000);
 
     $this->post(route('shop.track-order.track'), ['order_number' => $order->order_number, 'email' => $user->email])->assertOk()
-        ->assertSeeInOrder(['جمع محصولات', '200,000 تومان', 'تخفیف', '- 50,000 تومان', 'هزینه ارسال', '30,000 تومان', 'مبلغ کل', '180,000 تومان']);
+        ->assertSeeInOrder(['جمع محصولات', '۲۰۰٬۰۰۰ تومان', 'تخفیف', '- ۵۰٬۰۰۰ تومان', 'هزینه ارسال', '۳۰٬۰۰۰ تومان', 'مبلغ کل', '۱۸۰٬۰۰۰ تومان']);
 });
 
 it('keeps the order page unchanged when there is no coupon or shipping', function () {

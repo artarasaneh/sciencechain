@@ -14,7 +14,7 @@ import '@tabler/icons-webfont/dist/tabler-icons-300.css';
 import '@tabler/icons-webfont/dist/tabler-icons-200.css';
 // وزن پیش‌فرض/معمولیِ Tabler («tabler-icons»، بدون پسوند) — کمی ضخیم‌تر و
 // دیداری‌تر از ۲۰۰/۳۰۰ که بالا import شدن. فقط برای دکمه‌های ریسپانسیو
-// افقیِ هدر پاپ‌آپ عمومیِ استایل اجزای products-pro استفاده می‌شه (کلاس
+// افقیِ هدر پاپ‌آپ عمومیِ استایل اجزای ویجت «محصولات» استفاده می‌شه (کلاس
 // اسکوپ‌شده‌ی `.pb-part-bp-btn` در index.blade.php)، طبق درخواست صریح
 // کاربر برای آیکون‌های «کمی ضخیم‌تر و بزرگ‌تر» فقط همون‌جا — نه global،
 // بقیه‌ی پروژه دست‌نخورده می‌مونه.
@@ -52,11 +52,49 @@ import * as AparatVideoWidget from './widgets/aparat-video.js';
 import * as BreadcrumbWidget from './widgets/breadcrumb.js';
 import * as LanguageSwitcherWidget from './widgets/language-switcher.js';
 import * as PostMetaWidget from './widgets/post-meta.js';
+// گام ۴ نقشه‌ی راه (۲۰۲۶-۱۲-۰۹): «دکمه‌های اشتراک‌گذاری» و «ناوبری نوشته» — ماژول مستقل (قانون ۴.۷)؛ رندر واقعی فقط PHP.
+import * as ShareButtonsWidget from './widgets/share-buttons.js';
+import * as PostNavigationWidget from './widgets/post-navigation.js';
 // ویجت «نمونه کار» (Portfolio المنتور پرو، ۲۰۲۶-۱۲-۰۸) — ماژول مستقل (قانون ۴.۷).
 import * as PortfolioWidget from './widgets/portfolio.js';
+// تب‌بندی/آکاردئون/کاروسل تودرتو (۲۰۲۶-۱۲-۰۸): هر تب/آیتم/اسلاید یک کانتینر واقعی — js/widgets/nested.js
+import * as NestedWidget from './widgets/nested.js';
+// «پاپ‌آپ» (گام ۵ نقشه‌ی راه، ۲۰۲۶-۱۲-۰۹): همان مدل تودرتو با یک کانتینر محتوا — js/widgets/popup.js
+import * as PopupWidget from './widgets/popup.js';
+// «پنل کناری» (Off-Canvas المنتور؛ گام ۶ نقشه‌ی راه، ۲۰۲۶-۱۲-۰۹): همان مدل تک‌پنلی پاپ‌آپ — js/widgets/off-canvas.js
+import * as OffCanvasWidget from './widgets/off-canvas.js';
+// «کاروسل رسانه» (Media Carousel المنتور؛ گام ۶ نقشه‌ی راه، ویجت ۲ از ۱۱، ۲۰۲۶-۱۲-۰۹) — js/widgets/media-carousel.js
+import * as MediaCarouselWidget from './widgets/media-carousel.js';
+// «فیلتر طبقه‌بندی» (Taxonomy Filter المنتور؛ گام ۶ نقشه‌ی راه، ویجت ۴ از ۱۱، ۲۰۲۶-۱۲-۰۹) — js/widgets/taxonomy-filter.js
+import * as TaxonomyFilterWidget from './widgets/taxonomy-filter.js';
+import * as SearchBarWidget from './widgets/search-bar.js';
+// ویجت‌های «محصول» (قالب تک‌محصول، ۲۰۲۶-۱۲-۰۸) — هر کدام ماژول مستقل (قانون ۴.۷)؛ رندر واقعی فقط PHP.
+import * as ProductImagesWidget from './widgets/product-images.js';
+import * as ProductPriceWidget from './widgets/product-price.js';
+import * as ProductRatingWidget from './widgets/product-rating.js';
+import * as ProductStockWidget from './widgets/product-stock.js';
+import * as ProductMetaWidget from './widgets/product-meta.js';
+import * as ProductTabsWidget from './widgets/product-tabs.js';
+import * as ProductAttributesWidget from './widgets/product-attributes.js';
+import { PRESETS as WIDGET_PRESETS, splitPreset } from './widgets/product-presets.js';
 // کانواس نسخه‌ی ۲ (iframe + رندر واحد PHP، ۲۰۲۶-۱۲-۰۸) — ماژول مستقل (قانون ۴.۷).
 import { canvasV2Mixin } from './canvas-v2.js';
-const EFFECT_WIDGETS = { 'post-content': PostContentWidget, 'reading-progress': ReadingProgressWidget, 'scroll-sequence': ScrollSequenceWidget, 'gallery-3d': Gallery3dWidget, 'stacked-cards': StackedCardsWidget, 'dot-globe': DotGlobeWidget, 'back-to-top': BackToTopWidget, 'comments': CommentsWidget, 'aparat-video': AparatVideoWidget, 'breadcrumb': BreadcrumbWidget, 'post-meta': PostMetaWidget, 'language-switcher': LanguageSwitcherWidget };
+const EFFECT_WIDGETS = { 'product-images': ProductImagesWidget, 'product-price': ProductPriceWidget, 'product-rating': ProductRatingWidget, 'product-stock': ProductStockWidget, 'product-meta': ProductMetaWidget, 'product-tabs': ProductTabsWidget, 'product-attributes': ProductAttributesWidget, 'post-content': PostContentWidget, 'reading-progress': ReadingProgressWidget, 'scroll-sequence': ScrollSequenceWidget, 'gallery-3d': Gallery3dWidget, 'stacked-cards': StackedCardsWidget, 'dot-globe': DotGlobeWidget, 'back-to-top': BackToTopWidget, 'comments': CommentsWidget, 'aparat-video': AparatVideoWidget, 'breadcrumb': BreadcrumbWidget, 'post-meta': PostMetaWidget, 'language-switcher': LanguageSwitcherWidget, 'share-buttons': ShareButtonsWidget, 'post-navigation': PostNavigationWidget, 'media-carousel': MediaCarouselWidget, 'taxonomy-filter': TaxonomyFilterWidget, 'search-bar': SearchBarWidget };
+
+// RULES.md ۳.۵ (دستور کاربر ۲۰۲۶-۱۲-۰۹): «رنگ لینک‌ها» در تب استایل فقط برای ویجتی که مارک‌آپ خودش لینک دارد یا
+// می‌تواند داشته باشد (لینک تیتر/تصویر/آیکون، فهرست نوشته‌ها، منو، …). ویجت تودرتو (زبانه/آکاردئون/کاروسل) و
+// کاروسل حلقه خودشان لینکی ندارند؛ لینک‌های داخلشان مال ویجت‌های داخلی است. «متن» نسخه‌ی خودش را دارد.
+// تست: tests/Feature/ArtMentorStyleTabRuleTest.php — ویجت تازه‌ی لینک‌دار را این‌جا اضافه کن.
+// پیش‌فرض‌های بخش‌های مشترک تب استایل روی ویجت (همان شکل کانتینر). تا ۲۰۲۶-۱۲-۰۹ ویجت‌ها overlay/globalColors و
+// background.image/video نداشتند ⇒ باز کردن «روکش پس‌زمینه»/«رنگ لینک‌ها» یا انتخاب «تصویر»/«ویدیو» خطا می‌داد.
+const styleBgImageDefault = () => ({ src: '', position: 'center center', size: 'cover', repeat: 'no-repeat', attachment: 'scroll' });
+const styleBgVideoDefault = () => ({ url: '', playOnMobile: false, fallbackImage: '' });
+const styleOverlayDefault = () => ({
+    enabled: false, type: 'color', color: 'rgba(0,0,0,0.5)',
+    gradient: { type: 'linear', angle: 135, stops: [{ color: '#000000', position: 0 }, { color: '#000000', position: 100 }] },
+    image: styleBgImageDefault(), opacity: 50,
+});
+const STYLE_LINK_WIDGETS = ['heading', 'richtext', 'image', 'button', 'icon', 'icon-box', 'image-box', 'nav-menu', 'breadcrumb', 'comments', 'cta', 'gallery', 'header-button', 'login', 'portfolio', 'post-meta', 'post-navigation', 'price-table', 'product-images', 'product-meta', 'product-rating', 'product-tabs', 'share-buttons', 'site-logo', 'slides', 'social-icons', 'toc', 'posts', 'products', 'product-categories', 'cart-menu', 'language-switcher', 'post-content', 'loop-grid', 'text', 'mega-menu'];
 import { tsParticles } from 'tsparticles-engine';
 import { loadFull } from 'tsparticles';
 // ادامه ۱۶۹ — ویجت «HTML»: باکس کد با شماره‌خط/مکان‌نمای واقعی، دقیقاً
@@ -467,17 +505,17 @@ const POINTER_ANIMATION_OPTIONS = {
     underline: [
         { value: 'fade', label: 'محو شدن' }, { value: 'slide', label: 'لغزش' },
         { value: 'grow', label: 'رشد' }, { value: 'drop-in', label: 'افتادن به داخل' },
-        { value: 'drop-out', label: 'افتادن به بیرون' },
+        { value: 'drop-out', label: 'افتادن به بیرون' }, { value: 'none', label: 'هیچ' },
     ],
     overline: [
         { value: 'fade', label: 'محو شدن' }, { value: 'slide', label: 'لغزش' },
         { value: 'grow', label: 'رشد' }, { value: 'drop-in', label: 'افتادن به داخل' },
-        { value: 'drop-out', label: 'افتادن به بیرون' },
+        { value: 'drop-out', label: 'افتادن به بیرون' }, { value: 'none', label: 'هیچ' },
     ],
     'double-line': [
         { value: 'fade', label: 'محو شدن' }, { value: 'slide', label: 'لغزش' },
         { value: 'grow', label: 'رشد' }, { value: 'drop-in', label: 'افتادن به داخل' },
-        { value: 'drop-out', label: 'افتادن به بیرون' },
+        { value: 'drop-out', label: 'افتادن به بیرون' }, { value: 'none', label: 'هیچ' },
     ],
     framed: [
         { value: 'fade', label: 'محو شدن' }, { value: 'grow', label: 'رشد' },
@@ -800,7 +838,7 @@ window.pbBindCanvasParallaxScroll = function () {
     window._pbCanvasParallaxScrollBound = true;
 };
 // (re)init هر .pb-loop-carousel ای که هنوز data-pb-canvas-live نداره —
-// چون هر بار fetchLoopGridPreview()/fetchProductsProPreview() یک HTML
+// چون هر بار fetchLoopGridPreview()/fetchProductsPreview() یک HTML
 // کاملاً تازه رو با x-html تزریق می‌کنه (نه patch، جایگزینی کامل DOM)،
 // این تابع بعد از هر رفرش صدا زده می‌شه؛ فلگ data-pb-canvas-live تضمین
 // می‌کنه کاروسل‌های دیگه‌ای که تغییر نکردن (و همون DOM node رو دارن)
@@ -985,8 +1023,10 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
         // resources/views/builder/render.blade.php, which needs the same
         // numbers for its @media query boundaries.
         CANVAS_BREAKPOINTS: { tablet: 1024, mobile: 767 },
-        stateTab: { background: 'normal', border: 'normal', shadow: 'normal', transform: 'normal', overlay: 'normal', buttonColor: 'normal', headingColor: 'normal', widgetBg: 'normal', iconColor: 'normal', navMenuToggle: 'normal', navMenuMain: 'normal', navMenuDropdownItem: 'normal', navMenuDropdownBorder: 'normal', navMenuDropdownShadow: 'normal', partStyle: 'normal', cartStyle: 'normal', slideButtonColor: 'normal', formButtonColor: 'normal', formStepColor: 'inactive', ptFooterButton: 'normal', postsBox: 'normal', postsImage: 'normal', postsBtn: 'normal' },
+        stateTab: { background: 'normal', border: 'normal', shadow: 'normal', transform: 'normal', overlay: 'normal', buttonColor: 'normal', headingColor: 'normal', widgetBg: 'normal', iconColor: 'normal', navMenuToggle: 'normal', navMenuMain: 'normal', navMenuDropdownItem: 'normal', navMenuDropdownBorder: 'normal', navMenuDropdownShadow: 'normal', partStyle: 'normal', cartStyle: 'normal', slideButtonColor: 'normal', formButtonColor: 'normal', formStepColor: 'inactive', ptFooterButton: 'normal', postsBox: 'normal', postsImage: 'normal', postsBtn: 'normal', popupClose: 'normal' },
         widgetPickerFor: null,
+        // کانواس قدیمی: تب/آیتم/اسلایدِ نمایش‌داده‌شده‌ی هر ویجت تودرتو (فقط ویرایشگر، ذخیره نمی‌شود)
+        nestedCanvasActive: {},
         // Live hover-preview in the canvas (button widget's Style tab
         // hover colors/border/shadow) — id of whichever widget the mouse
         // is currently over, or null. Deliberately root-level, outside
@@ -1021,21 +1061,14 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
         // (یک widget معمولی، نه یک containerType جدا مثل loop-grid) —
         // به‌ازای widgetId، ephemeral، هیچ‌وقت ذخیره نمی‌شه.
         productsPreviewHtml: {},
-        // ادامه ۱۸۰ — همون canvas-live-parity، این‌بار برای ویجت مجزای
-        // «محصولات حرفه‌ای» — به‌ازای widgetId، ephemeral.
-        productsProPreviewHtml: {},
         cartMenuPreviewHtml: {},
         // همون canvas-live-parity، این‌بار برای ویجت «دسته‌های محصولات» —
         // به‌ازای widgetId، ephemeral.
         productCategoriesPreviewHtml: {},
-        // ۲۰۲۶-۱۰-۱۸ — عیناً همون canvas-live-parity، این‌بار برای ویجت‌های
-        // «شبکه مطالب»/«لیست مطالب»/«شبکه محصولات» — به‌ازای widgetId، ephemeral.
-        postsGridPreviewHtml: {},
-        postsListPreviewHtml: {},
+        // ۲۰۲۶-۱۰-۲۰ — عیناً همون canvas-live-parity، این‌بار برای ویجت «نوشته‌ها» — به‌ازای widgetId، ephemeral.
         postsPreviewHtml: {},
         // ۲۰۲۶-۱۲-۰۸ — ویجت «نمونه کار» (portfolio)، همان canvas-live-parity.
         portfolioPreviewHtml: {},
-        productsGridWidgetPreviewHtml: {},
         // ادامه ۱۴۷ (فالوآپ) — «قابل جمع شدن» toc باید توی خودِ کانواس هم
         // واقعاً کلیک‌پذیر باشه، طبق قانون دائمی canvas-live-parity (نه
         // فقط سایت منتشرشده). عیناً همون الگوی videoOverlayDismissed —
@@ -1102,6 +1135,28 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             postsLayout: true, postsQuery: false, postsPagination: false,
             // ۲۰۲۶-۱۲-۰۸ — ویجت «نمونه کار» (portfolio): ۳ آکاردئون تب محتوا + ۳ تب استایل (نوار فیلتر فقط وقتی روشن است).
             pfLayout: true, pfQuery: false, pfFilter: false, pfStyleItems: false, pfStyleOverlay: false, pfStyleFilter: false,
+            // تب‌بندی/آکاردئون/کاروسل تودرتو (partials/widget-settings/nested*.blade.php)
+            ntItems: true, ntLayout: false, ntStyleTitles: false, ntStyleIcon: false, ntStyleContent: false,
+            naItems: true, naSettings: false, naStyleItems: false, naStyleHeader: false, naStyleIcon: false, naStyleContent: false,
+            ncItems: true, ncSettings: false, ncNav: false, ncStyleSlides: false, ncStyleArrows: false, ncStylePagination: false,
+            // ۲۰۲۶-۱۲-۰۸ — ویجت‌های «محصول»: آکاردئون‌های تب استایل (partials/widget-settings/product-*.blade.php)
+            pimgStyleImage: false, pimgStyleThumbs: false, pimgStyleBadge: false, ppStylePrice: false, ppStyleCompare: false, ppStyleBadge: false, prStyleStars: false, prStyleText: false, psStyleText: false, pmStyleText: false, paStyleTable: false, paStyleLabel: false, paStyleValue: false, ptStyleTabs: false, ptStylePanel: false,
+            // ۲۰۲۶-۱۲-۰۹ — «دکمه‌های اشتراک‌گذاری» و «ناوبری نوشته»: آکاردئون‌های تب استایل
+            sbStyleButtons: false, pnStyleLabel: false, pnStyleTitle: false, pnStyleArrow: false, pnStyleBorders: false,
+            // ۲۰۲۶-۱۲-۰۹ — «پاپ‌آپ»: یک آکاردئون محتوا + سه آکاردئون تب استایل (partials/widget-settings/popup.blade.php)
+            popupMain: true, popupStyleLayout: false, popupStyleBox: false, popupStyleClose: false,
+            // ۲۰۲۶-۱۲-۰۹ — «پنل کناری»: دو آکاردئون محتوا (طرح‌بندی، تنظیمات) + «پوشش» تب استایل (partials/widget-settings/off-canvas.blade.php)
+            ocLayout: true, ocSettings: false, ocStyleBox: false, ocStyleOverlay: false,
+            // ۲۰۲۶-۱۲-۰۹ — «کاروسل رسانه»: «اسلایدها»، «گزینه‌های اضافی» + سه آکاردئون تب استایل (partials/widget-settings/media-carousel.blade.php)
+            mcSlides: true, mcOptions: false, mcStyleSlides: false, mcStyleNav: false, mcStyleLightbox: false,
+            // ۲۰۲۶-۱۲-۰۹ — «منو» (mega-menu): چهار آکاردئون محتوا + شش آکاردئون تب استایل (partials/widget-settings/mega-menu.blade.php)
+            mmLayout: true, mmEffect: false, mmToggle: false, mmExtra: false,
+            mmStyleItems: false, mmStyleIcon: false, mmStyleInd: false, mmStyleToggle: false, mmStyleContent: false, mmStyleDd: false,
+            // ۲۰۲۶-۱۲-۰۹ — «فیلتر طبقه‌بندی»: «طرح بندی»، «تنظیمات» + «آیتم‌ها»ی تب استایل (partials/widget-settings/taxonomy-filter.blade.php)
+            tfLayout: true, tfSettings: false, tfStyleItems: false,
+            // ۲۰۲۶-۱۲-۰۹ — «جستجو» (search-bar): چهار آکاردئون محتوا + چهار آکاردئون تب استایل (partials/widget-settings/search-bar.blade.php)
+            swField: true, swResults: false, swQuery: false, swExtra: false,
+            swStyleField: false, swStyleClear: false, swStyleButton: false, swStyleResults: false,
             postsStyleLayout: false, postsStyleBox: false, postsStyleImage: false, postsStyleContent: false, postsStylePagination: false,
             // ۷ آکاردئونِ تب محتوای ویجت «فرم» (form) — ۲۰۲۶-۰۹-۲۷، قدم اول:
             // فقط شِل (هدرها)، طبق عکس مرجع کاربر؛ محتوای هرکدوم در قدم‌های
@@ -1116,8 +1171,8 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             formStyleMessages: false,
             formStyleSteps: false,
             loginFields: true, loginButton: false, loginOptions: false,
-            // شش آکاردئونِ تب محتوای ویجت «محصولات حرفه‌ای» (رفع 2026-09-09).
-            productsProSettings: true, productsProCarousel: false, productsProArrows: false, productsProDots: false, productsProMore: false, productsProParallax: false,
+            // پنج آکاردئونِ «چرخ و فلک» تب محتوای «محصولات» (از «محصولات حرفه‌ای»، ادغام ۲۰۲۶-۱۲-۰۸).
+            productsCarousel: false, productsArrows: false, productsDots: false, productsMore: false, productsParallax: false,
             // سه آکاردئونِ تب محتوای «شبکه حلقه» (رفع 2026-09-09).
             loopQuery: true, loopLayout: false, loopPagination: false,
             // دو آکاردئونِ تب محتوای «چرخ و فلک حلقه» (رفع 2026-09-09).
@@ -1130,11 +1185,11 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             // بودن — تنها گروهی که این قانون رو از قبل نقض کرده بود).
             videoOverlay: false, videoStyle: true, videoOverlayStyle: false,
             navMenuMain: true, navMenuMobileStyle: false, navMenuDropdown: false, navMenuToggle: false,
-            // تب استایل products-pro — دو آکاردئونِ «طرح»/«چرخ و فلک»
-            // (نامش productsProCarouselStyle چون productsProCarousel از
-            // قبل توسط آکاردئون تب محتوا گرفته شده).
-            productsProLayout: true, productsProCarouselStyle: false,
-            // پاپ‌آپ عمومیِ استایلِ اجزا (products-pro) — هر ۸ بخش داخلی
+            // تب استایل «محصولات» — دو آکاردئونِ «طرح»/«چرخ و فلک» (نام دومی ...Style چون productsCarousel
+            // از قبل آکاردئون تب محتواست). هم‌گروه «پس‌زمینه»/«حاشیه»ی مشترک (مثل productCategoriesStyle) ⇒
+            // پیش‌فرض بسته، چون «پس‌زمینه» اولین عضو باز آن گروه است.
+            productsLayoutStyle: false, productsCarouselStyle: false,
+            // پاپ‌آپ عمومیِ استایلِ اجزا («محصولات») — هر ۸ بخش داخلی
             partStyleTypography: true, partStyleBg: false, partStyleSizes: false, partStyleSpacing: false, partStyleBorder: false, partStyleShadow: false, partStyleDisplay: false, partStyleCustomCss: false,
             // ردیف ۶ آیکونِ زیرمجموعه‌ی «تایپوگرافی»ِ پاپ‌آپ اجزا (Capture183/184) — پیش‌فرض بسته
             partStyleTypoAdvanced: false,
@@ -1160,7 +1215,25 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
         // کلیدهاش این‌جا هم اضافه بشه تا از این قانون تبعیت کنه.**
         ACCORDION_GROUPS: [
             ['container', 'items'],
-            ['background', 'overlay', 'border', 'shadow', 'divider', 'kit', 'productCategoriesStyle', 'cartStyle'],
+            // ۲۰۲۶-۱۲-۰۸ — آکاردئون‌های تب استایل ویجت‌های «محصول» هم‌گروه آکاردئون‌های مشترک زیرشان (قانون ۳.۱)
+            ['background', 'overlay', 'border', 'shadow', 'divider', 'kit', 'productCategoriesStyle', 'cartStyle', 'productsLayoutStyle', 'productsCarouselStyle',
+             'pimgStyleImage', 'pimgStyleThumbs', 'pimgStyleBadge', 'ppStylePrice', 'ppStyleCompare', 'ppStyleBadge', 'prStyleStars', 'prStyleText', 'psStyleText', 'pmStyleText', 'paStyleTable', 'paStyleLabel', 'paStyleValue', 'ptStyleTabs', 'ptStylePanel',
+             'ntStyleTitles', 'ntStyleIcon', 'ntStyleContent', 'naStyleItems', 'naStyleHeader', 'naStyleIcon', 'naStyleContent', 'ncStyleSlides', 'ncStyleArrows', 'ncStylePagination',
+             'sbStyleButtons', 'pnStyleLabel', 'pnStyleTitle', 'pnStyleArrow', 'pnStyleBorders',
+             'popupStyleLayout', 'popupStyleBox', 'popupStyleClose', 'ocStyleBox', 'ocStyleOverlay',
+             'mcStyleSlides', 'mcStyleNav', 'mcStyleLightbox',
+             'mmStyleItems', 'mmStyleIcon', 'mmStyleInd', 'mmStyleToggle', 'mmStyleContent', 'mmStyleDd',
+             'tfStyleItems', 'swStyleField', 'swStyleClear', 'swStyleButton', 'swStyleResults'],
+            // «پنل کناری» ‹ تب محتوا (قانون ۳.۱: فقط یکی باز)
+            ['ocLayout', 'ocSettings'],
+            // «کاروسل رسانه» ‹ تب محتوا
+            ['mcSlides', 'mcOptions'],
+            // «منو» ‹ تب محتوا
+            ['mmLayout', 'mmEffect', 'mmToggle', 'mmExtra'],
+            // «فیلتر طبقه‌بندی» ‹ تب محتوا
+            ['tfLayout', 'tfSettings'],
+            // «جستجو» ‹ تب محتوا
+            ['swField', 'swResults', 'swQuery', 'swExtra'],
             // widgetBg/headingAdvancedBorder اضافه شدن (2026-09-09) — این دو،
             // با ترتیبِ واقعیِ DOM (طرح‌بندی‌پیشرفته→پس‌زمینه→موشن→حاشیه[فقط
             // heading]→تبدیل→...)، سیبلینگِ همین ردیف‌ان توی تب پیشرفته‌ی
@@ -1173,16 +1246,14 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             ['buttonTypography', 'buttonTextShadow', 'buttonBorder'],
             ['videoStyle', 'videoOverlayStyle'],
             ['navMenuMain', 'navMenuMobileStyle', 'navMenuDropdown', 'navMenuToggle'],
-            ['productsProLayout', 'productsProCarouselStyle'],
             ['partStyleTypography', 'partStyleBg', 'partStyleSizes', 'partStyleSpacing', 'partStyleBorder', 'partStyleShadow', 'partStyleDisplay', 'partStyleCustomCss'],
             // ۵ گروهِ جدید (2026-09-09) — همه قبلاً یا اصلاً دیکلر نشده بودن یا
             // دیکلر بودن ولی هیچ‌جا به این آرایه اضافه نشده بودن، پس قانون
             // «فقط یک آکاردئون هم‌گروه باز» روشون اعمال نمی‌شد.
-            ['productsContent', 'productsQuery'],
+            ['productsContent', 'productsQuery', 'productsCarousel', 'productsArrows', 'productsDots', 'productsMore', 'productsParallax'],
             ['productCategoriesLayout', 'productCategoriesQuery'],
             ['cartCreate', 'cartButton', 'cartLayout'],
             ['cartMenuIcon', 'cartMenuCart', 'cartMenuExtra'],
-            ['productsProSettings', 'productsProCarousel', 'productsProArrows', 'productsProDots', 'productsProMore', 'productsProParallax'],
             ['loopQuery', 'loopLayout', 'loopPagination'],
             ['loopCarouselQuery', 'loopCarouselSettings'],
             ['richtextTypography', 'richtextTextShadow', 'richtextLinkColor'],
@@ -1195,6 +1266,10 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             ['postsLayout', 'postsQuery', 'postsPagination', 'postsStyleLayout', 'postsStyleBox', 'postsStyleImage', 'postsStyleContent', 'postsStylePagination'],
             // ۲۰۲۶-۱۲-۰۸ — «نمونه کار»: تب محتوا + تب استایل در یک گروه (قانون ۳.۱، سراسری در کل پنل).
             ['pfLayout', 'pfQuery', 'pfFilter', 'pfStyleItems', 'pfStyleOverlay', 'pfStyleFilter'],
+            // تب‌بندی/آکاردئون/کاروسل تودرتو — تب محتوا؛ آکاردئون‌های تب استایلشان هم‌گروه «پس‌زمینه/حاشیه/…» زیرشان است
+            ['ntItems', 'ntLayout'],
+            ['naItems', 'naSettings'],
+            ['ncItems', 'ncSettings', 'ncNav'],
             ['slidesStyleSlides', 'slidesStyleTitle', 'slidesStyleDescription', 'slidesStyleButton', 'slidesStyleNavigation'],
             // ۲۰۲۶-۰۹-۲۷ — تب محتوای ویجت «فرم» (form)، هر ۷ آکاردئون طبق عکس مرجع.
             // ⚠️ قانون «فقط یک آکاردئونی در کل پنل» سراسریه، نه فقط داخل یک
@@ -1266,13 +1341,13 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             category: 'all',
         },
 
-        // ── PART STYLE EDITOR (products-pro Style tab) ────────────────
+        // ── PART STYLE EDITOR («محصولات» Style tab) ────────────────
         // پاپ‌آپ عمومی و قابل‌استفادهٔ مجدد برای هر ۱۹ بخش (PART_STYLE_KEYS)
         // — دقیقاً همون shell مودالِ mediaPicker/iconPicker بالا، فقط
         // نیازی به فایل/آیکون نداره، فقط بدونه کدوم ویجت + کدوم بخش.
         partStyleEditor: {
             open:   false,
-            widget: null,   // خودِ ویجت products-pro انتخاب‌شده
+            widget: null,   // خودِ ویجت «محصولات» انتخاب‌شده
             part:   null,   // یکی از کلیدهای PART_STYLE_KEYS.layout/.carousel
         },
 
@@ -1375,20 +1450,12 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             // ادامه ۱۷۸ — همون قانون، این‌بار برای هر ویجت «محصولات» که از
             // قبل روی صفحه هست.
             this._scanAndFetchProductsPreviews(this.config.containers);
-            // ادامه ۱۸۰ — همون قانون، این‌بار برای هر ویجت «محصولات
-            // حرفه‌ای» که از قبل روی صفحه هست.
-            this._scanAndFetchProductsProPreviews(this.config.containers);
             // همون قانون، این‌بار برای هر ویجت «دسته‌های محصولات» که از
             // قبل روی صفحه هست.
             this._scanAndFetchProductCategoriesPreviews(this.config.containers);
             // همون قانون، این‌بار برای هر ویجت «سبد خرید منو» که از قبل
             // روی صفحه هست.
             this._scanAndFetchCartMenuPreviews(this.config.containers);
-            // ۲۰۲۶-۱۰-۱۸ — همون قانون، این‌بار برای هر ویجت «شبکه مطالب»/
-            // «لیست مطالب»/«شبکه محصولات» که از قبل روی صفحه هست.
-            this._scanAndFetchPostsGridPreviews(this.config.containers);
-            this._scanAndFetchPostsListPreviews(this.config.containers);
-            this._scanAndFetchProductsGridWidgetPreviews(this.config.containers);
             // ۲۰۲۶-۱۰-۲۰ — همون قانون، این‌بار برای هر ویجت «نوشته‌ها»
             // (posts) که از قبل روی صفحه هست.
             this._scanAndFetchPostsPreviews(this.config.containers);
@@ -1544,6 +1611,14 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                     else if (e.shiftKey && key === 'c') { e.preventDefault(); this.contextMenu.containerId = this.selected.id; this.ctxCopyStyle(); }
                     else if (e.shiftKey && key === 'v') { e.preventDefault(); this.contextMenu.containerId = this.selected.id; this.ctxPasteStyle(); }
                 }
+                // Delete / Backspace ⇒ حذف گره‌ی انتخاب‌شده (همان «حذف» منوی راست‌کلیک که ⌫ را نشان می‌دهد؛
+                // تأیید با همان پنجره‌ی deleteContainer). قبلاً هیچ کلیدی حذف نمی‌کرد — گزارش کاربر ۲۰۲۶-۱۲-۰۸.
+                // داخل هر فیلد تایپ (پنل تنظیمات) دست نمی‌خورد؛ از iframe کانواس نسخه‌ی ۲ هم با پل keydown می‌رسد.
+                if (!this.isTypingContext() && this.selected && !e.ctrlKey && !e.metaKey && !e.altKey
+                    && (e.key === 'Delete' || e.key === 'Backspace') && !e.repeat) {
+                    e.preventDefault();
+                    this.deleteContainer(this.selected.id);
+                }
             });
 
             // beforeunload: shows the browser's native "leave site? changes
@@ -1659,13 +1734,6 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                     this._productsPreviewTimer = setTimeout(() => this.fetchProductsPreview(this.selected), 500);
                 }
 
-                // ادامه ۱۸۰ — همون canvas-live-parity، این‌بار برای ویجت
-                // مستقل «محصولات حرفه‌ای».
-                if (this.selected && this.selected.type === 'widget' && this.selected.widget === 'products-pro') {
-                    clearTimeout(this._productsProPreviewTimer);
-                    this._productsProPreviewTimer = setTimeout(() => this.fetchProductsProPreview(this.selected), 500);
-                }
-
                 // همون canvas-live-parity، این‌بار برای ویجت «دسته‌های
                 // محصولات» — عیناً الگوی محصولات/محصولات‌حرفه‌ای بالا.
                 if (this.selected && this.selected.type === 'widget' && this.selected.widget === 'product-categories') {
@@ -1673,16 +1741,6 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                     this._productCategoriesPreviewTimer = setTimeout(() => this.fetchProductCategoriesPreview(this.selected), 500);
                 }
 
-                // ۲۰۲۶-۱۰-۱۸ — عیناً همون canvas-live-parity، این‌بار برای
-                // ویجت‌های «شبکه مطالب»/«لیست مطالب»/«شبکه محصولات».
-                if (this.selected && this.selected.type === 'widget' && this.selected.widget === 'posts-grid') {
-                    clearTimeout(this._postsGridPreviewTimer);
-                    this._postsGridPreviewTimer = setTimeout(() => this.fetchPostsGridPreview(this.selected), 500);
-                }
-                if (this.selected && this.selected.type === 'widget' && this.selected.widget === 'posts-list') {
-                    clearTimeout(this._postsListPreviewTimer);
-                    this._postsListPreviewTimer = setTimeout(() => this.fetchPostsListPreview(this.selected), 500);
-                }
                 // ۲۰۲۶-۱۰-۲۰ — همون canvas-live-parity، این‌بار برای ویجت
                 // مستقل «نوشته‌ها» (posts، بازسازی کامل Posts واقعی المنتور).
                 if (this.selected && this.selected.type === 'widget' && this.selected.widget === 'posts') {
@@ -1692,10 +1750,6 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                 if (this.selected && this.selected.type === 'widget' && this.selected.widget === 'portfolio') {
                     clearTimeout(this._portfolioPreviewTimer);
                     this._portfolioPreviewTimer = setTimeout(() => this.fetchPortfolioPreview(this.selected), 500);
-                }
-                if (this.selected && this.selected.type === 'widget' && this.selected.widget === 'products-grid') {
-                    clearTimeout(this._productsGridWidgetPreviewTimer);
-                    this._productsGridWidgetPreviewTimer = setTimeout(() => this.fetchProductsGridWidgetPreview(this.selected), 500);
                 }
 
                 // همون canvas-live-parity، این‌بار برای ویجت «سبد خرید
@@ -1798,6 +1852,16 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             this.$watch('activeTab', (val) => {
                 if (val === 'layout' && this.selected && this.selected.widget === 'html') {
                     setTimeout(() => this._pbInitCodeMirror(), 80);
+                }
+            });
+            // ۲۰۲۶-۱۲-۰۹ — قانون تب استایل (RULES.md ۳.۵، دستور کاربر): با باز شدن تب استایل یا انتخاب گره‌ی
+            // دیگر، فقط اولین آکاردئون باز است و بقیه بسته (هر ویجت و کانتینر، بدون فهرست دستی کلیدها).
+            this.$watch('activeTab', (val) => {
+                if (val === 'style') this.$nextTick(() => setTimeout(() => this.openFirstStyleAccordion(), 0));
+            });
+            this.$watch('selected', (val, oldVal) => {
+                if (val && (!oldVal || val.id !== oldVal.id) && this.activeTab === 'style') {
+                    this.$nextTick(() => setTimeout(() => this.openFirstStyleAccordion(), 0));
                 }
             });
             // ۲۰۲۶-۱۲-۰۸ — «نمونه کار»: پیش‌نمایشش HTML سروری است و قواعد تبلت/موبایل را بدون @media
@@ -2677,6 +2741,9 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
         // «اقدامات پس از ثبت»ی ویجت فرم (۲۰۲۶-۰۹-۲۷) — انتخاب هرکدوم از
         // این ۴ کلید، آکاردئونِ هم‌نامش رو (که قبلاً همیشه‌ثابت بود) زیرِ
         // خودِ «اقدامات پس از ثبت» ظاهر می‌کنه؛ هیچ‌کدوم اجباری نیست.
+        // «Editing Mode» پنل کناری (setOffCanvasEditing) — حالت ویرایشگر، در داده نیست
+        offCanvasEditing: true,
+
         FORM_POST_SUBMIT_ACTIONS: [
             { key: 'collect_submissions', label: 'ارسالی‌ها را جمع‌آوری کنید' },
             { key: 'value',               label: 'مقدار' },
@@ -2700,10 +2767,10 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             { key: 'credit',    label: 'اعتبار' },
         ],
 
-        // کاتالوگ ۱۹ «بخش»ِ قابل‌استایل ویجت products-pro (تب استایل، دو
+        // کاتالوگ ۱۹ «بخش»ِ قابل‌استایل ویجت «محصولات» (از products-pro؛ تب استایل، دو
         // آکاردئون «طرح»+«چرخ و فلک») — هر ردیف یک پاپ‌آپ عمومی
         // (openPartStyleEditor) باز می‌کنه. `hook` مقدار واقعیِ
-        // data-pp-part/کلاسیه که pbBuildProductsProPartStyleCss() (PHP) روش
+        // data-pp-part/کلاسیه که pbBuildProductsPartStyleCss() (PHP) روش
         // CSS تولید می‌کنه؛ `hook:null` یعنی هنوز مارک‌آپی برای این بخش
         // وجود نداره (طبق تأیید صریح کاربر، دیتاش ذخیره می‌شه ولی فعلاً
         // بدون اثر بصری — تا خودِ فیچر جدا ساخته بشه).
@@ -2717,7 +2784,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                 { key: 'saleBadge', label: 'نشان حراجی', hook: null },
                 { key: 'priceRegular', label: 'قیمت', hook: 'price-regular' },
                 { key: 'priceCurrent', label: 'قیمت حراج', hook: 'price-current' },
-                { key: 'addToCart', label: 'افزودن به سبد', hook: null },
+                { key: 'addToCart', label: 'افزودن به سبد', hook: 'add-to-cart' },
                 { key: 'viewCart', label: 'نمایش سبد', hook: null },
                 { key: 'icons', label: 'آیکون‌ها', hook: null },
                 { key: 'quickView', label: 'نمایش سریع', hook: null },
@@ -2810,11 +2877,36 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             };
         },
 
-        // شیء کامل content.partStyles یک ویجت products-pro تازه‌ساز — یک
+        // شیء کامل content.partStyles یک ویجت «محصولات» تازه‌ساز — یک
         // کلید به‌ازای هر ۱۹ بخش بالا (layout+carousel با هم).
         buildDefaultPartStyles() {
             const out = {};
             [...this.PART_STYLE_KEYS.layout, ...this.PART_STYLE_KEYS.carousel].forEach(p => { out[p.key] = this.newPartStyleDefault(); });
+            return out;
+        },
+
+        // ادغام ۲۰۲۶-۱۲-۰۸ — partStylesِ ناقص (نگاشت PHP فقط مقادیر لازم را می‌نویسد) را تا سطح فیلد با
+        // پیش‌فرض کامل می‌کند؛ مقدار موجود هرگز بازنویسی نمی‌شود. پس‌زمینه‌ی «شکل قدیمی» (کلید type) دست
+        // نمی‌خورد تا openPartStyleEditor() مثل قبل کل آن را جایگزین کند.
+        fillPartStyles(ps) {
+            const out = (ps && typeof ps === 'object' && !Array.isArray(ps)) ? ps : {};
+            const fresh = this.buildDefaultPartStyles();
+            Object.keys(fresh).forEach(key => {
+                if (!out[key] || typeof out[key] !== 'object' || Array.isArray(out[key])) { out[key] = fresh[key]; return; }
+                const part = out[key];
+                Object.keys(fresh[key]).forEach(group => {
+                    if (group === 'customCss') { part.customCss ??= ''; return; }
+                    if (!part[group] || typeof part[group] !== 'object' || Array.isArray(part[group])) { part[group] = fresh[key][group]; return; }
+                    ['normal', 'hover'].forEach(state => {
+                        const side = part[group][state];
+                        if (!side || typeof side !== 'object' || Array.isArray(side)) { part[group][state] = fresh[key][group][state]; return; }
+                        if (group === 'background' && side.type !== undefined) return;
+                        Object.keys(fresh[key][group][state]).forEach(f => {
+                            if (side[f] === undefined) side[f] = fresh[key][group][state][f];
+                        });
+                    });
+                });
+            });
             return out;
         },
 
@@ -3069,7 +3161,8 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             const idx = list.findIndex(c => c.id === id);
             list.splice(idx + 1, 0, clone);
             const parent = this.findParentContainerOf(id);
-            if (parent && (parent.layout.direction || 'row') === 'row' && parent.layout.containerType !== 'grid') {
+            // والدِ ویجت (پنل تب/آکاردئون/کاروسل) عرض ستونی ندارد
+            if (parent && parent.type !== 'widget' && parent.layout && (parent.layout.direction || 'row') === 'row' && parent.layout.containerType !== 'grid') {
                 const siblings = list.filter(c => c.type !== 'widget');
                 const N = siblings.length;
                 siblings.forEach((c, i) => {
@@ -3085,6 +3178,264 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                 this.refreshSortable();
                 this.refreshResize();
             });
+        },
+
+        // ── تب‌بندی/آکاردئون/کاروسل تودرتو (۲۰۲۶-۱۲-۰۸) — آیتم‌ها = کانتینرهای پنل در widget.children ──
+        // پنل تنظیمات: partials/widget-settings/nested-items.blade.php؛ داده‌ی پیش‌فرض: js/widgets/nested.js.
+
+        /** @param {object} node @returns {boolean} */
+        isNestedWidget(node) {
+            return NestedWidget.isNested(node);
+        },
+
+        /** عنوان آیتم i (خالی ⇒ «تب ۲»). */
+        nestedItemTitle(widget, i) {
+            if (widget.widget === 'popup') return PopupWidget.title(widget);
+            if (widget.widget === 'off-canvas') return OffCanvasWidget.title(widget);
+            const p = (widget.children || [])[i];
+            const t = p && p.nestedItem ? String(p.nestedItem.title || '').trim() : '';
+            // «منو»: «مورد #۱» مثل پنل المنتور کاربر (Support\MegaMenuWidget ‹ همان fallback در رندرر)
+            const sep = widget.widget === 'mega-menu' ? ' #' : ' ';
+            return t || (NestedWidget.ITEM_NOUN[widget.widget] || 'آیتم') + sep + String(i + 1).replace(/[0-9]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]);
+        },
+
+        /** آیتمی که کانواس قدیمی نشان می‌دهد (پیش‌فرض: تب فعال پیش‌فرض / اولی). */
+        nestedActiveIndex(widget) {
+            const n = (widget.children || []).length;
+            const v = this.nestedCanvasActive[widget.id];
+            const def = widget.widget === 'tabs' ? (parseInt(widget.content.activeTab, 10) || 0) : 0;
+            return Math.max(0, Math.min(n - 1, v ?? def));
+        },
+
+        /** آیتم i را در کانواس نشان بده (کلیک روی آیتم در پنل تنظیمات) — قدیمی و نسخه‌ی ۲. */
+        revealNestedItem(widget, i) {
+            const pane = (widget.children || [])[i];
+            if (!pane) return;
+            this.nestedCanvasActive = { ...this.nestedCanvasActive, [widget.id]: i };
+            if (this.canvasV2) this.$nextTick(() => this._canvasAgent()?.reveal?.(pane.id));
+        },
+
+        /** آیتم تازه (کانتینر خالی، مثل سایت‌سازهای دیگر) در انتها، و نمایش همان. */
+        addNestedItem(widget) {
+            widget.children = widget.children || [];
+            const i = widget.children.length;
+            widget.children.push(NestedWidget.makePane(widget.widget, i, () => this.defaultContainer()));
+            this.saveHistory(this.widgetLabel(widget) + ' ‹ آیتم افزوده شد');
+            this.isDirty = true;
+            this.$nextTick(() => this.revealNestedItem(widget, i));
+        },
+
+        /** تکثیر آیتم i با همه‌ی محتوایش (شناسه‌های تازه) درست بعد از خودش. */
+        duplicateNestedItem(widget, i) {
+            const pane = (widget.children || [])[i];
+            if (!pane) return;
+            const clone = JSON.parse(JSON.stringify(pane));
+            this._regenerateIds(clone);
+            widget.children.splice(i + 1, 0, clone);
+            if (widget.widget === 'tabs' && (parseInt(widget.content.activeTab, 10) || 0) > i) widget.content.activeTab++;
+            this.saveHistory(this.widgetLabel(widget) + ' ‹ آیتم تکرار شد');
+            this.isDirty = true;
+            this.$nextTick(() => this.revealNestedItem(widget, i + 1));
+        },
+
+        /** حذف آیتم i (و همه‌ی محتوایش). */
+        removeNestedItem(widget, i) {
+            // پاپ‌آپ فقط یک کانتینر محتوا دارد ⇒ حذف آن یعنی حذف خودِ پاپ‌آپ (با همان پرسش تأیید)
+            if (NestedWidget.SINGLE_PANE.includes(widget.widget)) { this.deleteContainer(widget.id); return; }
+            const pane = (widget.children || [])[i];
+            if (!pane) return;
+            const inner = this.countDescendants(pane);
+            if (!confirm(inner > 0 ? `«${this.nestedItemTitle(widget, i)}» با ${String(inner).replace(/[0-9]/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[d])} المان داخلش حذف شود؟` : `«${this.nestedItemTitle(widget, i)}» حذف شود؟`)) return;
+            widget.children.splice(i, 1);
+            if (widget.widget === 'tabs') {
+                const a = parseInt(widget.content.activeTab, 10) || 0;
+                widget.content.activeTab = Math.max(0, Math.min(widget.children.length - 1, a > i ? a - 1 : a));
+            }
+            if (this.selected && this.findContainer(this.selected.id) === null) this.selectContainer(widget.id);
+            delete this.nestedCanvasActive[widget.id];
+            this.saveHistory(this.widgetLabel(widget) + ' ‹ آیتم حذف شد');
+            this.isDirty = true;
+        },
+
+        /** جابه‌جایی آیتم i یک خانه بالا (-1) یا پایین (+1). تب فعال پیش‌فرض همراه همان تب می‌ماند. */
+        moveNestedItem(widget, i, dir) {
+            const list = widget.children || [];
+            const j = i + dir;
+            if (j < 0 || j >= list.length) return;
+            const [pane] = list.splice(i, 1);
+            list.splice(j, 0, pane);
+            if (widget.widget === 'tabs') {
+                const a = parseInt(widget.content.activeTab, 10) || 0;
+                if (a === i) widget.content.activeTab = j;
+                else if (a === j) widget.content.activeTab = i;
+            }
+            this.saveHistory(this.widgetLabel(widget) + ' ‹ ترتیب آیتم‌ها');
+            this.isDirty = true;
+            this.$nextTick(() => this.revealNestedItem(widget, j));
+        },
+
+        // ── «پاپ‌آپ» (partials/widget-settings/popup.blade.php؛ داده: js/widgets/popup.js) ──
+        /** «شناسه واحد»: فقط حرف/عدد لاتین، خط تیره و زیرخط (همان Support\Popup::popupId). */
+        setPopupId(widget, v) {
+            widget.content.popupId = PopupWidget.cleanId(v);
+        },
+        /** پاپ‌آپ دیگری در همین برگه همین شناسه را دارد؟ (لینک فقط اولی را باز می‌کند) */
+        popupIdTaken(widget) {
+            const id = String((widget.content || {}).popupId || '');
+            return id !== '' && PopupWidget.usedIds(this.config.containers, widget).includes(id);
+        },
+
+        // ── «پنل کناری» (partials/widget-settings/off-canvas.blade.php؛ داده: js/widgets/off-canvas.js) ──
+        /** «Off-Canvas Name» = همان لینک ‎#نام‎: فقط حرف/عدد لاتین، خط تیره و زیرخط (Support\OffCanvas::name). */
+        setOffCanvasName(widget, v) {
+            widget.content.ocName = OffCanvasWidget.cleanName(v);
+        },
+        /** پنل کناری یا پاپ‌آپ دیگری در همین برگه همین نام را دارد؟ (لینک فقط یکی را باز می‌کند) */
+        offCanvasNameTaken(widget) {
+            const n = String((widget.content || {}).ocName || '');
+            return n !== '' && (OffCanvasWidget.usedNames(this.config.containers, widget).includes(n) || PopupWidget.usedIds(this.config.containers).includes(n));
+        },
+        /**
+         * «Editing Mode» المنتور: پنل کناری انتخاب‌شده در کانواس باز (و قابل ویرایش) یا بسته شود. حالت ویرایشگر است،
+         * در داده ذخیره نمی‌شود؛ با هر انتخاب تازه دوباره «روشن» (کانواس با انتخاب ویجت آن را باز می‌کند).
+         * @param {boolean} on
+         */
+        setOffCanvasEditing(on) {
+            this.offCanvasEditing = !!on;
+            if (this.canvasV2 && this.selected) this._canvasAgent()?.popupShow?.(this.selected.id, this.offCanvasEditing);
+        },
+        /** «عملیات» لینک (partials/widget-settings/_link_action): پنل‌های کناری و پاپ‌آپ‌های همین برگه. */
+        linkOverlays() {
+            return OffCanvasWidget.overlaysIn(this.config.containers);
+        },
+        /** برچسب فارسی عملیاتِ یک مقدار لینک (لینک معمولی ⇒ ''). @param {string} v */
+        linkActionLabel(v) {
+            return OffCanvasWidget.actionLabel(v, this.config.containers);
+        },
+
+        // ── «دکمه‌های اشتراک‌گذاری»: فهرست شبکه‌ها (partials/widget-settings/share-buttons.blade.php) ──
+        /** شبکه‌ی تازه (اولین شبکه‌ای از keys که هنوز نیست) در انتها. */
+        addShareItem(widget, keys) {
+            widget.content.items = widget.content.items || [];
+            widget.content.items.push({ _id: ShareButtonsWidget.itemId(), network: ShareButtonsWidget.nextNetwork(widget.content, keys), label: '' });
+            this.isDirty = true;
+        },
+
+        /** حذف/جابه‌جایی/تکثیر ردیف i. */
+        removeShareItem(widget, i) {
+            widget.content.items.splice(i, 1);
+            this.isDirty = true;
+        },
+        moveShareItem(widget, i, dir) {
+            const list = widget.content.items || [];
+            const j = i + dir;
+            if (j < 0 || j >= list.length) return;
+            const [it] = list.splice(i, 1);
+            list.splice(j, 0, it);
+            this.isDirty = true;
+        },
+        duplicateShareItem(widget, i) {
+            const it = (widget.content.items || [])[i];
+            if (!it) return;
+            widget.content.items.splice(i + 1, 0, { ...it, _id: ShareButtonsWidget.itemId() });
+            this.isDirty = true;
+        },
+
+        // ── «جستجو» (search-bar؛ partials/widget-settings/search-bar.blade.php) ──
+        /**
+         * فهرست «الگو»ها برای منبع ویجت («همه» ⇒ همه‌ی الگوهای آیتم حلقه، چون هر الگو با هر نوع رکورد کار می‌کند).
+         * @param {object} widget
+         */
+        swFetchTemplates(widget) {
+            const src = widget.content.source || 'all';
+            return this.fetchLoopTemplates(src, null).then(() => {
+                const t = this.loopTemplateOptions.find((x) => String(x.id) === String(widget.content.templatePageId));
+                if (t) widget.content.templateName = t.title;
+            });
+        },
+        /**
+         * «ایجاد الگو»: همان مسیر «یک الگو ایجاد کنید»ی شبکه حلقه — الگو ساخته، به همین ویجت وصل، ذخیره و باز می‌شود.
+         * @param {object} widget
+         */
+        swCreateTemplate(widget) {
+            return this.createLoopTemplate({ loopGrid: widget.content });
+        },
+        /**
+         * تغییر «منبع»: معیارهای دسته/نویسنده و «انتخاب دستی» مال منبع قبلی‌اند ⇒ پاک؛ مرتب‌سازی ناممکن ⇒ تاریخ.
+         * @param {object} widget
+         * @param {string} src
+         */
+        swSetSource(widget, src) {
+            const c = widget.content;
+            if ((c.source || 'all') === src) return;
+            c.source = src;
+            c.includeBy = [];
+            c.excludeItems = [];
+            if (!SearchBarWidget.orderOptions(src).some((o) => o.value === c.orderBy)) c.orderBy = 'date';
+            this.isDirty = true;
+            if (this.activeSidebarSections.swResults) this.swFetchTemplates(widget);
+        },
+        /** @param {object} widget */
+        swOrderOptions(widget) {
+            return SearchBarWidget.orderOptions(widget.content.source || 'all');
+        },
+
+        // ── «فیلتر طبقه‌بندی» (partials/widget-settings/taxonomy-filter.blade.php) ──
+        /** «شبکه حلقه»های این برگه: [{id, label, kind}] */
+        tfGrids() {
+            return TaxonomyFilterWidget.grids(this.config.containers);
+        },
+        /**
+         * گزینه‌های فیلد «طبقه بندی» برای شبکه‌ی انتخاب‌شده‌ی ویجت.
+         * @param {object} widget
+         * @returns {{value: string, label: string}[]}
+         */
+        tfTaxonomies(widget) {
+            const g = this.tfGrids().find((x) => x.id === (widget.content.targetGrid || ''));
+            const labels = g ? (TaxonomyFilterWidget.TAXONOMY_LABELS[g.kind] || {}) : {};
+            return Object.keys(labels).map((k) => ({ value: k, label: labels[k] }));
+        },
+        /**
+         * تغییر شبکه ⇒ طبقه‌بندی‌ای که منبع تازه ندارد پاک می‌شود.
+         * @param {object} widget
+         * @param {string} id
+         */
+        tfSetGrid(widget, id) {
+            widget.content.targetGrid = id;
+            if (!this.tfTaxonomies(widget).some((t) => t.value === widget.content.taxonomy)) widget.content.taxonomy = '';
+            this.isDirty = true;
+        },
+
+        // ── «کاروسل رسانه»: فهرست «مورد»ها (partials/widget-settings/media-carousel.blade.php) ──
+        /** «افزودن مورد» در انتها (و نشان دادنش در کانواس). */
+        addMediaSlide(widget) {
+            widget.content.slides = widget.content.slides || [];
+            const s = MediaCarouselWidget.newSlide();
+            widget.content.slides.push(s);
+            this.isDirty = true;
+            return s;
+        },
+        removeMediaSlide(widget, i) {
+            widget.content.slides.splice(i, 1);
+            this.isDirty = true;
+        },
+        moveMediaSlide(widget, i, dir) {
+            const list = widget.content.slides || [];
+            const j = i + dir;
+            if (j < 0 || j >= list.length) return;
+            const [it] = list.splice(i, 1);
+            list.splice(j, 0, it);
+            this.isDirty = true;
+        },
+        duplicateMediaSlide(widget, i) {
+            const it = (widget.content.slides || [])[i];
+            if (!it) return;
+            widget.content.slides.splice(i + 1, 0, { ...JSON.parse(JSON.stringify(it)), _id: MediaCarouselWidget.itemId() });
+            this.isDirty = true;
+        },
+        /** باز کردن یک «مورد» در پنل ⇒ کانواس همان اسلاید را نشان می‌دهد (بعد از رندر دوباره هم همان می‌ماند). */
+        showMediaSlide(widget, i) {
+            if (this.canvasV2 && widget) this.$nextTick(() => this._canvasAgent()?.mediaSlide?.(widget.id, i));
         },
 
         // Counts every descendant (nested containers + widgets) under node —
@@ -3114,15 +3465,65 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
 
         deleteContainer(id) {
             const targetNode = this.findNodeById(id, this.config.containers);
-            const descendants = targetNode ? this.countDescendants(targetNode) : 0;
+            if (!targetNode) return;
+            // پنلِ تب/آیتم/اسلاید ⇒ همان «حذف آیتم» پنل تنظیمات (تب فعال پیش‌فرض و پیام درست)
+            const parent = this.findParentContainerOf(id);
+            if (parent && this.isNestedWidget(parent)) {
+                this.removeNestedItem(parent, parent.children.indexOf(targetNode));
+                return;
+            }
+            const descendants = this.countDescendants(targetNode);
+            const isWidget = targetNode.type === 'widget';
+            const fa = (n) => String(n).replace(/[0-9]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]);
+            const name = isWidget ? `«${this.widgetLabel(targetNode)}»` : 'این کانتینر';
             const msg = descendants > 0
-                ? `این کانتینر دارای ${descendants} آیتم داخلی است. همه حذف شوند؟`
-                : 'آیا این کانتینر حذف شود؟';
+                ? `${name} با ${fa(descendants)} المان داخلش حذف شود؟`
+                : `${name} حذف شود؟`;
             if (!confirm(msg)) return;
+            // ستون‌های هم‌عرضِ یک ردیف (ساختار آماده یا «تکثیر» ⇒ ۵۰/۵۰، ۳۳/۳۳/۳۳، ۲۵×۴، …) بعد از حذف یکی باز
+            // تمام عرض را مساوی پر می‌کنند — آینه‌ی همان تقسیم دوباره در duplicateContainer(). رندر PHP (سایت و
+            // کانواس نسخه‌ی ۲) layout.flexGrow را نمی‌شناسد و عرض درصدی را عیناً می‌نویسد؛ بی این، جای ستون حذف‌شده
+            // روی سایت خالی می‌ماند. ردیفی که کاربر عرض ستون‌هایش را دستی نابرابر کرده دست نمی‌خورد.
+            const eqRow = !isWidget && this.equalColumnsRow(parent) ? parent : null;
             this.removeFromList(id, this.config.containers);
-            if (this.selected && this.selected.id === id) this.selected = null;
+            if (eqRow) this.spreadEqualColumns(eqRow);
+            // انتخابِ خودِ گره یا هر فرزندش (مثلاً متنی داخل تبِ ویجت حذف‌شده) دیگر معتبر نیست
+            if (this.selected && (this.selected.id === id || !this.findNodeById(this.selected.id, this.config.containers))) this.selected = null;
             this.saveHistory((targetNode && targetNode.type === 'widget') ? this.widgetLabel(targetNode) + ' حذف شد' : 'کانتینر حذف شد');
             this.isDirty = true;
+        },
+
+        /**
+         * آیا فرزندان کانتینری این ردیف «ستون‌های مساوی» هستند که با هم تمام عرض را پر می‌کنند؟
+         * (ردیف فلکس، نه شبکه؛ همه درصدی، برابر، و جمعشان حدود ۱۰۰٪.)
+         * @param {object|null} row
+         * @returns {boolean}
+         */
+        equalColumnsRow(row) {
+            if (!row || row.type === 'widget' || !row.layout || (row.layout.direction || 'row') !== 'row' || row.layout.containerType === 'grid') return false;
+            const cols = (row.children || []).filter(c => c.type !== 'widget');
+            if (cols.length < 2) return false;
+            const ws = cols.map(c => (c.layout && c.layout.width) || { value: 100, unit: '%' });
+            if (!ws.every(w => (w.unit || '%') === '%' && Number.isFinite(+w.value))) return false;
+            const first = +ws[0].value;
+            const sum = ws.reduce((a, w) => a + (+w.value), 0);
+            return ws.every(w => Math.abs(+w.value - first) < 0.6) && Math.abs(sum - 100) < 1.5;
+        },
+
+        /**
+         * عرض فرزندان کانتینری ردیف را مساوی و جمعاً ۱۰۰٪ می‌کند (همان قرارداد duplicateContainer: آخری باقیمانده را می‌گیرد).
+         * @param {object} row
+         */
+        spreadEqualColumns(row) {
+            const cols = (row.children || []).filter(c => c.type !== 'widget');
+            const N = cols.length;
+            if (!N) return;
+            const base = Math.floor(100 / N * 100) / 100;
+            cols.forEach((c, i) => {
+                if (!c.layout) return;
+                c.layout.width = { value: i === N - 1 ? Math.round((100 - base * (N - 1)) * 100) / 100 : base, unit: '%' };
+                c.layout.flexGrow = true;
+            });
         },
 
         removeFromList(id, list) {
@@ -3261,6 +3662,8 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                 // (mirroring pbContainerStyle() in PHP) — the data itself,
                 // and therefore the display, stays untouched; only the CSS
                 // output gets the 10px.
+                // پنل‌های تب/آکاردئون/کاروسل (شاید ساخته‌ی NestedWidgets::upgradeLegacy در PHP با شکل ناقص)
+                if (NestedWidget.isNested(n)) NestedWidget.backfill(n, () => this.defaultContainer());
                 if (n.children && n.children.length) this._normalizeContainerDefaults(n.children);
             });
         },
@@ -3269,6 +3672,16 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             if (!this._idCounter) this._idCounter = 0;
             this._idCounter++;
             node.id = 'c_' + Date.now() + '_' + this._idCounter + '_' + Math.random().toString(36).substr(2, 5);
+            // پاپ‌آپ تکثیرشده/چسبانده‌شده: شناسه‌ی واحد تکراری ⇒ هر دو لینک یک پاپ‌آپ را باز می‌کردند
+            if (node.type === 'widget' && node.widget === 'popup' && node.content
+                && PopupWidget.usedIds(this.config.containers).includes(String(node.content.popupId || ''))) {
+                node.content.popupId = PopupWidget.uniqueId(this.config.containers);
+            }
+            // پنل کناری تکثیرشده/چسبانده‌شده: همان مشکل نام تکراری
+            if (node.type === 'widget' && node.widget === 'off-canvas' && node.content
+                && OffCanvasWidget.usedNames(this.config.containers).includes(String(node.content.ocName || ''))) {
+                node.content.ocName = OffCanvasWidget.uniqueName(this.config.containers);
+            }
             if (node.children && node.children.length) {
                 node.children.forEach(child => this._regenerateIds(child));
             }
@@ -3795,11 +4208,20 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             this.contextMenu.show = false;
             const container = this.findContainer(id);
             if (!container) return;
+            // پنلِ تب/آیتم/اسلاید ⇒ همان «حذف آیتم» پنل تنظیمات
+            const parent = this.findParentContainerOf(id);
+            if (parent && this.isNestedWidget(parent)) {
+                this.removeNestedItem(parent, parent.children.indexOf(container));
+                return;
+            }
             if (container.children && container.children.length > 0) {
                 if (!confirm('این کانتینر و تمام محتوای آن حذف خواهد شد. آیا مطمئن هستید؟')) return;
             }
+            // ستون‌های هم‌عرض ⇒ بقیه دوباره مساوی (همان deleteContainer)
+            const eqRow = this.equalColumnsRow(parent) ? parent : null;
             this.removeFromList(id, this.config.containers);
-            if (this.selected && this.selected.id === id) this.selected = null;
+            if (eqRow) this.spreadEqualColumns(eqRow);
+            if (this.selected && (this.selected.id === id || !this.findNodeById(this.selected.id, this.config.containers))) this.selected = null;
             this.saveHistory('کانتینر حذف شد');
             this.isDirty = true;
         },
@@ -4174,6 +4596,8 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
         // source.
         loopGridTemplateSource(loopGrid) {
             if (loopGrid.source === 'manual' || loopGrid.source === 'related') return loopGrid.itemType || 'posts';
+            // ۲۰۲۶-۱۲-۰۹ — منبع «همه»ی ویجت «جستجو»: الگوی تازه از نوع نوشته (برچسب‌های پویا برای هر رکورد جدا حل می‌شوند)
+            if (loopGrid.source === 'all') return 'posts';
             if (loopGrid.source === 'current_query') return 'posts';
             return loopGrid.source;
         },
@@ -4227,8 +4651,8 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
 
         // ادامه ۱۷۱ — ساخت یک الگوی کاملاً جدید (یک `Page` مستقل) و ناوبری
         // کامل (نه in-place) به ویرایشگر همون صفحه — دقیقاً مسیر Header/
-        // Footer Builder. قبل از رفتن، هشدار می‌ده اگه تغییرات ذخیره‌نشده‌ی
-        // همین صفحه وجود داره (چون این یک ناوبری کامل خارج از SPA هست).
+        // Footer Builder. الگوی تازه همان لحظه به همین کانتینر وصل می‌شود و صفحه
+        // قبل از رفتن ذخیره می‌شود (چون این یک ناوبری کامل خارج از SPA هست).
         async createLoopTemplate(container) {
             const title = window.prompt('نام الگو را وارد کنید:', '');
             if (!title || !title.trim()) return;
@@ -4248,9 +4672,17 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                 });
                 const data = await res.json();
                 if (!res.ok || !data.success) throw new Error(data.message || 'create failed');
-                if (this.isDirty) {
-                    await this.save();
-                }
+                // 🐛 ۲۰۲۶-۱۲-۰۹ — الگوی تازه ساخته می‌شد ولی به همین شبکه/چرخ و فلک حلقه وصل نمی‌شد: کاربر بعد از
+                // طراحی و انتشار الگو برمی‌گشت و باز «هنوز الگویی برای این شبکه حلقه انتخاب نشده است» می‌دید (باید
+                // خودش از «یک الگو انتخاب کنید» برش می‌داشت). حالا مثل المنتور همان لحظه وصل و ذخیره می‌شود.
+                container.loopGrid.templatePageId = data.id;
+                container.loopGrid.templateName = data.title || title.trim();
+                // ذخیره‌ی در جریان ⇒ save() فقط صف می‌کند و برمی‌گردد؛ صبر تا این وصل‌شدن واقعاً ذخیره شود
+                while (this.isSaving) await new Promise((r) => setTimeout(r, 100));
+                this.isDirty = true;
+                await this.save();
+                // ذخیره رد شد (تعارض نشست/خطا، پیامش نشان داده شد) ⇒ نرو؛ وصل‌شدن در همین ویرایشگر می‌ماند
+                if (this.isDirty) return;
                 // ادامه ۱۷۲ — بدون این، بعد از طراحی الگو هیچ راهی برای
                 // برگشت به همین صفحه (که ویجت شبکه‌حلقه روشه) وجود نداشت؛
                 // pathname (نه href کامل) چون PageBuilderController::edit()
@@ -4372,6 +4804,8 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                 const data = await res.json();
                 if (this._productsFetchSeq[widget.id] === mySeq) {
                     this.productsPreviewHtml[widget.id] = data.html || '';
+                    // «چرخ و فلک» (از «محصولات حرفه‌ای»): موتور مشترک .pb-loop-carousel باید روی HTML تازه راه بیفتد
+                    if (widget.content && widget.content.carouselEnabled) this.$nextTick(() => window.pbInitLoopCarousels());
                 }
             } catch (e) {
                 console.error('[products-preview] fetch failed', e);
@@ -4390,42 +4824,8 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             }
         },
 
-        // ادامه ۱۸۰ — canvas-live-parity برای ویجت مستقل «محصولات
-        // حرفه‌ای» — عیناً الگوی fetchProductsPreview، فقط بدون صفحه‌بندی
-        // (این ویجت فعلاً pagination نداره؛ اگه در آکاردئون‌های بعدی اضافه
-        // شد، همین تابع گسترش پیدا می‌کنه، نه یک تابع جدا).
-        _productsProFetchSeq: {},
-        async fetchProductsProPreview(widget) {
-            if (!widget) return;
-            this._productsProFetchSeq[widget.id] = (this._productsProFetchSeq[widget.id] || 0) + 1;
-            const mySeq = this._productsProFetchSeq[widget.id];
-            try {
-                const res = await fetch('/api/builder/products-pro-preview', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': this.csrf },
-                    body: JSON.stringify({ content: widget.content, widgetId: widget.id }),
-                });
-                const data = await res.json();
-                if (this._productsProFetchSeq[widget.id] === mySeq) {
-                    this.productsProPreviewHtml[widget.id] = data.html || '';
-                    // ادامه ۱۸۶ — همون نکته‌ی fetchLoopGridPreview بالا.
-                    this.$nextTick(() => window.pbInitLoopCarousels());
-                }
-            } catch (e) {
-                console.error('[products-pro-preview] fetch failed', e);
-            }
-        },
-        _scanAndFetchProductsProPreviews(containers) {
-            for (const c of containers || []) {
-                if (c.type === 'widget' && c.widget === 'products-pro') {
-                    this.fetchProductsProPreview(c);
-                }
-                if (c.children && c.children.length) this._scanAndFetchProductsProPreviews(c.children);
-            }
-        },
-
         // canvas-live-parity برای ویجت «سبد خرید منو» — عیناً الگوی
-        // fetchProductsProPreview؛ endpoint خودش سمت PHP از
+        // fetchProductsPreview؛ endpoint خودش سمت PHP از
         // CartService::getCart() دیتای واقعیِ سشن جاری (همون کاربر
         // ادمینِ لاگین‌شده توی ویرایشگر) رو می‌خونه.
         _cartMenuFetchSeq: {},
@@ -4457,7 +4857,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
         },
 
         // همون canvas-live-parity — این‌بار برای ویجت مستقل «دسته‌های
-        // محصولات». عیناً الگوی fetchProductsProPreview (بدون صفحه‌بندی،
+        // محصولات». عیناً الگوی fetchProductsPreview (بدون صفحه‌بندی،
         // بدون نیاز به carousel init).
         _productCategoriesFetchSeq: {},
         async fetchProductCategoriesPreview(widget) {
@@ -4484,66 +4884,6 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                     this.fetchProductCategoriesPreview(c);
                 }
                 if (c.children && c.children.length) this._scanAndFetchProductCategoriesPreviews(c.children);
-            }
-        },
-
-        // ۲۰۲۶-۱۰-۱۸ — عیناً همون canvas-live-parity، این‌بار برای ویجت
-        // «شبکه مطالب» (posts-grid).
-        _postsGridFetchSeq: {},
-        async fetchPostsGridPreview(widget) {
-            if (!widget) return;
-            this._postsGridFetchSeq[widget.id] = (this._postsGridFetchSeq[widget.id] || 0) + 1;
-            const mySeq = this._postsGridFetchSeq[widget.id];
-            try {
-                const res = await fetch('/api/builder/posts-grid-preview', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': this.csrf },
-                    body: JSON.stringify({ content: widget.content, widgetId: widget.id }),
-                });
-                const data = await res.json();
-                if (this._postsGridFetchSeq[widget.id] === mySeq) {
-                    this.postsGridPreviewHtml[widget.id] = data.html || '';
-                }
-            } catch (e) {
-                console.error('[posts-grid-preview] fetch failed', e);
-            }
-        },
-        _scanAndFetchPostsGridPreviews(containers) {
-            for (const c of containers || []) {
-                if (c.type === 'widget' && c.widget === 'posts-grid') {
-                    this.fetchPostsGridPreview(c);
-                }
-                if (c.children && c.children.length) this._scanAndFetchPostsGridPreviews(c.children);
-            }
-        },
-
-        // ۲۰۲۶-۱۰-۱۸ — عیناً همون canvas-live-parity، این‌بار برای ویجت
-        // «لیست مطالب» (posts-list).
-        _postsListFetchSeq: {},
-        async fetchPostsListPreview(widget) {
-            if (!widget) return;
-            this._postsListFetchSeq[widget.id] = (this._postsListFetchSeq[widget.id] || 0) + 1;
-            const mySeq = this._postsListFetchSeq[widget.id];
-            try {
-                const res = await fetch('/api/builder/posts-list-preview', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': this.csrf },
-                    body: JSON.stringify({ content: widget.content, widgetId: widget.id }),
-                });
-                const data = await res.json();
-                if (this._postsListFetchSeq[widget.id] === mySeq) {
-                    this.postsListPreviewHtml[widget.id] = data.html || '';
-                }
-            } catch (e) {
-                console.error('[posts-list-preview] fetch failed', e);
-            }
-        },
-        _scanAndFetchPostsListPreviews(containers) {
-            for (const c of containers || []) {
-                if (c.type === 'widget' && c.widget === 'posts-list') {
-                    this.fetchPostsListPreview(c);
-                }
-                if (c.children && c.children.length) this._scanAndFetchPostsListPreviews(c.children);
             }
         },
 
@@ -4618,40 +4958,12 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             }
         },
 
-        // ۲۰۲۶-۱۰-۱۸ — عیناً همون canvas-live-parity، این‌بار برای ویجت
-        // مستقل «شبکه محصولات» (products-grid).
-        _productsGridWidgetFetchSeq: {},
-        async fetchProductsGridWidgetPreview(widget) {
-            if (!widget) return;
-            this._productsGridWidgetFetchSeq[widget.id] = (this._productsGridWidgetFetchSeq[widget.id] || 0) + 1;
-            const mySeq = this._productsGridWidgetFetchSeq[widget.id];
-            try {
-                const res = await fetch('/api/builder/products-grid-preview', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': this.csrf },
-                    body: JSON.stringify({ content: widget.content, widgetId: widget.id }),
-                });
-                const data = await res.json();
-                if (this._productsGridWidgetFetchSeq[widget.id] === mySeq) {
-                    this.productsGridWidgetPreviewHtml[widget.id] = data.html || '';
-                }
-            } catch (e) {
-                console.error('[products-grid-preview] fetch failed', e);
-            }
-        },
-        _scanAndFetchProductsGridWidgetPreviews(containers) {
-            for (const c of containers || []) {
-                if (c.type === 'widget' && c.widget === 'products-grid') {
-                    this.fetchProductsGridWidgetPreview(c);
-                }
-                if (c.children && c.children.length) this._scanAndFetchProductsGridWidgetPreviews(c.children);
-            }
-        },
-
         // ── SELECTION ─────────────────────────────────────────
         selectContainer(id) {
             this.selected = this.findContainer(id);
             this.activeTab = 'layout';
+            // «Editing Mode» پنل کناری با هر انتخاب تازه «روشن» (کانواس با انتخاب ویجت آن را باز می‌کند)
+            this.offCanvasEditing = true;
             if (this.selected && this.selected.type === 'widget') {
                 this.backfillWidgetFields(this.selected);
             }
@@ -4763,6 +5075,14 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             wbs.shapeDividers ??= { top:{type:'none',color:'#ffffff',width:100,height:100,flip:false,front:false}, bottom:{type:'none',color:'#ffffff',width:100,height:100,flip:false,front:false} };
             wbs.shapeDividers.top ??= { type:'none', color:'#ffffff', width:100, height:100, flip:false, front:false };
             wbs.shapeDividers.bottom ??= { type:'none', color:'#ffffff', width:100, height:100, flip:false, front:false };
+            // ۲۰۲۶-۱۲-۰۹ — قانون ۳.۵ RULES.md: پس‌زمینه‌ی تصویر/ویدیو، روکش و رنگ لینک‌ها روی هر ویجت.
+            wbs.background.image ??= styleBgImageDefault();
+            wbs.background.video ??= styleBgVideoDefault();
+            wbs.backgroundHover.image ??= styleBgImageDefault();
+            wbs.backgroundHover.video ??= styleBgVideoDefault();
+            wbs.overlay ??= styleOverlayDefault();
+            wbs.overlayHover ??= styleOverlayDefault();
+            wbs.globalColors ??= { linkColor: '' };
 
             if (widget.widget === 'form') {
                 // فیلدهای آکاردئون «دکمه‌ها» + «اندازه ورودی» جدید — ویجت‌های
@@ -4902,6 +5222,37 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                 // هم backfill این ویجت‌های از‌قبل‌ساخته‌شده (اگه از قبل از
                 // این رفع، حین همین تست، وجود داشته باشن).
                 widget.content.activeFilterRows ??= [];
+                // ادغام ۲۰۲۶-۱۲-۰۸ — فیلدهای «محصولات حرفه‌ای» (چرخ‌وفلک، استایل اجزا، مرتب‌سازی) و «شبکه محصولات».
+                const c = widget.content;
+                // تب استایل — پاپ‌آپ عمومیِ استایلِ اجزا. ویجت تبدیل‌شده از «محصولات حرفه‌ای»/«شبکه محصولات»
+                // فقط بخش‌هایی را دارد که نگاشت PHP نوشته ⇒ بقیه‌ی شکل با پیش‌فرض کامل می‌شود.
+                c.partStyles = this.fillPartStyles(c.partStyles);
+                c.orderBy ??= '';
+                c.order ??= 'desc';
+                c.showAddToCart ??= false;
+                c.carouselEnabled ??= false;
+                c.carouselType ??= 'default';
+                c.carousel ??= { slidesPerView:4, slidesToScroll:1, infiniteLoop:true, autoplay:true, autoplaySpeed:6000, gap:36, centerMode:false };
+                // ادامه ۱۸۲ — «فلش‌ها» بعد از ادامه ۱۸۱ اضافه شد.
+                c.carousel.arrowsPosition ??= 'middle-split';
+                c.carousel.arrowsInside ??= false;
+                c.carousel.arrowsHoverOnly ??= true;
+                c.carousel.arrowIconPrev ??= 'fa-solid fa-chevron-left';
+                c.carousel.arrowIconNext ??= 'fa-solid fa-chevron-right';
+                // ادامه ۱۸۳ — «نقطه‌ها» بعد از ادامه ۱۸۲ اضافه شد.
+                c.carousel.dotsPosition ??= 'none';
+                c.carousel.dotsPreset ??= 'default';
+                c.carousel.dotsInside ??= false;
+                c.carousel.dotsHoverOnly ??= false;
+                // ادامه ۱۸۵ — «تنظیمات بیشتر» بعد از ادامه ۱۸۳ اضافه شد.
+                c.carousel.showOverflow ??= false;
+                c.carousel.fadeEffect ??= false;
+                c.carousel.mouseWheel ??= false;
+                c.carousel.disableSlideLinks ??= false;
+                c.carousel.autoWidth ??= false;
+                c.carousel.vertical ??= false;
+                c.carousel.rows ??= 1;
+                c.carousel.parallax ??= 'none';
             }
             if (widget.widget === 'product-categories') {
                 // فیلدهای تب استایل (Capture192) بعد از commit اولیه‌ی این
@@ -4928,6 +5279,11 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                 // اضافه شد — هر ویجت از قبل ساخته‌شده این‌ها رو نداره.
                 const c = widget.content;
                 c.postsStyle ??= {};
+                // ۲۰۲۶-۱۲-۰۸ — فیلدهای تازه‌ی ادغام «شبکه/لیست مطالب»؛ مقدار خالی = همان رفتار قبلی
+                c.imageWidthUnit ??= '%';
+                c.imageHeight ??= '';
+                c.featuredOnly ??= false;
+                c.nothingFoundMessage ??= 'موردی یافت نشد';
                 const ps = c.postsStyle;
                 // هر سه فیلد زیر معادل یک CSS قبلاً hardcode‌شده‌ی رندرر
                 // (gap:20px، بدون justify-items) بودن — برخلاف بقیه‌ی
@@ -4979,6 +5335,9 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                 c.target ??= { type: 'all', id: null, label: '' };
                 c.showQuantity ??= false;
                 c.quantityDefault ??= 1;
+                c.showVariations ??= ''; // '' خودکار | show | hide — «انتخاب متغیر» (قالب تک‌محصول)
+                c.variationStyle ??= 'select'; // select (دراپ‌داون هر ویژگی) | buttons — «شکل انتخاب»
+                c.stickyMobile ??= true; // نوار خرید چسبان موبایل روی صفحه‌ی محصول
                 c.buttonType ??= 'default';
                 c.buttonText ??= 'افزودن به سبد خرید';
                 c.iconType ??= 'none';
@@ -5002,38 +5361,6 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                 c.bgGradientHover ??= { type: 'linear', angle: 135, stops: [{ color: '#1967d2', position: 0 }, { color: '#8b5cf6', position: 100 }] };
                 c.bgColor ??= ''; c.bgColorHover ??= '';
                 c.buttonPadding ??= { top: '', right: '', bottom: '', left: '', unit: 'px', linked: true };
-            }
-            if (widget.widget === 'products-pro') {
-                // ادامه ۱۸۱ — «چرخ و فلک» اضافه شد بعد از اولین commit این
-                // ویجت (ادامه ۱۸۰) — هر ویجت products-pro که در فاصله‌ی این
-                // دو commit ساخته شده، این فیلدها رو نداره.
-                const c = widget.content;
-                // تب استایل — پاپ‌آپ عمومیِ استایلِ اجزا: هر ویجت products-pro
-                // ساخته‌شده قبل از این فیچر این فیلد رو نداره.
-                c.partStyles ??= this.buildDefaultPartStyles();
-                c.carouselEnabled ??= false;
-                c.carouselType ??= 'default';
-                c.carousel ??= { slidesPerView:4, slidesToScroll:1, infiniteLoop:true, autoplay:true, autoplaySpeed:6000, gap:36, centerMode:false };
-                // ادامه ۱۸۲ — «فلش‌ها» بعد از ادامه ۱۸۱ اضافه شد.
-                c.carousel.arrowsPosition ??= 'middle-split';
-                c.carousel.arrowsInside ??= false;
-                c.carousel.arrowsHoverOnly ??= true;
-                c.carousel.arrowIconPrev ??= 'fa-solid fa-chevron-left';
-                c.carousel.arrowIconNext ??= 'fa-solid fa-chevron-right';
-                // ادامه ۱۸۳ — «نقطه‌ها» بعد از ادامه ۱۸۲ اضافه شد.
-                c.carousel.dotsPosition ??= 'none';
-                c.carousel.dotsPreset ??= 'default';
-                c.carousel.dotsInside ??= false;
-                c.carousel.dotsHoverOnly ??= false;
-                // ادامه ۱۸۵ — «تنظیمات بیشتر» بعد از ادامه ۱۸۳ اضافه شد.
-                c.carousel.showOverflow ??= false;
-                c.carousel.fadeEffect ??= false;
-                c.carousel.mouseWheel ??= false;
-                c.carousel.disableSlideLinks ??= false;
-                c.carousel.autoWidth ??= false;
-                c.carousel.vertical ??= false;
-                c.carousel.rows ??= 1;
-                c.carousel.parallax ??= 'none';
             }
             if (widget.widget === 'button') {
                 const c = widget.content;
@@ -5095,21 +5422,6 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                 c.colorHoverTransitionDuration ??= 100;
                 c.dynamicSource ??= '';
                 c.dynamicLink ??= '';
-                return;
-            }
-
-            // ادامه ۱۴۶ — همسان‌سازی «لیست مطالب» با ویجت واقعی Posts
-            // المنتور (Classic skin): طول خلاصه قابل‌تنظیم (قبلاً همیشه
-            // ۷۰ کاراکتر هاردکد بود)، دکمه «بیشتر بخوانید» (posts-grid
-            // این رو داشت، posts-list نداشت)، پیام «موردی یافت نشد»،
-            // صفحه‌بندی شماره‌ای.
-            if (widget.widget === 'posts-list') {
-                const c = widget.content;
-                c.excerptWords ??= 20;
-                c.showReadMore ??= true;
-                c.btnText ??= 'بیشتر بخوانید';
-                c.noResultsMessage ??= 'موردی یافت نشد';
-                c.paginationType ??= 'none';
                 return;
             }
 
@@ -5543,6 +5855,9 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                 c.columns ??= 4;
                 c.gap ??= 10;
                 c.imageRatio ??= '1:1';
+                // ۲۰۲۶-۱۲-۰۸ — از «گالری تصاویر» ادغام‌شده: ارتفاع ثابت + انحنای تصویر (۶ = مقدار ثابت قبلی)
+                c.imageHeight ??= 200;
+                c.borderRadius ??= 6;
                 c.link ??= 'none';
                 if (typeof c.lightbox !== 'boolean') c.lightbox = true;
                 c.captionSource ??= 'none';
@@ -5563,6 +5878,12 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             }
             if (widget.widget === 'portfolio') {
                 PortfolioWidget.backfill(widget);
+            }
+            if (NestedWidget.isNested(widget)) {
+                NestedWidget.backfill(widget, () => this.defaultContainer());
+            }
+            if (widget.widget === 'off-canvas') {
+                OffCanvasWidget.backfillStyle(widget.style);
             }
             if (EFFECT_WIDGETS[widget.widget]) {
                 EFFECT_WIDGETS[widget.widget].backfillContent(widget.content);
@@ -6537,7 +6858,11 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                 // نشون می‌ده (کلیک واقعی فیلتر فقط روی سایت منتشرشده فعاله،
                 // چون ویرایش واقعی از پنل انجام می‌شه، نه از خودِ کانواس).
                 const ratioMap = {'1:1':'1/1','4:3':'4/3','3:2':'3/2','16:9':'16/9','9:16':'9/16','3:4':'3/4','2:3':'2/3'};
-                const ratio = ratioMap[c.imageRatio] || '1/1';
+                // همان قاعده‌ی رندرر PHP (case 'gallery'): «ارتفاع ثابت» یا نسبت تصویر + انحنا
+                const cellSize = c.imageRatio === 'fixed'
+                    ? `height:${Math.max(20, parseInt(c.imageHeight ?? 200, 10) || 200)}px`
+                    : `aspect-ratio:${ratioMap[c.imageRatio] || '1/1'}`;
+                const radius = Math.max(0, parseInt(c.borderRadius ?? 6, 10) || 0);
                 const cols = c.columns || 4;
                 const gap = c.gap ?? 10;
                 const allImages = c.galleryType === 'multiple'
@@ -6558,41 +6883,19 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                     return `<div style="font-size:12px;color:#6b7280;margin-top:4px">${name}</div>`;
                 };
                 const cells = allImages.map(img =>
-                    `<div><div style="aspect-ratio:${ratio};overflow:hidden;border-radius:6px;background:#e5e7eb">` +
+                    `<div><div style="${cellSize};overflow:hidden;border-radius:${radius}px;background:#e5e7eb">` +
                     `<img src="${img.src||''}" alt="${img.alt||''}" style="width:100%;height:100%;object-fit:cover;display:block">` +
                     `</div>${captionOf(img)}</div>`
                 ).join('');
                 return `<div>${tabsHtml}<div style="display:grid;grid-template-columns:repeat(${cols},1fr);gap:${gap}px">${cells}</div></div>`;
             }
-            if (widget.widget === 'tabs') {
-                const items = c.items||[];
-                const tabBtns = items.map((it,i)=>`<div style="padding:8px 16px;cursor:pointer;background:${i===(c.activeTab||0)?(c.activeTabBg||'#1967d2'):(c.tabBg||'#f1f5f9')};color:${i===(c.activeTab||0)?(c.activeTabColor||'#fff'):(c.tabColor||'#374151')};border-radius:6px 6px 0 0;font-size:13px;font-weight:${i===(c.activeTab||0)?'700':'500'};white-space:nowrap">${it.label||`تب ${i+1}`}</div>`).join('');
-                const activeItem = items[c.activeTab||0];
-                return `<div><div style="display:flex;gap:4px;flex-wrap:wrap">${tabBtns}</div><div style="background:${c.contentBg||'#fff'};border:1px solid ${c.activeTabBg||'#1967d2'};border-radius:0 6px 6px 6px;padding:14px;font-size:14px;color:#374151;min-height:60px">${activeItem?activeItem.content:'محتوا'}</div></div>`;
-            }
-            if (widget.widget === 'accordion') {
-                const items = c.items||[];
-                return `<div style="border:1px solid ${c.borderColor||'#e5e7eb'};border-radius:${c.borderRadius||8}px;overflow:hidden">${items.map((it,i)=>`<div style="border-bottom:${i<items.length-1?`1px solid ${c.borderColor||'#e5e7eb'}`:'none'}"><div style="background:${c.headerBg||'#f8fafc'};padding:12px 16px;font-size:14px;font-weight:600;color:${c.headerColor||'#1e293b'};display:flex;justify-content:space-between;align-items:center"><span>${it.title||''}</span><i class="${i===0&&(c.openFirst||true)?c.iconOpen||'fa-solid fa-minus':c.iconClosed||'fa-solid fa-plus'}" style="font-size:12px;color:#6b7280"></i></div>${i===0&&c.openFirst!==false?`<div style="background:${c.contentBg||'#fff'};padding:12px 16px;font-size:13px;color:${c.contentColor||'#374151'}">${it.content||''}</div>`:''}</div>`).join('')}</div>`;
-            }
+            // تب‌بندی/آکاردئون/کاروسل (تودرتو، ۲۰۲۶-۱۲-۰۸): کانواس قدیمی آن‌ها را در container-node.blade.php با
+            // پنل‌های واقعی (pbMountNode) می‌کشد، نه با HTML اینجا.
             if (widget.widget === 'countdown') {
                 return `<div style="display:flex;gap:${c.gap||12}px;justify-content:center;padding:8px;flex-wrap:wrap">${['روز','ساعت','دقیقه','ثانیه'].map((lbl,i)=>`<div style="background:${c.bgColor||'#1967d2'};color:${c.textColor||'#fff'};border-radius:${c.borderRadius||12}px;padding:12px 16px;text-align:center;min-width:70px"><div style="font-size:${c.digitSize||42}px;font-weight:700;line-height:1">00</div><div style="font-size:${c.labelSize||12}px;color:${c.labelColor||'rgba(255,255,255,0.8)'};margin-top:4px">${lbl}</div></div>`).join('')}</div>`;
             }
-            if (widget.widget === 'image-gallery') {
-                const imgs = c.images||[];
-                if (!imgs.length) return `<div style="background:#f8fafc;border:2px dashed #e2e8f0;border-radius:8px;padding:24px;text-align:center;color:#94a3b8"><i class="fa-solid fa-images" style="font-size:32px;margin-bottom:8px;display:block"></i><div style="font-size:12px">تصاویر هنوز اضافه نشده</div></div>`;
-                return `<div style="display:grid;grid-template-columns:repeat(${c.columns||3},1fr);gap:${c.gap||12}px">${imgs.map(img=>`<div style="overflow:hidden;border-radius:${c.borderRadius||8}px;height:${c.imgHeight||200}px"><img src="${img.src||img}" style="width:100%;height:100%;object-fit:cover"></div>`).join('')}</div>`;
-            }
-
-            // ── المان‌های مطالب ───────────────────────────────────────────
-            // ۲۰۲۶-۱۰-۱۸ — «شبکه مطالب»/«لیست مطالب» دیگه اینجا رندر
-            // نمی‌شن — طبق قانون canvas-live-parity، مثل محصولات/دسته‌های
-            // محصولات، از postsGridPreviewHtml/postsListPreviewHtml
-            // (پیش‌نمایش واقعی سرور) توی container-node.blade.php استفاده می‌شه.
 
             // ── المان‌های محصولات ─────────────────────────────────────────
-            // ۲۰۲۶-۱۰-۱۸ — «شبکه محصولات» (products-grid) هم دیگه اینجا
-            // رندر نمی‌شه — همون قانون، از productsGridWidgetPreviewHtml
-            // استفاده می‌شه.
             // «دسته‌های محصولات» دیگه اینجا رندر نمی‌شه — طبق قانون
             // canvas-live-parity، مثل محصولات/محصولات‌حرفه‌ای، از
             // productCategoriesPreviewHtml (پیش‌نمایش واقعی سرور) توی
@@ -7424,24 +7727,6 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                 // ای در کل زنجیره نیست).
                 return `${styleTag}<nav class="pb-nm-${widget.id}" style="direction:rtl;position:relative;display:block;pointer-events:auto">${bodyHtml}</nav>`;
             }
-            if (widget.widget === 'search-bar') {
-                const w = c.width || '100%';
-                const radius = c.borderRadius || 8;
-                const bg = c.bgColor || '#f1f5f9';
-                const ic = c.iconColor || '#1967d2';
-                const ph = c.placeholder || 'جستجو کنید...';
-                return `<div style="display:flex;align-items:center;background:${bg};border-radius:${radius}px;padding:8px 12px;width:${w};border:1px solid #e2e8f0"><i class="fa-solid fa-magnifying-glass" style="color:${ic};font-size:14px;margin-left:8px;flex-shrink:0"></i><span style="font-size:13px;color:#94a3b8;flex:1">${ph}</span></div>`;
-            }
-            if (widget.widget === 'header-cart') {
-                const ic = c.iconColor || '#1e293b';
-                const badge = c.badgeColor || '#1967d2';
-                const sz = c.iconSize || 22;
-                const label = c.showLabel ? '<span style="font-size:12px;margin-right:6px">سبد خرید</span>' : '';
-                return `<a href="${c.cartUrl||'/cart'}" style="display:inline-flex;align-items:center;gap:4px;text-decoration:none;color:${ic};position:relative;padding:8px">
-                    ${label}<i class="fa-solid fa-cart-shopping" style="font-size:${sz}px;color:${ic}"></i>
-                    <span style="position:absolute;top:0;right:0;background:${badge};color:#fff;border-radius:50%;width:18px;height:18px;font-size:10px;display:flex;align-items:center;justify-content:center;font-weight:700">3</span>
-                </a>`;
-            }
             if (widget.widget === 'header-button') {
                 const bg = c.bgColor || '#1967d2';
                 const tc = c.textColor || '#ffffff';
@@ -7450,7 +7735,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                 const fs = c.fontSize || 14;
                 const radius = c.borderRadius || 8;
                 const icon = c.icon ? `<i class="${c.icon}" style="margin-left:6px"></i>` : '';
-                return `<a href="${c.url||'#'}" target="${c.target||'_self'}" style="display:inline-flex;align-items:center;background:${bg};color:${tc};padding:${py}px ${px}px;border-radius:${radius}px;font-size:${fs}px;font-weight:600;text-decoration:none">${icon}${c.text||'دکمه هدر'}</a>`;
+                return `<a href="${c.url||'#'}" target="${c.target||'_self'}" style="display:inline-flex;align-items:center;white-space:nowrap;background:${bg};color:${tc};padding:${py}px ${px}px;border-radius:${radius}px;font-size:${fs}px;font-weight:600;text-decoration:none">${icon}${c.text||'دکمه هدر'}</a>`;
             }
             if (widget.widget === 'shop-pages') {
                 // ادامه ۲۰۲۶-۰۹-۲۶ — بازطراحی کامل بعد از گزارش کاربر:
@@ -7928,8 +8213,61 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                 if (group) {
                     group.forEach(k => { if (k !== key) this.activeSidebarSections[k] = false; });
                 }
+                // تب استایل: همه‌ی آکاردئون‌های سطح اولِ همین پنل یک گروه‌اند (آکاردئون‌های خود ویجت +
+                // پس‌زمینه/روکش/حاشیه/جدا کننده/رنگ لینک‌ها) — حتی اگر در ACCORDION_GROUPS جدا ثبت شده باشند.
+                if (this.activeTab === 'style') {
+                    const styleKeys = this.styleAccordionKeys();
+                    if (styleKeys.includes(key)) {
+                        styleKeys.forEach(k => { if (k !== key) this.activeSidebarSections[k] = false; });
+                    }
+                }
             }
             this.activeSidebarSections[key] = willOpen;
+        },
+
+        /**
+         * کلید آکاردئون‌های سطح اولِ تب استایل، به ترتیب DOM (فقط آن‌هایی که الان رندر شده‌اند و دیده می‌شوند).
+         * سرآکاردئونی که داخل بدنه‌ی آکاردئون دیگری است (زیربخش) حساب نمی‌شود.
+         *
+         * @returns {string[]}
+         */
+        styleAccordionKeys() {
+            const root = document.querySelector('[data-pb-style-root]');
+            if (!root) return [];
+            const keys = [];
+            root.querySelectorAll('.pb-accordion-header').forEach((h) => {
+                const body = h.parentElement ? h.parentElement.closest('.pb-accordion-body') : null;
+                if (body && root.contains(body)) return;
+                if (!h.getClientRects().length) return;
+                const m = /toggleSection\('([^']+)'\)/.exec(h.getAttribute('@click') || h.getAttribute('x-on:click') || '');
+                if (m && !keys.includes(m[1])) keys.push(m[1]);
+            });
+            return keys;
+        },
+
+        /**
+         * آکاردئون‌های مشترک تب استایل (RULES.md ۳.۵، دستور کاربر ۲۰۲۶-۱۲-۰۹): پس‌زمینه، روکش پس‌زمینه، حاشیه و
+         * جدا کننده برای همه‌ی ویجت‌ها؛ «رنگ لینک‌ها» فقط وقتی خودِ ویجت لینک دارد (STYLE_LINK_WIDGETS).
+         * «حاشیه»ی دکمه و «رنگ لینک‌ها»ی متن نسخه‌ی خودشان را در همان جایگاه دارند (index.blade.php).
+         *
+         * @param {'background'|'overlay'|'border'|'divider'|'kit'} part
+         * @returns {boolean}
+         */
+        styleKitShows(part) {
+            const s = this.selected;
+            if (!s || s.type !== 'widget') return true;
+            // جدول قیمت: «پس‌زمینه»ی خودِ کارت جای مشترک را می‌گیرد (تصمیم کاربر ۲۰۲۶-۱۲-۰۹، price-table-style part=background)
+            // پنل کناری: «پیش زمینه»ی خودش (همان داده) جای «پس‌زمینه» و «حاشیه»ی مشترک را می‌گیرد (تصمیم کاربر ۲۰۲۶-۱۲-۰۹)
+            if (part === 'background') return s.widget !== 'price-table' && s.widget !== 'off-canvas';
+            if (part === 'border') return s.widget !== 'button' && s.widget !== 'off-canvas';
+            if (part === 'kit') return s.widget !== 'richtext' && STYLE_LINK_WIDGETS.includes(s.widget);
+            return true;
+        },
+
+        /** قانون تب استایل: اولین آکاردئون باز، بقیه بسته. */
+        openFirstStyleAccordion() {
+            if (this.activeTab !== 'style') return;
+            this.styleAccordionKeys().forEach((k, i) => { this.activeSidebarSections[k] = i === 0; });
         },
 
         setPaddingLinked(value, unit) {
@@ -8422,6 +8760,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             const parent = this.findContainer(parentId);
             if (!parent) return null;
             const widget = this.defaultWidget(widgetType);
+            widgetType = widget.widget; // پیش‌تنظیم ('products:related') ⇒ نوع پایه برای پیش‌نمایش‌های پایین
             // insertIndex (اختیاری، از drop-handler پنل المان‌ها) — وقتی
             // یک موقعیت واقعی محاسبه شده، به‌جای همیشه push (آخر لیست)،
             // دقیقاً همون‌جا splice می‌شه. فراخوانی‌های قدیمی/دیگه (دکمه‌ی
@@ -8445,22 +8784,11 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             if (widgetType === 'products') {
                 this.fetchProductsPreview(widget);
             }
-            if (widgetType === 'products-pro') {
-                this.fetchProductsProPreview(widget);
-            }
             if (widgetType === 'product-categories') {
                 this.fetchProductCategoriesPreview(widget);
             }
             if (widgetType === 'cart-menu') {
                 this.fetchCartMenuPreview(widget);
-            }
-            // ۲۰۲۶-۱۰-۱۸ — همون canvas-live-parity، این‌بار برای ویجت‌های
-            // «شبکه مطالب»/«لیست مطالب»/«شبکه محصولات».
-            if (widgetType === 'posts-grid') {
-                this.fetchPostsGridPreview(widget);
-            }
-            if (widgetType === 'posts-list') {
-                this.fetchPostsListPreview(widget);
             }
             if (widgetType === 'posts') {
                 this.fetchPostsPreview(widget);
@@ -8468,13 +8796,18 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             if (widgetType === 'portfolio') {
                 this.fetchPortfolioPreview(widget);
             }
-            if (widgetType === 'products-grid') {
-                this.fetchProductsGridWidgetPreview(widget);
-            }
             return widget.id;
         },
 
         defaultWidget(widgetType) {
+            // «پیش‌تنظیم» پنل (۲۰۲۶-۱۲-۰۸، js/widgets/product-presets.js): 'پایه:پیش‌تنظیم' ⇒ همان ویجت پایه با چند
+            // مقدار پیش‌فرض دیگر (مثلاً «عنوان محصول» = «عنوان» با منبع پویای عنوان) — نوع ویجت تازه‌ای ساخته نمی‌شود.
+            const [presetBase, preset] = splitPreset(widgetType);
+            if (presetBase !== widgetType) {
+                const w = this.defaultWidget(presetBase);
+                if (preset) Object.assign(w.content, JSON.parse(JSON.stringify(preset.content)));
+                return w;
+            }
             const base = {
                 id: 'w_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5),
                 type: 'widget',
@@ -8493,9 +8826,13 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                     // to just the two types actually requested). gradient
                     // shape matches the container's own background.gradient
                     // exactly (type/angle/stops) for renderer/UI reuse.
-                    background: { type: 'color', color: '', gradient: { type:'linear', angle:135, stops:[{color:'#1967d2',position:0},{color:'#8b5cf6',position:100}] } },
-                    backgroundHover: { type: 'color', color: '', gradient: { type:'linear', angle:135, stops:[{color:'#1967d2',position:0},{color:'#8b5cf6',position:100}] } },
+                    background: { type: 'color', color: '', gradient: { type:'linear', angle:135, stops:[{color:'#1967d2',position:0},{color:'#8b5cf6',position:100}] }, image: styleBgImageDefault(), video: styleBgVideoDefault() },
+                    backgroundHover: { type: 'color', color: '', gradient: { type:'linear', angle:135, stops:[{color:'#1967d2',position:0},{color:'#8b5cf6',position:100}] }, image: styleBgImageDefault(), video: styleBgVideoDefault() },
                     backgroundHoverTransitionDuration: 300,
+                    // روکش پس‌زمینه + رنگ لینک‌ها (قانون ۳.۵) — همان شکل کانتینر
+                    overlay: styleOverlayDefault(),
+                    overlayHover: styleOverlayDefault(),
+                    globalColors: { linkColor: '' },
                     border: { type: 'none', width: { top:0, right:0, bottom:0, left:0, linked:true }, color: '#e5e7eb', radius: { tl:'', tr:'', br:'', bl:'', unit:'px', linked:true } },
                     borderHover: { type: 'none', width: { top:0, right:0, bottom:0, left:0, linked:true }, color: '#e5e7eb', radius: { tl:'', tr:'', br:'', bl:'', unit:'px', linked:true }, transitionDuration: 300 },
                     // ادامه ۱۶۶ — x/y/blur/spread خالی (نه عدد واقعی)، مثل
@@ -8738,14 +9075,13 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                     columns: 4,
                     gap: 10,
                     imageRatio: '1:1',
+                    imageHeight: 200,
+                    borderRadius: 6,
                     link: 'none',
                     lightbox: true,
                     captionSource: 'none',
                 },
-                tabs:          { items:[{label:'تب اول', content:'محتوای تب اول را اینجا بنویسید.'},{label:'تب دوم', content:'محتوای تب دوم را اینجا بنویسید.'},{label:'تب سوم', content:'محتوای تب سوم را اینجا بنویسید.'}], activeTab:0, tabBg:'#f1f5f9', activeTabBg:'#1967d2', activeTabColor:'#ffffff', tabColor:'#374151', contentBg:'#ffffff', borderRadius:8 },
-                accordion:     { items:[{title:'سوال یا عنوان اول', content:'پاسخ یا محتوای مربوطه را اینجا بنویسید.', _open:true},{title:'سوال یا عنوان دوم', content:'پاسخ یا محتوای مربوطه را اینجا بنویسید.', _open:false}], openFirst:true, iconOpen:'fa-solid fa-minus', iconClosed:'fa-solid fa-plus', headerBg:'#f8fafc', headerColor:'#1e293b', contentBg:'#ffffff', contentColor:'#374151', borderColor:'#e5e7eb', borderRadius:8 },
                 countdown:     { targetDate:'', targetTime:'23:59', title:'تا رویداد مهم', showDays:true, showHours:true, showMinutes:true, showSeconds:true, bgColor:'#1967d2', textColor:'#ffffff', labelColor:'rgba(255,255,255,0.8)', digitSize:42, labelSize:12, gap:12, borderRadius:12 },
-                'image-gallery':{ images:[], columns:3, gap:12, borderRadius:8, imgHeight:200, lightbox:true, hoverEffect:'zoom' },
                 'image-carousel':{ images:[], slidesPerView:3, gap:16, height:220, autoplay:true, autoplaySpeed:3000, pauseOnHover:true, infinite:true, showArrows:true, showDots:true, borderRadius:8, objectFit:'cover' },
                 'slides':{
                     slides:[
@@ -8828,11 +9164,9 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                 // levels هم خالی پیش‌فرضه (هیچ سطحی از قبل فعال نباشه).
                 toc: { title:'فهرست مطالب', showTitle:true, levels:[], style:'bullets', indentH3:true, indentH4:true, sticky:false, stickyTop:20, borderLeft:true, borderColor:'', linkColor:'', activeColor:'', bgColor:'', titleColor:'#1e293b', titleSize:16, borderRadius:8, padding:16, collapsible:false, collapsedOnMobile:true },
                 // ── المان‌های مطالب و محصولات ──────────────────────────────
-                'posts-grid':       { title:'', count:6, columns:3, category:'', orderBy:'latest', layout:'card', showImage:true, showExcerpt:true, showDate:true, showCategory:true, showAuthor:false, btnText:'بیشتر بخوانید', cardBg:'#ffffff', cardRadius:10 },
-                'posts-list':       { count:5, category:'', orderBy:'latest', showImage:true, showExcerpt:true, showDate:true, showCategory:true, showAuthor:false, imageWidth:120, imgHeight:90, divider:true, excerptWords:20, showReadMore:true, btnText:'بیشتر بخوانید', noResultsMessage:'موردی یافت نشد', paginationType:'none' },
                 // ویجت «نوشته‌ها» — بازسازی کامل ویجت Posts واقعی المنتور (۳
                 // پوسته، تصمیم کاربر 2026-10-20 بر اساس ویدیوی مرجع، مستقل از
-                // posts-grid/posts-list). قدم ۲ («کلاسیک»، تأییدشده با کاربر
+                // «شبکه/لیست مطالب» قدیمی که از ۲۰۲۶-۱۲-۰۸ با LegacyWidgets به همین ویجت تبدیل می‌شوند). قدم ۲ («کلاسیک»، تأییدشده با کاربر
                 // روی فریم‌های واقعی ویدیو + ۳ سؤال رفع‌ابهام): فیلدهای
                 // «چیدمان»ِ کلاسیک. columns/imagePosition/masonry فقط کلاسیک؛
                 // showImage/equalHeight (پوسته کارت‌ها) و rowGap/showThumbnail
@@ -8864,6 +9198,9 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                     showThumbnail: false,
                     imageResolution: 'medium',
                     imageWidth: 100,
+                    // ۲۰۲۶-۱۲-۰۸ (ادغام «شبکه/لیست مطالب»): واحد عرض تصویر و ارتفاع ثابت؛ '' = ارتفاع طبیعی
+                    imageWidthUnit: '%',
+                    imageHeight: '',
                     showTitle: true,
                     titleTag: 'h3',
                     showExcerpt: true,
@@ -8895,6 +9232,9 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                     orderBy: 'date',
                     order: 'desc',
                     ignoreSticky: true,
+                    // ۲۰۲۶-۱۲-۰۸ (ادغام «شبکه/لیست مطالب»): مرتب‌سازی «ویژه»ی قدیمی + «پیام عدم وجود نتیجه»
+                    featuredOnly: false,
+                    nothingFoundMessage: 'موردی یافت نشد',
                     queryId: '',
                     // آکاردئون «صفحه‌بندی» — عیناً شکل selected.loopGrid.pagination
                     // (شبکه حلقه) تا pbRenderPostsPagination() PHP بتونه از
@@ -8965,7 +9305,6 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                         noMoreSpacingStyle: { value: '', unit: 'px' },
                     },
                 },
-                'products-grid':    { title:'', count:8, columns:4, category:'', orderBy:'latest', featured:false, showImage:true, showPrice:true, showComparePrice:true, showAddToCart:true, cardBg:'#ffffff', cardRadius:10 },
                 // ویجت «دسته‌های محصولات» — بازسازی کامل (نسخه‌ی قبلی فقط
                 // یک placeholder ساده بود). columns دقیقاً همون الگوی
                 // ریسپانسیوِ محصولات (عدد ساده + _tablet/_mobile خودکار،
@@ -9000,6 +9339,9 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                     // 'category' (هرکدوم با id/label مشخص از پیکر).
                     target: { type: 'all', id: null, label: '' },
                     showQuantity: false, quantityDefault: 1,
+                    showVariations: '', // '' خودکار (فقط محصولِ همین صفحه) | show | hide
+                    variationStyle: 'select', // select | buttons
+                    stickyMobile: true, // نوار خرید چسبان موبایل (فقط صفحه‌ی خود محصول)
                     buttonType: 'default', buttonText: 'افزودن به سبد خرید',
                     iconType: 'none', iconSvg: '', iconClass: '',
                     iconPosition: 'start', iconGap: { value: 8, unit: 'px' },
@@ -9083,6 +9425,11 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                     // ── آکاردئون ۳: گزینه‌های اضافی ────────────────────
                     autoOpenCart: false,
                     autoUpdateCart: true,
+
+                    // ۲۰۲۶-۱۲-۰۸ — از «سبد خرید» هدر (header-cart) ادغام‌شده. خالی = ظاهر قبلی همین ویجت.
+                    cartUrl: '',              // فقط cartType==='link'؛ خالی = صفحه‌ی سبد فروشگاه
+                    iconSize: '', iconColor: '', badgeColor: '',
+                    showLabel: false,
                 },
                 // ویجت «محصولات» — کنترل Query واقعی المنتور (منبع + مشمول/
                 // محروم + شرط/نویسنده)، طبق دستور کاربر روی ماژول Shop واقعی
@@ -9107,33 +9454,14 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                     manualProductItems: [],          // فقط querySource==='manual'
                     relatedRefProductId: null,       // فقط querySource==='related'
                     relatedRefProductLabel: '',
-                },
-                // ادامه ۱۸۰ — ویجت کاملاً مجزای «محصولات حرفه‌ای»: برخلاف
-                // «محصولات» (شامل/محروم + شرط/نویسنده + بخش‌دستی/مرتبط)،
-                // فقط یک نوع کوئری واحد انتخاب می‌شه. موتور کوئری واقعی
-                // (pbProductsProQuery در PHP) مستقل از pbProductsQuery
-                // ساخته شد چون شکل دیتای این دو ویجت کاملاً فرق داره —
-                // ولی هر دو روی همون مدل واقعی Modules\Shop\Models\Product
-                // کار می‌کنن.
-                'products-pro': {
-                    // تب استایل — پاپ‌آپ عمومیِ استایلِ اجزا (۱۹ بخش، دو
-                    // آکاردئون «طرح»/«چرخ و فلک»). این خط باید یک متد باشه
-                    // (this.buildDefaultPartStyles())، نه یک مقدار ثابت،
-                    // چون contents{} یک‌بار تعریف می‌شه ولی هر ویجت جدید
-                    // باید کپی مستقل خودش رو بگیره؛ backfillWidgetFields()
-                    // هم برای ویجت‌های قدیمی‌تر این فیلد رو پر می‌کنه.
+                    // ── ادغام ۲۰۲۶-۱۲-۰۸: «محصولات حرفه‌ای» و «شبکه محصولات» در همین ویجت ──
+                    // orderBy خالی = ترتیب پیش‌فرض هر منبع (ویجت‌های قدیمی همان می‌مانند).
+                    orderBy: '',                     // ''|date|id|title|price|popularity|random|rating
+                    order: 'desc',                   // asc|desc
+                    showAddToCart: false,            // دکمه‌ی «افزودن به سبد خرید» زیر قیمت (از «شبکه محصولات»)
+                    // تب استایل — پاپ‌آپ عمومیِ استایلِ ۱۹ بخش کارت/چرخ‌وفلک (یک کپی مستقل برای هر ویجت).
                     partStyles: this.buildDefaultPartStyles(),
-                    queryType: 'all',              // all|featured|sale|best_selling|new|top
-                    topCriterion: 'best_selling',  // فقط وقتی queryType==='top' معنی داره: best_selling|top_rated
-                    termItems: [],                 // [{id,label}] — فقط دسته‌بندی محصول (نه برچسب)
-                    limit: 8,
-                    orderBy: 'date',                // date|id|popularity|random|rating|title
-                    order: 'desc',                  // asc|desc
-                    // ادامه ۱۸۱ — آکاردئون «چرخ و فلک» (Capture175). موتور
-                    // رندر/JS همون چرخ‌وفلک حلقه‌ی از‌قبل‌ساخته‌شده رو کامل
-                    // reuse می‌کنه (همون کلاس‌های .pb-loop-carousel-*، همون
-                    // pbLoopCarNext/Prev/GoDot/AutoTick در render.blade.php)
-                    // — فقط اسلایدها به‌جای «قالب حلقه»، کارت محصول واقعی‌ان.
+                    // «چرخ و فلک» — موتور مشترک .pb-loop-carousel-* (render.blade.php)؛ اسلاید = کارت محصول.
                     carouselEnabled: false,
                     carouselType: 'default',       // default|panorama3d
                     carousel: {
@@ -9344,6 +9672,13 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                 // طبق قانون ۴.۷ RULES.md — دیتای پیش‌فرض این ویجت به
                 // modules/ArtMentor/Resources/js/widgets/price-table.js منتقل شده.
                 'price-table': PriceTableWidget.defaultContent(),
+                // تب‌بندی/آکاردئون/کاروسل تودرتو — پنل‌ها (children) پایین‌تر، بعد از ساخت base
+                tabs: NestedWidget.defaultContent('tabs'),
+                accordion: NestedWidget.defaultContent('accordion'),
+                'nested-carousel': NestedWidget.defaultContent('nested-carousel'),
+                popup: NestedWidget.defaultContent('popup'),
+                'off-canvas': NestedWidget.defaultContent('off-canvas'),
+                'mega-menu': NestedWidget.defaultContent('mega-menu'),
                 'portfolio': PortfolioWidget.defaultContent(),
                 'scroll-sequence': ScrollSequenceWidget.defaultContent(),
                 'gallery-3d': Gallery3dWidget.defaultContent(),
@@ -9357,6 +9692,17 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                 'breadcrumb': BreadcrumbWidget.defaultContent(),
                 'language-switcher': LanguageSwitcherWidget.defaultContent(),
                 'post-meta': PostMetaWidget.defaultContent(),
+                'share-buttons': ShareButtonsWidget.defaultContent(),
+                'media-carousel': MediaCarouselWidget.defaultContent(),
+                'taxonomy-filter': TaxonomyFilterWidget.defaultContent(),
+                'post-navigation': PostNavigationWidget.defaultContent(),
+                'product-images': ProductImagesWidget.defaultContent(),
+                'product-price': ProductPriceWidget.defaultContent(),
+                'product-rating': ProductRatingWidget.defaultContent(),
+                'product-stock': ProductStockWidget.defaultContent(),
+                'product-meta': ProductMetaWidget.defaultContent(),
+                'product-tabs': ProductTabsWidget.defaultContent(),
+                'product-attributes': ProductAttributesWidget.defaultContent(),
                 'testimonial-carousel': {
                     items:[
                         {name:'علی محمدی',  role:'مدیرعامل',        avatar:'', text:'این محصول کاملاً کار ما را متحول کرد. کیفیت بی‌نظیر و پشتیبانی عالی دارد.', rating:5},
@@ -9397,6 +9743,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                     // ۲۰۲۶-۱۱-۰۸ — حالت موبایل: 'dropdown' (قبلی) | 'drawer' «کشوی کناری» (widgets/nav-menu-drawer.blade.php)
                     mobileMode: 'dropdown', drawerSide: 'right', drawerLogo: '', drawerLogo2: '', drawerLogoLink: '/',
                     drawerCtaText: '', drawerCtaUrl: '', drawerBg: '#160a04', drawerAccent: '#ff6a00', drawerLinkColor: 'rgba(255,255,255,.82)',
+                    menuName: '',              // «Menu Name» ⇒ aria-label خودِ <nav>
                     menuLocation: 'main_menu',
                     layout: 'horizontal', align: 'right',
                     pointer: 'underline', pointerAnimation: 'grow',
@@ -9413,6 +9760,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                     // «انیمیشن هاور» (همون ۲۶ گزینه‌ی تأییدشده‌ی ویجت آیکون —
                     // reuse مستقیم همون کلاس‌های CSS پس‌زمینه، نه فرمول جدید).
                     toggleHoverAnimation: '',
+                    toggleButton: 'burger', // «دکمه تغییر»: burger «همبرگر» | none «هیچکدام» (کرکره‌ای همیشه باز)
                     toggleAlign: 'center', // ترازبندی مستقل خودِ دکمه همبرگر — جدا از align
                     toggleFullWidth: true, mobileItemAlign: 'right',
                     // ادامه ۱۶۷ — پیش‌فرض هاور/فعال دیگه آبی نیست؛ فقط رنگ
@@ -9502,8 +9850,8 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                     toggleBorderWidthHover: { value: 0, unit: 'px' },
                     toggleBorderRadius: { value: 0, unit: 'px' },
                 },
-                'search-bar':   { placeholder:'جستجو کنید...', action:'/search', paramName:'q', bgColor:'#f1f5f9', iconColor:'#1967d2', width:'100%', borderRadius:8 },
-                'header-cart':  { cartUrl:'/cart', iconColor:'#1e293b', badgeColor:'#1967d2', iconSize:22, showLabel:false },
+                // ۲۰۲۶-۱۲-۰۹ — «نوار جستجو» ارتقا یافت به «جستجو»ی المنتور با نتایج زنده (js/widgets/search-bar.js)
+                'search-bar':   SearchBarWidget.defaultContent(),
                 'header-button':{ text:'تماس با ما', url:'#', target:'_self', bgColor:'#1967d2', textColor:'#ffffff', fontSize:14, borderRadius:8, paddingX:20, paddingY:10, icon:'' },
                 // «صفحه‌های فروشگاه» — دراپ‌داون «برگه» با ۶ حالت (منوی
                 // بازشو + ۵ لینک ثابت واقعی). singleProductId/Label/Slug
@@ -9521,6 +9869,21 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             // (which would also speed up heading/container hover transitions
             // no one asked to change).
             if (widgetType === 'button') built.style.borderHover.transitionDuration = 100;
+            if (NestedWidget.isNested(built)) {
+                built.children = NestedWidget.defaultPanes(widgetType, () => this.defaultContainer());
+            }
+            // شناسه‌ی واحدی که هنوز در این برگه نیست (popup-1، popup-2، …)
+            if (widgetType === 'popup') {
+                built.content.popupId = PopupWidget.uniqueId(this.config.containers);
+                PopupWidget.boxStyleDefaults(built.style);
+            }
+            if (widgetType === 'off-canvas') {
+                built.content.ocName = OffCanvasWidget.uniqueName(this.config.containers);
+                OffCanvasWidget.boxStyleDefaults(built.style);
+                OffCanvasWidget.backfillStyle(built.style);
+            }
+            // «فیلتر طبقه‌بندی»: اولین شبکه حلقه‌ی طبقه‌بندی‌دار برگه از پیش انتخاب می‌شود
+            if (widgetType === 'taxonomy-filter') TaxonomyFilterWidget.autoTarget(built, this.config.containers);
             return built;
         },
 
@@ -9751,6 +10114,11 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
         },
 
         widgetLabel(w) {
+            // پیش‌تنظیم پنل (مثلاً 'heading:product-title') ⇒ برچسب خودش؛ ویجت ذخیره‌شده نوع پایه دارد
+            if (String(w.widget).includes(':')) {
+                const [presetBase, preset] = splitPreset(w.widget);
+                return preset ? preset.label : this.widgetLabel({ widget: presetBase });
+            }
             return {
                 heading:'عنوان', text:'متن (قدیمی)', html:'HTML', richtext:'متن', button:'دکمه', image:'تصویر',
                 video:'ویدیو', divider:'جداکننده', spacer:'فاصله‌گذار',
@@ -9759,18 +10127,21 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                 'image-box':'جعبه تصویر', 'icon-box':'جعبه آیکون',
                 'icon-list':'لیست آیکون', 'progress-bar':'نوار پیشرفت',
                 testimonial:'نظر کاربر', 'social-icons':'شبکه‌های اجتماعی',
-                'google-map':'نقشه', gallery:'گالری', tabs:'تب‌بندی', accordion:'آکاردئون',
-                countdown:'شمارش معکوس', 'image-gallery':'گالری تصاویر',
-                'image-carousel':'کاروسل تصویر', slides:'اسلاید', toggle:'تغییر وضعیت', 'read-more':'بیشتر بخوانید',
-                'posts-grid':'شبکه مطالب', 'posts-list':'لیست مطالب', posts:'نوشته‌ها', portfolio:'نمونه کار',
-                'products-grid':'شبکه محصولات', 'product-categories':'دسته‌های محصولات', 'add-to-cart':'افزودن به سبد خرید',
+                'google-map':'نقشه', gallery:'گالری', tabs:'زبانه‌ها', accordion:'آکاردئون', 'nested-carousel':'کاروسل', popup:'پاپ‌آپ', 'off-canvas':'پنل کناری', 'mega-menu':'مگامنو', 'taxonomy-filter':'فیلتر طبقه‌بندی',
+                countdown:'شمارش معکوس',
+                'image-carousel':'کاروسل تصویر', 'media-carousel':'کاروسل رسانه', slides:'اسلاید', toggle:'تغییر وضعیت', 'read-more':'بیشتر بخوانید',
+                posts:'نوشته‌ها', portfolio:'نمونه کار',
+                'product-categories':'دسته‌های محصولات', 'add-to-cart':'افزودن به سبد خرید',
                 'cart-menu':'سبد خرید منو', 'shop-pages':'صفحه‌های فروشگاه',
-                products:'محصولات', 'products-pro':'محصولات حرفه‌ای',
+                products:'محصولات',
                 form:'فرم تماس', login:'ورود', cta:'CTA', 'price-table':'جدول قیمت', 'testimonial-carousel':'کاروسل نظرات',
-                'scroll-sequence':'سکانس اسکرول', 'gallery-3d':'گالری سه‌بعدی', 'stacked-cards':'کارت‌های پشته‌ای', 'dot-globe':'کره‌ی نقطه‌ای', 'back-to-top':'بازگشت به بالا', 'post-content':'محتوای نوشته', 'reading-progress':'نوار پیشرفت مطالعه', comments:'دیدگاه‌ها', 'aparat-video':'ویدیوی آپارات', breadcrumb:'بردکرامب', 'post-meta':'مشخصات نوشته', 'language-switcher':'سوییچر زبان',
+                'scroll-sequence':'سکانس اسکرول', 'gallery-3d':'گالری سه‌بعدی', 'stacked-cards':'کارت‌های پشته‌ای', 'dot-globe':'کره‌ی نقطه‌ای', 'back-to-top':'بازگشت به بالا', 'post-content':'محتوای نوشته', 'reading-progress':'نوار پیشرفت مطالعه', comments:'دیدگاه‌ها', 'aparat-video':'ویدیوی آپارات', breadcrumb:'بردکرامب', 'post-meta':'مشخصات نوشته', 'language-switcher':'سوییچر زبان', 'share-buttons':'دکمه‌های اشتراک‌گذاری', 'post-navigation':'ناوبری نوشته',
                 toc:'فهرست مطالب',
-                'site-logo':'لوگو سایت', 'nav-menu':'منوی ناوبری',
-                'search-bar':'نوار جستجو', 'header-cart':'سبد خرید',
+                'product-images':'تصاویر محصول', 'product-price':'قیمت محصول', 'product-rating':'امتیاز محصول',
+                'product-stock':'موجودی محصول', 'product-meta':'متای محصول', 'product-tabs':'زبانه‌های محصول',
+                'product-attributes':'اطلاعات تکمیلی',
+                'site-logo':'لوگو سایت', 'nav-menu':'منوی سایت',
+                'search-bar':'نوار جستجو',
                 'header-button':'دکمه هدر'
             }[w.widget] || w.widget;
         },
@@ -10498,7 +10869,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             this.iconPicker.callback = null;
         },
 
-        /** باز کردن پاپ‌آپ عمومی استایل یکی از ۱۹ بخش products-pro */
+        /** باز کردن پاپ‌آپ عمومی استایل یکی از ۱۹ بخش ویجت «محصولات» */
         openPartStyleEditor(widget, partKey) {
             widget.content.partStyles ??= this.buildDefaultPartStyles();
             widget.content.partStyles[partKey] ??= this.newPartStyleDefault();

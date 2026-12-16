@@ -1655,7 +1655,7 @@ document.addEventListener('DOMContentLoaded', function () {
     // طبق قانون ۴.۱۰ RULES.md — sections/shop-single-settings.js (همین نقطه، همون ترتیب
     // listenerها؛ toggle «محصول قیمتی یا عددی؟» که پیش‌نمایش shop-archive را هم با هم می‌فرستاد،
     // همون وابستگی sendShopArchivePreview رو پارامتری می‌گیره — رفتار دست‌نخورده)
-    initShopSingleSettingsSection({ draft, sendPreview, wireTextGridDropdown, wirePillToggle, sendShopArchivePreview });
+    initShopSingleSettingsSection({ draft, sendPreview, wireTextGridDropdown, wirePillToggle, sendShopArchivePreview, iframe });
 
     /* ───────────── «فروشگاه ‹ اطلاعیه فروشگاه» ─────────────
        طبق قانون ۴.۱۰ RULES.md — sections/shop-notice.js (همین نقطه، همون ترتیب listenerها). */

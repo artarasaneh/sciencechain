@@ -39,6 +39,35 @@
             <div class="pbc-page" data-page="shop-single-settings">
                 <div class="pbc-crumb" data-goto="shop"><i class="ti ti-arrow-big-right-lines"></i><span>فروشگاه - تنظیمات برای هر نوشته</span></div>
 
+                {{-- ۲۰۲۶-۱۲-۰۸ — «قالب تک‌محصول (آرت‌منتور)»: با انتخاب یک برگه‌ی آرت‌منتوری، همه‌ی محصولات با همان برگه
+                     نمایش داده می‌شوند (ویجت‌های بخش «محصول»: تصاویر، قیمت، افزودن به سبد، زبانه‌ها، ...) و بقیه‌ی تنظیمات این
+                     صفحه فقط برای قالب پیش‌فرض است — جز محتوای زبانه‌های «ارسال و بازگشت/راهنمای اندازه/سوالات متداول» که
+                     ویجت «زبانه‌های محصول» هم از همین‌جا می‌خواند. App\Support\ShopTemplateSettings --}}
+                @if($settings['shop_single_template_available'])
+                <div class="pbc-field">
+                    <div class="pbc-field-label">
+                        <span style="white-space:nowrap">قالب تک‌محصول</span>
+                        <select class="pbc-select" id="pbcShopSingleTemplate" style="width:150px">
+                            <option value="" @selected($settings['shop_single_template'] === '')>~ پیش‌فرض قالب ~</option>
+                            @foreach($settings['shop_single_template_pages'] as $bsTplP)
+                                <option value="page:{{ $bsTplP->id }}" @selected($settings['shop_single_template'] === 'page:' . $bsTplP->id)>{{ $bsTplP->title }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                </div>
+                {{-- «ساخت قالب نمونه»: برگه‌ی پیش‌نویس با چیدمان کامل صفحه‌ی محصول (POST builder.product-template.create)
+                     می‌سازد، در فهرست بالا انتخابش می‌کند (پیش‌نمایش) و پیوند ویرایش در آرت‌منتور را نشان می‌دهد --}}
+                <div class="pbc-field">
+                    <div class="pbc-field-label">
+                        <span style="white-space:nowrap">قالب نمونه</span>
+                        <div style="display:flex;align-items:center;justify-content:flex-end;gap:10px;width:150px">
+                            <a id="pbcShopSingleTemplateEdit" href="#" target="_blank" rel="noopener" style="display:none;color:#8ab4f8;font-size:12px;white-space:nowrap">ویرایش</a>
+                            <button type="button" class="pbc-btn-small" id="pbcShopSingleTemplateCreate" data-url="{{ route('builder.product-template.create') }}" data-edit-base="{{ url('builder') }}">ساخت</button>
+                        </div>
+                    </div>
+                </div>
+                @endif
+
                 @php
                     $bcShopSingleLayoutOptions = [
                         'default' => 'پیش‌فرض',

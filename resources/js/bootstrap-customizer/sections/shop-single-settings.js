@@ -20,6 +20,8 @@ import { uploadBrandingImage } from '../branding-image-upload.js';
  */
 export function shopSingleSettingsDraft() {
     return {
+        // «قالب تک‌محصول» — فقط وقتی آرت‌منتور فعال است فیلد وجود دارد؛ وگرنه کلید ارسال نمی‌شود
+        ...(document.getElementById('pbcShopSingleTemplate') ? { shop_single_template: document.getElementById('pbcShopSingleTemplate').value } : {}),
         shop_single_sidebar: window.pbcInitialShopSingleSidebar || 'none',
         shop_single_faq_items: JSON.parse(JSON.stringify(window.pbcInitialShopSingleFaqItems || [])),
         shop_single_layout: document.getElementById('pbcShopSingleLayout').value,
@@ -102,8 +104,57 @@ function sendShopSingleSettingsPreview(draft, sendPreview) {
  *          sendShopArchivePreview وابستگی مشترک با «فروشگاه ‹ تنظیمات بایگانی» است — toggle «محصول
  *          قیمتی یا عددی؟» پیش‌نمایش هر دو بخش را با هم ارسال می‌کند (رفتار قبلی، بدون تغییر).
  */
-export function initShopSingleSettingsSection({ draft, sendPreview, wireTextGridDropdown, wirePillToggle, sendShopArchivePreview }) {
+export function initShopSingleSettingsSection({ draft, sendPreview, wireTextGridDropdown, wirePillToggle, sendShopArchivePreview, iframe }) {
     const sendShopSinglePreview = () => sendShopSingleSettingsPreview(draft, sendPreview);
+
+    // «قالب تک‌محصول»: تغییر کل ساختار صفحه ⇒ پیش‌نمایش با query-reload آیفریم (همان الگوی «قالب تک‌نوشته»)
+    const tplSel = document.getElementById('pbcShopSingleTemplate');
+    if (tplSel && iframe) {
+        tplSel.addEventListener('change', function () {
+            draft.shop_single_template = this.value;
+            try {
+                const u = new URL(iframe.contentWindow.location.href);
+                u.searchParams.set('bs_pv_product_tpl', this.value);
+                iframe.src = u.pathname + u.search;
+            } catch (e) { /* آیفریم روی دامنه‌ی دیگر نیست؛ بی‌اثر */ }
+        });
+    }
+    // «ساخت قالب نمونه»: برگه‌ی پیش‌نویس می‌سازد، در فهرست انتخاب می‌کند (همان پیش‌نمایش بالا) و پیوند ویرایش را نشان می‌دهد.
+    // ذخیره‌ی انتخاب مثل هر فیلد دیگر با «انتشار» کاستومایزر است.
+    const tplCreate = document.getElementById('pbcShopSingleTemplateCreate');
+    const tplEdit = document.getElementById('pbcShopSingleTemplateEdit');
+    const showEdit = (val) => {
+        const m = /^page:(\d+)$/.exec(val || '');
+        if (!tplEdit || !tplCreate) return;
+        tplEdit.style.display = m ? '' : 'none';
+        if (m) tplEdit.href = tplCreate.dataset.editBase + '/' + m[1];
+    };
+    if (tplSel) {
+        showEdit(tplSel.value);
+        tplSel.addEventListener('change', function () { showEdit(this.value); });
+    }
+    if (tplCreate && tplSel) {
+        tplCreate.addEventListener('click', async function () {
+            tplCreate.disabled = true;
+            try {
+                const res = await fetch(tplCreate.dataset.url, {
+                    method: 'POST',
+                    headers: { 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content, Accept: 'application/json' },
+                });
+                const data = await res.json();
+                if (!res.ok || !data.success) throw new Error('create failed');
+                const opt = new Option(data.title, 'page:' + data.id);
+                tplSel.add(opt);
+                tplSel.value = opt.value;
+                tplSel.dispatchEvent(new Event('change'));
+            } catch (e) {
+                tplCreate.textContent = 'خطا';
+                setTimeout(() => { tplCreate.textContent = 'ساخت'; }, 2000);
+            } finally {
+                tplCreate.disabled = false;
+            }
+        });
+    }
 
     wireTextGridDropdown('pbcShopSingleSidebarBtn', 'pbcShopSingleSidebarMenu', 'pbcShopSingleSidebarBtnLabel', 'shop-single-sidebar', 'shop_single_sidebar');
     document.getElementById('pbcShopSingleLayout').addEventListener('change', function () {

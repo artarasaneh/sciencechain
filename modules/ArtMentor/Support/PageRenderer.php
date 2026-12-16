@@ -53,9 +53,10 @@ class PageRenderer
      * توابع رندر را بارگذاری و زمینه‌ی برگه را مثل رندر سایت تنظیم می‌کند.
      *
      * @param  Page  $page
+     * @param  array|null  $containers  درخت در حافظه‌ی ویرایشگر (کانواس) — برای تشخیص «قالب محصول» پیش از ذخیره
      * @return array  رکورد حلقه‌ی پیش‌فرض برگه (همان $pbLoopRecord سایت)
      */
-    public static function boot(Page $page): array
+    public static function boot(Page $page, ?array $containers = null): array
     {
         // توابع رندر داخل یک partial بلید تعریف شده‌اند (با function_exists محافظت‌شده)
         view('artmentor::partials._render_functions')->render();
@@ -63,6 +64,14 @@ class PageRenderer
         // ۲۰۲۶-۱۱-۱۶ — ویجت «دیدگاه‌ها» باید بداند روی کدام برگه است. renderContainer()
         // یک تابع ساده است و $page را نمی‌بیند، پس از request()->attributes می‌رود.
         request()->attributes->set('pb_current_page', $page);
+        // ۲۰۲۶-۱۲-۰۹ — ویجت «فیلتر طبقه‌بندی» شبکه‌ی حلقه‌ی هدفش را در همین درخت پیدا می‌کند (کانواس: پیش‌نویس ویرایشگر)
+        request()->attributes->set('pb_page_containers', $containers ?? (array) ($page->config['containers'] ?? []));
+
+        // ۲۰۲۶-۱۲-۰۸ — «قالب تک‌محصول»: برگه‌ی قالب (یا برگه‌ای با ویجت مخصوص محصول) با یک محصول واقعی
+        // رندر می‌شود، همان‌طور که صفحه‌ی محصول سایت با محصول جاری (ProductTemplate::recordFor)
+        if (($productRecord = ProductTemplate::recordFor($page, $containers)) !== null) {
+            return $productRecord;
+        }
 
         // ۲۰۲۶-۱۱-۱۶ (دور دوم) — منبع پویای «برگه» تا فیلدهای تاریخ انتشار/به‌روزرسانی
         // روی برگه هم کار کنند (شمارش واقعی ریسک: صفر ویجت dynamicSource روی برگه‌های غیرقالب).

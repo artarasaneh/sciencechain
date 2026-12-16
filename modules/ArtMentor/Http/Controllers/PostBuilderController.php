@@ -3,10 +3,16 @@
 namespace Modules\ArtMentor\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Front\PostController;
 use App\Models\Post;
+use App\Support\BuilderRuntime;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\View\View;
+use Modules\ArtMentor\Support\PageRenderer;
+use Modules\ArtMentor\Support\PostContent;
+use Modules\ArtMentor\Support\LegacyWidgets;
 
 class PostBuilderController extends Controller
 {
@@ -50,7 +56,8 @@ class PostBuilderController extends Controller
         // «ویرایش نوشته» متن را عوض کرده، نسخه‌ی آرت‌منتور کهنه است ⇒ از خود متن نوشته از نو ساخته می‌شود.
         if (!empty($data['containers']) && ($data['contentHash'] ?? null) === md5((string) $post->content)) {
             $data['containers'] = $this->migrateHtmlToRichtext($data['containers']);
-            return $data;
+            // ۲۰۲۶-۱۲-۰۸ — ویجت‌های ادغام‌شده (مثلاً «گالری تصاویر») به ویجت باقی‌مانده؛ ذخیره‌ی بعدی نوع تازه را می‌نویسد
+            return LegacyWidgets::upgradeTree($data);
         }
 
         // اگر محتوای متنی قدیمی وجود دارد → تبدیل به HTML widget
@@ -105,6 +112,10 @@ class PostBuilderController extends Controller
         $builderSaveUrl    = route('post-builder.save', $post);
         $builderPublishUrl = route('post-builder.publish', $post);
         $builderPreviewUrl = route('blog.show', $post->slug);
+        // ۲۰۲۶-۱۲-۰۸ — کانواس نسخه‌ی ۲: iframe از خودِ صفحه‌ی نوشته (عنوان، تصویر شاخص، ستون کناری، «قالب تک‌نوشته»)
+        // و متن نوشته دقیقاً همان که روی سایت ذخیره/نمایش داده می‌شود (Support\PostContent).
+        $builderCanvasFrameUrl  = route('post-builder.canvas-frame', $post);
+        $builderCanvasRenderUrl = route('post-builder.canvas-render', $post);
 
         // builder/index.blade.php را با page-compat stub لود می‌کنیم
         // تا $page->xxx fallback‌ها کار نکنند، یک stub ارسال می‌کنیم
@@ -117,7 +128,9 @@ class PostBuilderController extends Controller
             'builderTitle',
             'builderSaveUrl',
             'builderPublishUrl',
-            'builderPreviewUrl'
+            'builderPreviewUrl',
+            'builderCanvasFrameUrl',
+            'builderCanvasRenderUrl'
         ));
     }
 
@@ -132,7 +145,8 @@ class PostBuilderController extends Controller
         // جستجو، زمان مطالعه، نقشه‌ی سایت همه `content` را می‌خوانند) ⇒ هر ویرایش نوشته در آرت‌منتور روی سایت بی‌اثر
         // بود. حالا متن ساخته‌شده در `content` هم نوشته می‌شود (تصمیم کاربر: یک منبع برای سایت و فرم ویرایش).
         $config  = $request->input('config');
-        $content = $this->configToContent($config['containers'] ?? []);
+        // مثل بازدیدکننده — متن ذخیره‌شده را مهمان‌ها می‌بینند (ویجت‌های وابسته به ورود نباید نسخه‌ی مدیر را ذخیره کنند)
+        $content = PageRenderer::asVisitor(fn () => PostContent::html(array_values(array_filter((array) ($config['containers'] ?? []), 'is_array'))));
         $config['contentHash'] = md5($content);
 
         $post->update(['builder_data' => $config, 'content' => $content]);
@@ -141,44 +155,81 @@ class PostBuilderController extends Controller
     }
 
     /**
-     * HTML متن نوشته از ساختار آرت‌منتور.
+     * کانواس نسخه‌ی ۲: خودِ صفحه‌ی نوشته (PostController::renderPost، بدون شمارش بازدید و برای پیش‌نویس هم)، با
+     * نشانگر بخش‌ها جای متن نوشته — داخل `.ar-content` قالب یا ویجت «محتوای نوشته»ی «قالب تک‌نوشته».
      *
-     * حالت ساده (همان ساختاری که resolveBuilderConfig() از متن نوشته می‌سازد: یک کانتینر و فقط ویجت‌های
-     * متن/HTML بدون استایل اختصاصی) ⇒ خودِ HTML ویجت‌ها، بدون هیچ پوسته‌ای — تا متن نوشته همان HTML تمیز
-     * بماند (و فرم «ویرایش نوشته» همان را نشان دهد). هر چیدمان دیگری ⇒ رندر کامل آرت‌منتور + CSS آن
-     * (همان الگوی App\Support\PatternPage).
+     * دو <style> کانواس هم همان‌جا قبل از نشانگر می‌آیند: روی سایت <style> چیدمان غیرساده داخل متن نوشته است (نه
+     * <head>)، پس ترتیبش در cascade همان می‌ماند. متن نوشته فقط در حافظه عوض می‌شود و هرگز ذخیره نمی‌شود.
      *
-     * @param  array  $containers
-     * @return string
+     * @param  Post  $post
+     * @return Response
      */
-    private function configToContent(array $containers): string
+    public function canvasFrame(Post $post): Response
     {
-        view('artmentor::partials._render_functions')->render();
+        return response(PageRenderer::asVisitor(function () use ($post) {
+            $post->setAttribute('content', '<style id="pb-canvas-responsive-css"></style><style id="pb-canvas-custom-css"></style>'
+                . '<template id="pb-canvas-anchor"></template>');
+            $view = app(PostController::class)->renderPost($post);
 
-        if (count($containers) === 1 && empty($containers[0]['advanced']['customCss']) && empty($containers[0]['advanced']['cssClass'])) {
-            $parts = [];
-            foreach ($containers[0]['children'] ?? [] as $child) {
-                $isText = ($child['type'] ?? '') === 'widget' && in_array($child['widget'] ?? '', ['richtext', 'html'], true);
-                $style  = $isText ? pbRichTextContentStyle($child) : null;
-                if (! $isText || $style['wrapperStyle'] !== '' || $style['extraCss'] !== ''
-                    || ! empty($child['advanced']['customCss']) || ! empty($child['advanced']['cssClass'])) {
-                    $parts = null;
-                    break;
+            // «قالب تک‌نوشته» (artmentor::single-post) runtime را خودش دارد؛ قالب معمولی فقط وقتی متن نوشته چیدمان
+            // آرت‌منتوری دارد (theme posts/show ⇒ BuilderRuntime::open) — کانواس همیشه لازمش دارد چون چیدمان وسط ویرایش
+            // عوض می‌شود. markPageRuntime ⇒ سربرگ/پاورقی‌ساز runtime را دوباره اضافه نمی‌کنند.
+            $isTemplate = $view->name() === 'artmentor::single-post';
+            $head    = ($isTemplate ? '' : view('artmentor::partials._runtime_head')->render())
+                . view('artmentor::partials._canvas_frame_head')->render();
+            $scripts = ($isTemplate ? '' : view('artmentor::partials._runtime_scripts', ['page' => null])->render())
+                . view('artmentor::partials._canvas_frame_scripts')->render();
+            if (! $isTemplate) {
+                BuilderRuntime::markPageRuntime();
+            }
+            view()->startPush('styles', $head);
+            view()->startPush('scripts', $scripts);
+
+            return $view->render();
+        }));
+    }
+
+    /**
+     * رندر بخش‌های کانواس نوشته از config در حافظه‌ی ویرایشگر — همان قاعده‌ی متن ذخیره‌شده (PostContent).
+     *
+     * حالت ساده فقط با یک کانتینر ممکن است؛ وقتی تعداد بخش‌ها عوض می‌شود، ویرایشگر همه را دوباره می‌خواهد
+     * (canvas-v2.js ‹ PB_CANVAS_RERENDER_ON_COUNT) تا بخش دست‌نخورده هم بین «پوسته‌ی شفاف» و رندر کامل جابه‌جا شود.
+     *
+     * @param  Request  $request
+     * @param  Post  $post
+     * @return JsonResponse
+     */
+    public function canvasRender(Request $request, Post $post): JsonResponse
+    {
+        $request->validate([
+            'containers' => 'present|array',
+            'sections'   => 'nullable|array',
+        ]);
+
+        $containers = array_values(array_filter((array) $request->input('containers', []), 'is_array'));
+        $wanted     = array_map('strval', (array) $request->input('sections', []));
+
+        $start = microtime(true);
+        [$css, $sections] = PageRenderer::asVisitor(function () use ($containers, $wanted) {
+            $simple   = PostContent::isSimple($containers);
+            $sections = [];
+            foreach ($containers as $container) {
+                $id = (string) ($container['id'] ?? '');
+                if ($id === '' || ($wanted !== [] && ! in_array($id, $wanted, true))) {
+                    continue;
                 }
-                $parts[] = trim((string) ($child['content']['html'] ?? ''));
+                $sections[$id] = PostContent::canvasSection($container, $simple);
             }
-            if ($parts !== null) {
-                return implode("\n", array_filter($parts, fn ($h) => $h !== ''));
-            }
-        }
 
-        $css  = pbBuildResponsiveCss($containers) . pbBuildCustomCss($containers);
-        $html = $css !== '' ? '<style>' . $css . '</style>' : '';
-        foreach ($containers as $container) {
-            $html .= renderContainer($container);
-        }
+            return [$simple ? '' : PostContent::css($containers), $sections];
+        });
 
-        return $html;
+        return response()->json([
+            'responsiveCss' => $css,
+            'customCss'     => '',
+            'sections'      => (object) $sections,
+            'ms'            => (int) round((microtime(true) - $start) * 1000),
+        ]);
     }
 
     /**

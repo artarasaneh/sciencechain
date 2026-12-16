@@ -49,6 +49,9 @@
             <img data-bs-sg="featured-image" src="{{ asset('storage/' . $post->featured_image) }}"{!! \App\Support\ResponsiveImage::attrs($post->featured_image, true, \App\Support\ResponsiveImage::SIZES_CONTENT) !!} class="img-fluid rounded mb-4 w-100 bs-bsg-image" alt="{{ $post->title }}" style="aspect-ratio:16/8;object-fit:cover;{{ $bsSgOn('featured-image') ? '' : 'display:none;' }}">
         @endif
 
+        {{-- 🐛 ۲۰۲۶-۱۲-۰۸ — متن نوشته‌ای که با آرت‌منتور چیدمان گرفته (کانتینر/ویجت، نه فقط متن ساده) runtime آرت‌منتور
+             (CSS پایه + اسکریپت‌های تعاملی) را فقط وقتی می‌گرفت که سربرگ/پاورقی‌ساز هم روی صفحه بود. --}}
+        @if(str_contains((string) $post->content, 'data-container-id=') && view()->exists('artmentor::partials._runtime_head')){!! \App\Support\BuilderRuntime::open() !!}@endif
         <div class="fs-6 lh-lg ar-content">{!! \App\Support\ContentImages::optimize($post->content) !!}</div>
         {{-- ماژول سئو ‹ تب «اسکیما»: سؤالات متداول قابل‌مشاهده (همان FAQPage در JSON-LD) --}}
         {!! \App\Support\SeoExtension::get()?->faqHtml($post) !!}

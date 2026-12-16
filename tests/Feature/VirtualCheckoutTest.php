@@ -120,6 +120,7 @@ it('numbers the two remaining steps 1 and 2', function () {
 });
 
 it('charges no leftover shipping cost and keeps no address for a digital cart', function () {
+    config(['payment.gateways.offline.enabled' => true, 'payment.gateways.offline.bank_accounts.0.card' => '6104-1234-5678-9012']);
     $customer = vcCustomerWith(vcProduct(true, 50000));
 
     $this->actingAs($customer)->withSession(vcStaleShipping($customer))

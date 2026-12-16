@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Page;
+use App\Support\AdminListLanguage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -25,9 +26,11 @@ class PageController extends Controller
             : 'order_column';
         $sortDir = $request->get('sort_dir') === 'desc' ? 'desc' : 'asc';
 
-        $pages = Page::orderBy($sortBy, $sortDir)
+        // سایت چندزبانه: هر برگه یک ردیف (زبان انتخاب‌شده‌ی فهرست)، نسخه‌های دیگرش در
+        // ستون‌های زبان — بدون ماژول چندزبانگی همان کوئری قبلی
+        $pages = AdminListLanguage::run(Page::class, fn () => Page::orderBy($sortBy, $sortDir)
             ->paginate(20)
-            ->withQueryString();
+            ->withQueryString());
 
         return view('admin.pages.index', compact('pages'));
     }

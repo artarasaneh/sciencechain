@@ -50,7 +50,8 @@ class PageCache
 
     /** مسیرهایی که هیچ‌وقت کش نمی‌شوند. */
     private const NEVER = [
-        'admin', 'admin/*', 'login', 'register', 'logout', 'password/*',
+        'admin', 'admin/*', 'login', 'login/*', 'register', 'register/*', 'logout', 'password/*',
+        'forgot-password', 'reset-password', 'reset-password/*',   // ۲۰۲۶-۱۲-۰۹: فرم‌های بازیابی رمز
         'cart', 'cart/*', 'checkout', 'checkout/*', 'account', 'account/*',
         'api/*', '_bsc/*', 'search', 'webhooks/*', 'builder/*', 'up',
     ];

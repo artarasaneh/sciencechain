@@ -15,15 +15,15 @@
                 <div class="col-md-4">
                     <div class="card text-center border-0 shadow-sm">
                         <div class="card-body">
-                            <div class="fs-3 fw-bold text-primary">{{ number_format($loyalty->points) }}</div>
-                            <div class="small bs-muted">امتیاز فعلی (معادل {{ number_format($pointsValue) }} تومان)</div>
+                            <div class="fs-3 fw-bold text-primary">{{ \App\Support\Price::number($loyalty->points) }}</div>
+                            <div class="small bs-muted">امتیاز فعلی (معادل {{ \App\Support\Price::number($pointsValue) }} تومان)</div>
                         </div>
                     </div>
                 </div>
                 <div class="col-md-4">
                     <div class="card text-center border-0 shadow-sm">
                         <div class="card-body">
-                            <div class="fs-3 fw-bold text-success">{{ number_format($loyalty->total_earned) }}</div>
+                            <div class="fs-3 fw-bold text-success">{{ \App\Support\Price::number($loyalty->total_earned) }}</div>
                             <div class="small bs-muted">مجموع کسب‌شده</div>
                         </div>
                     </div>
@@ -31,7 +31,7 @@
                 <div class="col-md-4">
                     <div class="card text-center border-0 shadow-sm">
                         <div class="card-body">
-                            <div class="fs-3 fw-bold text-danger">{{ number_format($loyalty->total_redeemed) }}</div>
+                            <div class="fs-3 fw-bold text-danger">{{ \App\Support\Price::number($loyalty->total_redeemed) }}</div>
                             <div class="small bs-muted">مجموع استفاده‌شده</div>
                         </div>
                     </div>
@@ -51,7 +51,7 @@
                                     <div class="small bs-muted">{{ \Illuminate\Support\Carbon::parse($tx->created_at)->format('Y/m/d H:i') }}</div>
                                 </div>
                                 <span class="{{ $tx->type === 'earn' ? 'text-success' : 'text-danger' }} fw-bold">
-                                    {{ $tx->type === 'earn' ? '+' : '-' }}{{ number_format($tx->points) }}
+                                    {{ $tx->type === 'earn' ? '+' : '-' }}{{ \App\Support\Price::number($tx->points) }}
                                 </span>
                             </li>
                         @endforeach

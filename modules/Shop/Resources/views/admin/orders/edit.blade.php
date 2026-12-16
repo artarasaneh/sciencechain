@@ -28,6 +28,8 @@
             </select>
             @if(empty($allowedTransitions))
             <p class="text-xs text-gray-400 mt-1">این سفارش وضعیت نهایی دارد و قابل تغییر نیست.</p>
+            @elseif(! $order->isPaid() && in_array(\Modules\Shop\Models\Order::STATUS_PROCESSING, $allowedTransitions, true))
+            <p class="text-xs text-gray-500 mt-1">این سفارش پرداخت‌نشده است: «در حال پردازش» پرداخت را به نام شما دستی تأییدشده ثبت می‌کند و سفارش پرداخت‌شده می‌شود.</p>
             @endif
         </div>
 

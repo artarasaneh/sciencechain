@@ -70,6 +70,20 @@ class PostController extends Controller
         // افزایش بازدید بدون لمس timestamps
         $this->postRepository->incrementViews($post->id);
 
+        return $this->renderPost($post);
+    }
+
+    /**
+     * صفحه‌ی کامل یک نوشته (قالب تک‌نوشته‌ی آرت‌منتور یا ویوی قالب) — بدون بررسی وضعیت و بدون شمارش بازدید.
+     *
+     * ۲۰۲۶-۱۲-۰۸ — از show() جدا شد تا کانواس آرت‌منتور (Modules\ArtMentor\Http\Controllers\PostBuilderController::canvasFrame)
+     * دقیقاً همین صفحه را با همین قالب/ستون کناری/متا بسازد، بی آن‌که بازدید بشمارد یا پیش‌نویس را ۴۰۴ کند.
+     *
+     * @param  \App\Models\Post  $post
+     * @return View
+     */
+    public function renderPost(\App\Models\Post $post): View
+    {
         // بارگذاری کامنت‌های تأییدشده (فقط سطح اول)
         $post->load([
             'user:id,name,display_name,avatar',

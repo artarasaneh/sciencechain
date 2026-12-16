@@ -113,7 +113,7 @@ it('refuses an address Bale cannot call', function (string $root) {
 
 it('accepts port 88, the other port Bale calls', function () {
     bwcRoot('https://shop.example.test:88');
-    bwcFakeBale();
+    bwcFakeBale('https://shop.example.test:88/webhooks/bale/sec-123');
 
     $this->artisan('bale-pay:webhook --set')->assertSuccessful();
 

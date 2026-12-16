@@ -64,7 +64,7 @@
          no label, same #64748b color regardless of depth) -->
     <div class="pb-container-overlay">
         <div class="pb-overlay-actions">
-            <button class="pb-overlay-btn" @click.stop="openBeforeCanvas({{ $n }}.id)" title="افزودن کانتینر قبل"><i class="fa-solid fa-plus" aria-hidden="true"></i></button>
+            <button class="pb-overlay-btn" @click.stop="openBeforeCanvas({{ $n }}.id)" title="افزودن کانتینر قبل" aria-label="افزودن کانتینر قبل"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
         </div>
         <div class="pb-overlay-sep"></div>
         {{-- Settings handle — click selects + opens the settings panel; it
@@ -77,11 +77,11 @@
              @keydown.space.stop.prevent="openHandleSettings({{ $n }}.id)"
              :title="'ویرایش ' + handleLabel({{ $n }}, depth)"
              :aria-label="'ویرایش ' + handleLabel({{ $n }}, depth)">
-            <i class="fa-solid fa-up-down-left-right" aria-hidden="true"></i>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9l3 3l-3 3M15 12h6M6 9l-3 3l3 3M3 12h6M9 18l3 3l3 -3M12 15v6M15 6l-3 -3l-3 3M12 3v6"/></svg>
         </div>
         <div class="pb-overlay-sep"></div>
         <div class="pb-overlay-actions">
-            <button class="pb-overlay-btn pb-overlay-danger" @click.stop="deleteContainer({{ $n }}.id)" title="حذف">&#10005;</button>
+            <button class="pb-overlay-btn pb-overlay-danger" @click.stop="deleteContainer({{ $n }}.id)" title="حذف" aria-label="حذف"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6l-12 12M6 6l12 12"/></svg></button>
         </div>
         <template x-if="widgetPickerFor === {{ $n }}.id">
             <div class="pb-widget-picker" @click.stop style="max-height:220px;overflow-y:auto;display:flex;flex-wrap:wrap;gap:4px;padding:8px;background:#1e293b;border-radius:8px">
@@ -108,8 +108,9 @@
                 <button @click="addWidget({{ $n }}.id, 'google-map')">&#128205; نقشه</button>
                 <button @click="addWidget({{ $n }}.id, 'tabs')">&#128193; تب</button>
                 <button @click="addWidget({{ $n }}.id, 'accordion')">&#9776; آکاردئون</button>
+                <button @click="addWidget({{ $n }}.id, 'nested-carousel')">&#8644; کاروسل</button>
                 <button @click="addWidget({{ $n }}.id, 'countdown')">&#8987; شمارش</button>
-                <button @click="addWidget({{ $n }}.id, 'image-gallery')">&#128444; گالری</button>
+                <button @click="addWidget({{ $n }}.id, 'gallery')">&#128444; گالری</button>
                 <button @click="addWidget({{ $n }}.id, 'menu-anchor')">&#9875; لنگر</button>
             </div>
         </template>
@@ -126,7 +127,9 @@
          proven by the depth-0 handle chip above. --}}
     <div class="pb-corner-settings pb-drag-handle"
          @click.stop="openHandleSettings({{ $n }}.id)"
-         title="ویرایش / جابجایی کانتینر">
+         title="ویرایش / جابجایی کانتینر (راست‌کلیک: منو)">
+        {{-- آیکون «کانتینر» (جعبه با محتوا) روی شبکه‌ی پیکسل ۱۲px تا در DPR 1 تار نشود — همان canvas-frame.js ‹ .corner --}}
+        <svg viewBox="0 0 12 12" aria-hidden="true"><rect x="1.5" y="1.5" width="9" height="9" rx="1.5" stroke-width="1"/><rect x="4" y="4" width="4" height="4" fill="currentColor" stroke="none"/></svg>
     </div>
     </template>
 
@@ -340,17 +343,13 @@
                                      (.pb-corner-settings.pb-drag-handle) که @click.stop روی همون
                                      عنصر دارد و بدون تداخل کار می‌کند، چون SortableJS فقط یک
                                      press-and-move واقعی رو درگ حساب می‌کنه، نه یک کلیک ساکن. --}}
-                                {{-- Minimal widget controls: just an edit pencil top-left and a
-                                     delete × top-right, both hover-only, no bar. --}}
+                                {{-- Minimal widget control: only the edit button top-left, hover-only.
+                                     حذف = راست‌کلیک روی همین دکمه یا خود ویجت ‹ «حذف»، یا کلید Delete
+                                     (درخواست کاربر ۲۰۲۶-۱۲-۰۹: دکمه‌ی «×» نه). آیکون Tabler «edit» (MIT). --}}
                                 <div class="pb-widget-edit-btn"
-                                     :title="'ویرایش ' + widgetLabel({{ $childVar }})"
+                                     :title="'ویرایش ' + widgetLabel({{ $childVar }}) + ' (راست‌کلیک: منو)'"
                                      @click.stop="selectContainer({{ $childVar }}.id)">
-                                    <i class="fa-solid fa-pen" aria-hidden="true"></i>
-                                </div>
-                                <div class="pb-widget-delete-btn"
-                                     title="حذف"
-                                     @click.stop="deleteContainer({{ $childVar }}.id)">
-                                    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h-1a2 2 0 0 0 -2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2 -2v-1"/><path d="M20.385 6.585a2.1 2.1 0 0 0 -2.97 -2.97l-8.415 8.385v3h3l8.385 -8.415z"/><path d="M16 5l3 3"/></svg>
                                 </div>
                                 {{-- ادامه ۱۳۶ — renderShapeDividers() (بخش «جدا کننده» تب استایل)
                                      قبلاً فقط برای کانتینرها صدا زده می‌شد (container-node.blade.php،
@@ -626,44 +625,29 @@
                                         <div x-html="renderWidgetHTML({{ $childVar }})"></div>
                                     </template>
 
-                                    <template x-if="{{ $childVar }}.widget === 'tabs'">
-                                        <div>
-                                            <div style="display:flex;gap:4px;flex-wrap:wrap">
-                                                <template x-for="(tabi, tabiIdx) in ({{ $childVar }}.content.items||[])" :key="tabiIdx">
-                                                    <div :style="'padding:6px 14px;cursor:pointer;background:'+(tabiIdx===({{ $childVar }}.content.activeTab||0)?({{ $childVar }}.content.activeTabBg||'#6366f1'):({{ $childVar }}.content.tabBg||'#f1f5f9'))+';color:'+(tabiIdx===({{ $childVar }}.content.activeTab||0)?({{ $childVar }}.content.activeTabColor||'#fff'):({{ $childVar }}.content.tabColor||'#374151'))+';border-radius:6px 6px 0 0;font-size:12px;font-weight:'+(tabiIdx===({{ $childVar }}.content.activeTab||0)?700:500)"
-                                                         x-text="tabi.label||('تب '+(tabiIdx+1))"
-                                                         @click.stop="{{ $childVar }}.content.activeTab=tabiIdx"></div>
+                                    {{-- تب‌بندی/آکاردئون/کاروسل تودرتو (۲۰۲۶-۱۲-۰۸) — فقط کانواس قدیمی (?canvas=v1). هر تب/آیتم/اسلاید
+                                         یک کانتینر واقعی است که با همان pbMountNode بقیه‌ی کانتینرها سوار می‌شود (کشیدن ویجت به
+                                         داخلش، انتخاب، حذف). ظاهر دقیق سایت فقط در کانواس نسخه‌ی ۲ است (رندرر PHP)؛ اینجا یک
+                                         نوار ساده‌ی عنوان‌ها و پنلِ همان آیتم. pointer-events:auto چون .pb-widget-preview کلیک را رد می‌کند. --}}
+                                    <template x-if="isNestedWidget({{ $childVar }})">
+                                        <div class="pb-v1-nested" style="pointer-events:auto" @click.stop>
+                                            <div class="pb-v1-nested__nav">
+                                                <template x-for="(paneI, paneIdx) in ({{ $childVar }}.children || [])" :key="paneI.id">
+                                                    <button type="button" class="pb-v1-nested__tab" :class="{ 'is-active': nestedActiveIndex({{ $childVar }}) === paneIdx }"
+                                                            :title="nestedItemTitle({{ $childVar }}, paneIdx)"
+                                                            @click.stop="selectContainer({{ $childVar }}.id); revealNestedItem({{ $childVar }}, paneIdx)">
+                                                        <span x-text="nestedItemTitle({{ $childVar }}, paneIdx)"></span>
+                                                    </button>
                                                 </template>
                                             </div>
-                                            <div :style="'background:'+({{ $childVar }}.content.contentBg||'#fff')+';border:1px solid '+({{ $childVar }}.content.activeTabBg||'#6366f1')+';border-radius:0 6px 6px 6px;padding:12px;font-size:13px;color:#374151;min-height:50px'"
-                                                 x-text="(({{ $childVar }}.content.items||[])[{{ $childVar }}.content.activeTab||0]||{}).content||''"></div>
-                                        </div>
-                                    </template>
-
-                                    <template x-if="{{ $childVar }}.widget === 'accordion'">
-                                        <div :style="'border:1px solid '+({{ $childVar }}.content.borderColor||'#e5e7eb')+';border-radius:'+({{ $childVar }}.content.borderRadius||8)+'px;overflow:hidden'">
-                                            <template x-for="(acci, acciIdx) in ({{ $childVar }}.content.items||[])" :key="acciIdx">
-                                                <div :style="'border-bottom:'+( acciIdx < {{ $childVar }}.content.items.length-1 ? '1px solid '+({{ $childVar }}.content.borderColor||'#e5e7eb') : 'none')">
-                                                    <div :style="'background:'+({{ $childVar }}.content.headerBg||'#f8fafc')+';padding:10px 14px;font-size:13px;font-weight:600;color:'+({{ $childVar }}.content.headerColor||'#1e293b')+';cursor:pointer;display:flex;justify-content:space-between;align-items:center'"
-                                                         @click.stop="acci._open = !acci._open">
-                                                        <span x-text="acci.title||''"></span>
-                                                        <i :class="acci._open ? ({{ $childVar }}.content.iconOpen||'fa-solid fa-minus') : ({{ $childVar }}.content.iconClosed||'fa-solid fa-plus')"
-                                                           style="font-size:11px;color:#6b7280"></i>
-                                                    </div>
-                                                    <template x-if="!!acci._open">
-                                                        <div :style="'background:'+({{ $childVar }}.content.contentBg||'#fff')+';padding:10px 14px;font-size:12px;color:'+({{ $childVar }}.content.contentColor||'#374151')"
-                                                             x-text="acci.content||''"></div>
-                                                    </template>
-                                                </div>
+                                            <template x-for="(paneI, paneIdx) in ({{ $childVar }}.children || [])" :key="paneI.id">
+                                                <div class="pb-v1-nested__pane" :style="nestedActiveIndex({{ $childVar }}) === paneIdx ? '' : 'display:none'"
+                                                     x-init="window.pbMountNode($el, paneI, depth + 2, {{ $childVar }})"></div>
                                             </template>
                                         </div>
                                     </template>
 
                                     <template x-if="{{ $childVar }}.widget === 'countdown'">
-                                        <div x-html="renderWidgetHTML({{ $childVar }})"></div>
-                                    </template>
-
-                                    <template x-if="{{ $childVar }}.widget === 'image-gallery'">
                                         <div x-html="renderWidgetHTML({{ $childVar }})"></div>
                                     </template>
 
@@ -822,17 +806,6 @@
                                         <div x-html="productsPreviewHtml[{{ $childVar }}.id]" style="padding:4px"></div>
                                     </template>
 
-                                    {{-- ادامه ۱۸۰ — همون canvas-live-parity، این‌بار برای ویجت
-                                         مستقل «محصولات حرفه‌ای». --}}
-                                    <template x-if="{{ $childVar }}.widget === 'products-pro' && productsProPreviewHtml[{{ $childVar }}.id] === undefined">
-                                        <div style="padding:30px;text-align:center;color:#94a3b8;font-size:12px">
-                                            <i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> در حال بارگذاری پیش‌نمایش...
-                                        </div>
-                                    </template>
-                                    <template x-if="{{ $childVar }}.widget === 'products-pro' && productsProPreviewHtml[{{ $childVar }}.id] !== undefined">
-                                        <div x-html="productsProPreviewHtml[{{ $childVar }}.id]" style="padding:4px"></div>
-                                    </template>
-
                                     {{-- همون canvas-live-parity، این‌بار برای ویجت مستقل
                                          «دسته‌های محصولات». --}}
                                     <template x-if="{{ $childVar }}.widget === 'product-categories' && productCategoriesPreviewHtml[{{ $childVar }}.id] === undefined">
@@ -842,26 +815,6 @@
                                     </template>
                                     <template x-if="{{ $childVar }}.widget === 'product-categories' && productCategoriesPreviewHtml[{{ $childVar }}.id] !== undefined">
                                         <div x-html="productCategoriesPreviewHtml[{{ $childVar }}.id]" style="padding:4px"></div>
-                                    </template>
-
-                                    {{-- ۲۰۲۶-۱۰-۱۸ — همون canvas-live-parity، این‌بار برای ویجت «شبکه مطالب». --}}
-                                    <template x-if="{{ $childVar }}.widget === 'posts-grid' && postsGridPreviewHtml[{{ $childVar }}.id] === undefined">
-                                        <div style="padding:30px;text-align:center;color:#94a3b8;font-size:12px">
-                                            <i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> در حال بارگذاری پیش‌نمایش...
-                                        </div>
-                                    </template>
-                                    <template x-if="{{ $childVar }}.widget === 'posts-grid' && postsGridPreviewHtml[{{ $childVar }}.id] !== undefined">
-                                        <div x-html="postsGridPreviewHtml[{{ $childVar }}.id]" style="padding:4px"></div>
-                                    </template>
-
-                                    {{-- ۲۰۲۶-۱۰-۱۸ — همون canvas-live-parity، این‌بار برای ویجت «لیست مطالب». --}}
-                                    <template x-if="{{ $childVar }}.widget === 'posts-list' && postsListPreviewHtml[{{ $childVar }}.id] === undefined">
-                                        <div style="padding:30px;text-align:center;color:#94a3b8;font-size:12px">
-                                            <i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> در حال بارگذاری پیش‌نمایش...
-                                        </div>
-                                    </template>
-                                    <template x-if="{{ $childVar }}.widget === 'posts-list' && postsListPreviewHtml[{{ $childVar }}.id] !== undefined">
-                                        <div x-html="postsListPreviewHtml[{{ $childVar }}.id]" style="padding:4px"></div>
                                     </template>
 
                                     {{-- ۲۰۲۶-۱۰-۲۰ — همون canvas-live-parity، این‌بار برای ویجت مستقل «نوشته‌ها». --}}
@@ -883,16 +836,6 @@
                                     </template>
                                     <template x-if="{{ $childVar }}.widget === 'portfolio' && portfolioPreviewHtml[{{ $childVar }}.id] !== undefined">
                                         <div x-html="portfolioPreviewHtml[{{ $childVar }}.id]"></div>
-                                    </template>
-
-                                    {{-- ۲۰۲۶-۱۰-۱۸ — همون canvas-live-parity، این‌بار برای ویجت مستقل «شبکه محصولات». --}}
-                                    <template x-if="{{ $childVar }}.widget === 'products-grid' && productsGridWidgetPreviewHtml[{{ $childVar }}.id] === undefined">
-                                        <div style="padding:30px;text-align:center;color:#94a3b8;font-size:12px">
-                                            <i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> در حال بارگذاری پیش‌نمایش...
-                                        </div>
-                                    </template>
-                                    <template x-if="{{ $childVar }}.widget === 'products-grid' && productsGridWidgetPreviewHtml[{{ $childVar }}.id] !== undefined">
-                                        <div x-html="productsGridWidgetPreviewHtml[{{ $childVar }}.id]" style="padding:4px"></div>
                                     </template>
 
                                     <!-- ══ ADD TO CART ══ -->
@@ -933,7 +876,7 @@
                                     </template>
 
                                     <!-- ══ جلوه‌های تعاملی (scroll-sequence / gallery-3d / stacked-cards / dot-globe) ══ -->
-                                    <template x-if="['scroll-sequence','gallery-3d','stacked-cards','dot-globe','back-to-top','post-content','reading-progress','comments','aparat-video','breadcrumb','post-meta','language-switcher'].includes({{ $childVar }}.widget)">
+                                    <template x-if="['scroll-sequence','gallery-3d','stacked-cards','dot-globe','back-to-top','post-content','reading-progress','comments','aparat-video','breadcrumb','post-meta','language-switcher','share-buttons','post-navigation','media-carousel','taxonomy-filter','product-images','product-price','product-rating','product-stock','product-meta','product-tabs','product-attributes'].includes({{ $childVar }}.widget)">
                                         <div x-html="renderWidgetHTML({{ $childVar }})"></div>
                                     </template>
 
@@ -952,18 +895,13 @@
                                         <div x-html="renderWidgetHTML({{ $childVar }})"></div>
                                     </template>
 
-                                    <!-- ══ HEADER CART ══ -->
-                                    <template x-if="{{ $childVar }}.widget === 'header-cart'">
-                                        <div x-html="renderWidgetHTML({{ $childVar }})"></div>
-                                    </template>
-
                                     <!-- ══ HEADER BUTTON ══ -->
                                     <template x-if="{{ $childVar }}.widget === 'header-button'">
                                         <div x-html="renderWidgetHTML({{ $childVar }})"></div>
                                     </template>
 
                                     <!-- ══ SHOP PAGES (صفحه‌های فروشگاه) ══ — بدون نیاز به
-                                         preview-fetch جدا (بر خلاف products-pro/product-categories/
+                                         preview-fetch جدا (بر خلاف products/product-categories/
                                          cart-menu): «محصول تکی» فقط از دیتای همون لحظه‌ی انتخاب
                                          (id/label/slug، سمت کلاینت) استفاده می‌کنه، منبع
                                          واقعی/زنده فقط توی PHP renderer است. -->

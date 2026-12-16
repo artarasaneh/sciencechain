@@ -1,0 +1,194 @@
+/* ═══ ویجت «کاروسل رسانه» (media-carousel) آرت‌منتور — CSS پایه (۲۰۲۶-۱۲-۰۹، کد خودمان) ═══
+   رندرر: modules/ArtMentor/Resources/views/widgets/media-carousel.blade.php؛ runtime: public/js/artmentor/media-carousel.js.
+   مقدارهای هر نمونه (ریسپانسیو) متغیر CSS روی #pb-mcar-{شناسه}‌اند؛ پیش‌فرض‌ها همین‌جا:
+     --mc-spv / --mc-scroll  اسلایدها در هر مشاهده / جهت پیمایش    --mc-gap  فاصله‌ی اسلایدها    --mc-h  ارتفاع
+     --mc-tspv / --mc-tgap / --mc-tratio  نوار «تصاویر بند انگشتی‌ها» (پوسته‌ی نمایش اسلاید)
+   پیش از اجرای اسکریپت اسلایدها یک ردیف flex معمولی‌اند (همان چیدمان موقعیت ۰ ⇒ بی‌پرش)؛ اسکریپت با .is-ready هر
+   اسلاید را جدا با transform جا می‌دهد. */
+.pb-mcar {
+  --mc-spv: 3;
+  --mc-scroll: 1;
+  --mc-gap: 10px;
+  --mc-h: 230px;
+  --mc-fit: cover;
+  --mc-tspv: 5;
+  --mc-tgap: 10px;
+  --mc-tratio: 2.3333;
+  position: relative;
+}
+.pb-mcar__main { position: relative; margin-inline: auto; max-width: 100%; }
+.pb-mcar__viewport {
+  position: relative;
+  overflow: hidden;
+  height: var(--mc-h);
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.pb-mcar__track { position: relative; display: flex; gap: var(--mc-gap); height: 100%; }
+.pb-mcar__slide {
+  position: relative;
+  flex: 0 0 calc((100% - (var(--mc-spv) - 1) * var(--mc-gap)) / var(--mc-spv));
+  height: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+.pb-mcar.is-ready > .pb-mcar__main .pb-mcar__track,
+.pb-mcar.is-ready > .pb-mcar__thumbs .pb-mcar__track { display: block; }
+.pb-mcar.is-ready .pb-mcar__slide { position: absolute; top: 0; inset-inline-start: 0; }
+.pb-mcar__viewport.is-dragging { cursor: grabbing; }
+
+/* سه‌بعدی: کاور جریان و جلوه‌ی مکعب */
+.pb-mcar--coverflow > .pb-mcar__main > .pb-mcar__viewport,
+.pb-mcar--fx-cube > .pb-mcar__main > .pb-mcar__viewport { perspective: 1200px; }
+.pb-mcar--coverflow > .pb-mcar__main .pb-mcar__track,
+.pb-mcar--fx-cube > .pb-mcar__main .pb-mcar__track { transform-style: preserve-3d; }
+.pb-mcar--fx-cube > .pb-mcar__main .pb-mcar__slide { backface-visibility: hidden; }
+.pb-mcar__shade { position: absolute; inset: 0; z-index: 3; pointer-events: none; opacity: 0; background-color: rgba(0, 0, 0, .5); }
+.pb-mcar--coverflow .pb-mcar__shade { background-color: transparent; }
+
+/* رسانه‌ی هر اسلاید */
+.pb-mcar__media { position: relative; display: block; width: 100%; height: 100%; overflow: hidden; color: inherit; text-decoration: none; }
+a.pb-mcar__media { cursor: pointer; }
+.pb-mcar__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: var(--mc-fit);
+  object-position: center;
+  -webkit-user-drag: none;
+}
+.pb-mcar__media--empty { background: #e5e7eb; }
+/* جای تصویرِ هنوز انتخاب‌نشده (پیش‌فرض المنتور هم ۵ اسلاید خالی است) */
+.pb-mcar__ph {
+  position: absolute;
+  inset: 0;
+  background: #e5e7eb no-repeat center / min(64px, 30%) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239ca3af' stroke-width='1.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='16' rx='2'/%3E%3Ccircle cx='9' cy='9.5' r='1.6'/%3E%3Cpath d='m3 17 5-5 4 4 3-3 6 6'/%3E%3C/svg%3E");
+}
+.pb-mcar__thumb { margin: 0; padding: 0; border: 0; background: none; font: inherit; cursor: pointer; }
+.pb-mcar__thumb:focus { outline: none; }
+.pb-mcar__thumb:focus-visible { outline: 2px solid #1967d2; outline-offset: -2px; }
+
+/* آیکون پخش ویدیو */
+.pb-mcar__play {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  color: var(--mc-play-c, rgba(255, 255, 255, .85));
+  font-size: var(--mc-play-s, 56px);
+  filter: drop-shadow(0 1px 6px rgba(0, 0, 0, .3));
+}
+.pb-mcar__play svg { display: block; width: 1em; height: 1em; }
+.pb-mcar__thumbs .pb-mcar__play { font-size: calc(var(--mc-play-s, 56px) * .5); }
+
+/* پوشش (روی هاور/فوکوس) */
+.pb-mcar__overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1em;
+  box-sizing: border-box;
+  text-align: center;
+  background: var(--mc-ov-bg, rgba(0, 0, 0, .5));
+  color: var(--mc-ov-c, #fff);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .3s ease, transform .3s ease;
+}
+.pb-mcar__overlay svg { display: block; width: 1em; height: 1em; }
+.pb-mcar__overlay-icon { font-size: var(--mc-ov-is, 40px); line-height: 0; }
+.pb-mcar__overlay--slide-up { transform: translateY(100%); }
+.pb-mcar__overlay--slide-down { transform: translateY(-100%); }
+.pb-mcar__overlay--slide-right { transform: translateX(-100%); }
+.pb-mcar__overlay--slide-left { transform: translateX(100%); }
+.pb-mcar__overlay--zoom-in { transform: scale(.5); }
+.pb-mcar__media:hover > .pb-mcar__overlay,
+.pb-mcar__media:focus-visible > .pb-mcar__overlay { opacity: 1; transform: none; }
+
+/* پیکان‌ها */
+.pb-mcar__arrow {
+  position: absolute;
+  top: 50%;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 4px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  color: var(--mc-arrow-c, rgba(238, 238, 238, .9));
+  font-size: var(--mc-arrow-s, 20px);
+  line-height: 0;
+  transform: translateY(-50%);
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .35));
+  transition: color .2s ease, opacity .2s ease;
+}
+.pb-mcar__arrow svg { display: block; width: 1em; height: 1em; }
+.pb-mcar__arrow--prev { inset-inline-start: 10px; }
+.pb-mcar__arrow--next { inset-inline-end: 10px; }
+.pb-mcar__arrow:disabled { opacity: .35; cursor: default; }
+.pb-mcar__arrow:focus { outline: none; }
+.pb-mcar__arrow:focus-visible { outline: 2px solid #1967d2; outline-offset: 2px; border-radius: 4px; }
+
+/* صفحه‌گذاری: نقطه / کسر / نوار پیشرفت */
+.pb-mcar__pagination { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 12px; line-height: 1; }
+.pb-mcar__pagination--inside { position: absolute; inset-inline: 0; bottom: 10px; z-index: 4; margin: 0; }
+.pb-mcar__dot {
+  position: relative;
+  width: var(--mc-dot-s, 6px);
+  height: var(--mc-dot-s, 6px);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--mc-dot-c, #000);
+  opacity: .2;
+  cursor: pointer;
+  transition: opacity .2s ease, background-color .2s ease;
+}
+.pb-mcar__dot::after { content: ''; position: absolute; inset: -6px; }
+.pb-mcar__dot.is-active { opacity: 1; background: var(--mc-dot-ac, var(--mc-dot-c, #000)); }
+.pb-mcar__dot:focus { outline: none; }
+.pb-mcar__dot:focus-visible { outline: 2px solid #1967d2; outline-offset: 3px; }
+.pb-mcar__pagination--fraction { gap: .35em; font-size: 14px; color: var(--mc-frac-c, #000); font-variant-numeric: tabular-nums; }
+.pb-mcar__pagination--progressbar { position: relative; display: block; height: var(--mc-prog-h, 4px); overflow: hidden; background: rgba(0, 0, 0, .15); border-radius: 2px; }
+.pb-mcar__pagination--progressbar.pb-mcar__pagination--inside { bottom: 0; border-radius: 0; }
+.pb-mcar__progress-fill {
+  position: absolute;
+  inset: 0;
+  background: var(--mc-dot-ac, var(--mc-dot-c, #000));
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  transition: transform .3s ease;
+}
+[dir="rtl"] .pb-mcar__progress-fill, .pb-mcar[dir="rtl"] .pb-mcar__progress-fill { transform-origin: 100% 50%; }
+.pb-mcar.is-locked .pb-mcar__arrow,
+.pb-mcar.is-locked .pb-mcar__pagination { display: none; }
+
+/* نوار «تصاویر بند انگشتی‌ها» (پوسته‌ی نمایش اسلاید) */
+.pb-mcar__thumbs { margin-top: var(--mc-tgap); }
+.pb-mcar__thumbs > .pb-mcar__viewport { height: auto; }
+.pb-mcar__thumbs .pb-mcar__track { gap: var(--mc-tgap); }
+.pb-mcar__thumbs .pb-mcar__slide {
+  flex-basis: calc((100% - (var(--mc-tspv) - 1) * var(--mc-tgap)) / var(--mc-tspv));
+  height: auto;
+  aspect-ratio: var(--mc-tratio);
+  cursor: pointer;
+}
+.pb-mcar.is-ready .pb-mcar__thumbs .pb-mcar__slide { height: 100%; aspect-ratio: auto; }
+.pb-mcar__thumbs .pb-mcar__media { opacity: .45; transition: opacity .25s ease; }
+.pb-mcar__thumbs .pb-mcar__slide:hover .pb-mcar__media { opacity: .8; }
+.pb-mcar__thumbs .pb-mcar__slide.is-active .pb-mcar__media { opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pb-mcar__overlay, .pb-mcar__progress-fill, .pb-mcar__thumbs .pb-mcar__media { transition: none; }
+}

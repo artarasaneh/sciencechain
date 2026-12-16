@@ -77,7 +77,7 @@ class BaleWebhookCommand extends Command
             return self::FAILURE;
         }
 
-        $client->call('setWebhook', ['url' => $url]);
+        $client->setWebhook($url);
         $this->info('وب‌هوک ثبت شد: ' . $this->mask($url));
 
         return $this->show($client);
@@ -98,7 +98,7 @@ class BaleWebhookCommand extends Command
             return self::SUCCESS;
         }
 
-        $client->call('setWebhook', ['url' => '']);
+        $client->setWebhook('');
         $this->warn('وب‌هوک حذف شد. پرداخت با بله تا اجرای «bale-pay:webhook --set» کار نمی‌کند.');
 
         return self::SUCCESS;

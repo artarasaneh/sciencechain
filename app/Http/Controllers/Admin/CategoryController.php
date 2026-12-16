@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Repositories\Contracts\CategoryRepositoryInterface;
+use App\Support\AdminListLanguage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -25,11 +26,13 @@ class CategoryController extends Controller
             : 'order_column';
         $sortDir = $request->get('sort_dir') === 'desc' ? 'desc' : 'asc';
 
-        $categories = Category::withCount('posts')
+        // سایت چندزبانه: هر دسته یک ردیف (زبان انتخاب‌شده‌ی فهرست)، نسخه‌های دیگرش در
+        // ستون‌های زبان — بدون ماژول چندزبانگی همان کوئری قبلی
+        $categories = AdminListLanguage::run(Category::class, fn () => Category::withCount('posts')
             ->with('parent:id,name')
             ->orderBy($sortBy, $sortDir)
             ->paginate(20)
-            ->withQueryString();
+            ->withQueryString());
 
         return view('admin.categories.index', compact('categories'));
     }

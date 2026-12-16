@@ -80,8 +80,14 @@ class ShopServiceProvider extends ServiceProvider
             $this->loadTranslationsFrom($langPath, 'shop');
         }
 
+        // تنظیمات درگاه از پنل (جدول settings) روی config؛ .env پشتیبان است
+        \Modules\Shop\Support\PaymentSettings::apply();
+
         $this->registerPaymentEvents();
         $this->registerOrderEvents();
+
+        // سبد مهمان بعد از ورود (پیامکی/ایمیلی/ثبت‌نام) به سبد کاربر می‌پیوندد — ۲۰۲۶-۱۲-۰۹
+        Event::listen(\Illuminate\Auth\Events\Login::class, \Modules\Shop\Listeners\MergeGuestCartOnLogin::class);
         $this->registerCommands();
         $this->registerCanonicalUrls();
         $this->registerSitemapFlush();
@@ -114,7 +120,8 @@ class ShopServiceProvider extends ServiceProvider
      */
     private function registerCanonicalUrls(): void
     {
-        View::composer('shop::front.shop.show', function ($view) {
+        // «قالب تک‌محصول (آرت‌منتور)» (۲۰۲۶-۱۲-۰۸) همان سئو را می‌گیرد — App\Support\ShopTemplateSettings
+        View::composer(['shop::front.shop.show', 'artmentor::single-product'], function ($view) {
             $product = $view->getData()['product'] ?? null;
             if ($product instanceof Product && (string) $product->slug !== '') {
                 CanonicalUrl::set($url = route('shop.show', $product->slug));

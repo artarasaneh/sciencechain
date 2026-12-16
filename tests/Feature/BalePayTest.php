@@ -226,8 +226,8 @@ it('labels the amount on the Bale page with the shop unit', function () {
 
     $this->actingAs($user)->get(route('bale-pay.pay', ['payment_ref' => $payment->payment_ref]))
         ->assertOk()
-        ->assertSee('50,000 ریال')
-        ->assertDontSee('50,000 تومان');
+        ->assertSee('۵۰٬۰۰۰ ریال')
+        ->assertDontSee('۵۰٬۰۰۰ تومان');
 });
 
 /*

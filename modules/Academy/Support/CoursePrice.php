@@ -8,15 +8,13 @@ namespace Modules\Academy\Support;
 final class CoursePrice
 {
     /**
-     * «۱۵۰,۰۰۰ تومان» (ارقام همان number_format کارت‌های فروشگاه).
+     * «۱۵۰٬۰۰۰ تومان» — همان App\Support\Price کارت‌های فروشگاه (ارقام فارسی از ۲۰۲۶-۱۲-۰۸).
      *
      * @param  int|float|string  $amount
      * @return string
      */
     public static function format(int|float|string $amount): string
     {
-        $label = class_exists(\Modules\Shop\Support\Currency::class) ? \Modules\Shop\Support\Currency::label() : 'تومان';
-
-        return number_format((float) $amount) . ' ' . $label;
+        return \App\Support\Price::format($amount);
     }
 }

@@ -76,7 +76,7 @@
                         @endif
                         <div class="p-3">
                             <p class="text-sm font-medium text-gray-900 line-clamp-2">{{ $product->title }}</p>
-                            <p class="text-indigo-600 font-bold text-sm mt-1">{{ number_format($product->price) }} تومان</p>
+                            <p class="text-indigo-600 font-bold text-sm mt-1">{{ \App\Support\Price::number($product->price) }} تومان</p>
                         </div>
                     </a>
                     @empty

@@ -201,8 +201,13 @@ async function canvasViewportWidth(page) {
 
 test('canvas renders every widget exactly like the published page (desktop/tablet/mobile)', async ({ page, browser }) => {
     test.setTimeout(20 * 60 * 1000);
-    const types = widgetTypesFromRenderer();
+    let types = widgetTypesFromRenderer();
     expect(types.length).toBeGreaterThan(50);
+    // اجرای سریع برای چند ویجت: PARITY_ONLY=share-buttons,post-navigation
+    if (process.env.PARITY_ONLY) {
+        const only = new Set(process.env.PARITY_ONLY.split(',').map((t) => t.trim()));
+        types = types.filter((t) => only.has(t));
+    }
 
     await page.setViewportSize({ width: 1920, height: 1080 });
     await login(page);
@@ -338,10 +343,10 @@ test('canvas renders every widget exactly like the published page (desktop/table
     fs.writeFileSync(path.join(REPORT_DIR, 'report.md'), md + '\n');
 
     const keys = diffRows.map((r) => `${r.widget}@${r.breakpoint}`);
-    if (process.env.PARITY_WRITE_KNOWN === '1') {
+    if (process.env.PARITY_WRITE_KNOWN === '1' && !process.env.PARITY_ONLY) { // فهرست ناقص (PARITY_ONLY) بقیه را پاک می‌کرد
         fs.writeFileSync(KNOWN_FILE, JSON.stringify({ canvas: CANVAS, generated: new Date().toISOString().slice(0, 10), differences: keys.sort() }, null, 2) + '\n');
     }
-    const fixed = [...knownSet].filter((k) => !keys.includes(k));
+    const fixed = process.env.PARITY_ONLY ? [] : [...knownSet].filter((k) => !keys.includes(k));
     if (fixed.length) console.log(`[canvas-parity] ${fixed.length} known difference(s) now match — shrink the known list: ${fixed.join(', ')}`);
     const regressions = keys.filter((k) => !knownSet.has(k));
     expect(regressions, `new canvas/published differences (see test-results/canvas-parity-${CANVAS}/report.md)`).toEqual([]);

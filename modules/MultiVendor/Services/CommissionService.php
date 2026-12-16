@@ -42,11 +42,19 @@ class CommissionService
 
     /**
      * محاسبه کمیسیون یک آیتم سفارش
+     *
+     * @param  int|null  $gross   مبلغِ پرداخت‌شده‌ی این قلم (بعد از سهمش از کوپن،
+     *                            `Order::paidAmountsByItem()`)؛ null یعنی جمع خودِ قلم
+     * @param  string    $status  `cleared` برای آزادسازی فوری (مهلت صفر)
      */
-    public function calculateForItem(OrderItem $item, Vendor $vendor): VendorCommission
-    {
+    public function calculateForItem(
+        OrderItem $item,
+        Vendor $vendor,
+        ?int $gross = null,
+        string $status = VendorCommission::STATUS_PENDING,
+    ): VendorCommission {
         $rate        = $this->resolveRate($vendor, $item->product_id);
-        $gross       = (int) $item->total;
+        $gross       = $gross ?? (int) $item->total;
         $commAmount  = (int) round($gross * $rate / 100);
         $net         = $gross - $commAmount;
 
@@ -59,7 +67,8 @@ class CommissionService
             'commission_rate'  => $rate,
             'commission_amount'=> $commAmount,
             'net_amount'       => $net,
-            'status'           => VendorCommission::STATUS_PENDING,
+            'status'           => $status,
+            'cleared_at'       => $status === VendorCommission::STATUS_CLEARED ? now() : null,
         ]);
     }
 
@@ -72,14 +81,35 @@ class CommissionService
      * می‌شد و کمیسیونِ سفارشی که «تکمیل شده» شده بود برای همیشه در انتظار می‌ماند. «درخواست مرجوعی» و «مرجوع شده»
      * آزاد نمی‌شوند.
      *
+     * محصول دانلودی (۲۰۲۶-۱۲-۰۸): تحویلش همان لحظه‌ی پرداخت است و سفارشش ممکن است هیچ‌وقت «تحویل» یا «تکمیل»
+     * نشود (پرداخت ⇐ «در حال پردازش») ⇐ N روز بعد از ساخت کمیسیون (= لحظه‌ی پرداخت) آزاد می‌شود، اگر سفارش هنوز
+     * پرداخت‌شده و لغو/مرجوع نیست.
+     *
      * @return int تعداد کمیسیون‌های آزادشده
      */
     public function clearDueCommissions(): int
     {
-        $days     = (int) config('multi-vendor.commission_clear_days', 14);
+        $days     = max(0, (int) config('multi-vendor.commission_clear_days', 14));
         $cutoff   = now()->subDays($days);
 
-        return DB::table('vendor_commissions')
+        $digital = DB::table('vendor_commissions as c')
+            ->join('orders as o', 'o.id', '=', 'c.order_id')
+            ->join('products as p', 'p.id', '=', 'c.product_id')
+            ->where('c.status', VendorCommission::STATUS_PENDING)
+            ->where('p.is_downloadable', true)
+            ->whereIn('o.payment_status', [Order::PAYMENT_PAID, Order::PAYMENT_PARTIAL_REFUND])
+            ->whereNotIn('o.status', [Order::STATUS_CANCELLED, Order::STATUS_REFUNDED, Order::STATUS_REFUND_REQUESTED])
+            ->where('c.created_at', '<=', $cutoff)
+            ->pluck('c.id');
+
+        $cleared = 0;
+        foreach ($digital->chunk(500) as $ids) {
+            $cleared += VendorCommission::whereIn('id', $ids->all())
+                ->where('status', VendorCommission::STATUS_PENDING)
+                ->update(['status' => VendorCommission::STATUS_CLEARED, 'cleared_at' => now()]);
+        }
+
+        return $cleared + DB::table('vendor_commissions')
             ->join('orders', 'orders.id', '=', 'vendor_commissions.order_id')
             ->where('vendor_commissions.status', VendorCommission::STATUS_PENDING)
             ->where(function ($due) use ($cutoff) {

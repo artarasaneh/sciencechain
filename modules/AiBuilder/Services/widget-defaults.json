@@ -456,6 +456,8 @@
     "columns": 4,
     "gap": 10,
     "imageRatio": "1:1",
+    "imageHeight": 200,
+    "borderRadius": 6,
     "link": "none",
     "lightbox": true,
     "captionSource": "none"
@@ -521,15 +523,6 @@
     "labelSize": 12,
     "gap": 12,
     "borderRadius": 12
-  },
-  "image-gallery": {
-    "images": [],
-    "columns": 3,
-    "gap": 12,
-    "borderRadius": 8,
-    "imgHeight": 200,
-    "lightbox": true,
-    "hoverEffect": "zoom"
   },
   "image-carousel": {
     "images": [],

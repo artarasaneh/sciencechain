@@ -40,7 +40,14 @@ $pbCanvasFrame = !empty($pbCanvasFrame);
 @endpush
 
 @section('page-content')
-  @if($pbCanvasFrame)
+  @if($pbCanvasFrame && (!empty($pbCanvasFooter) || !empty($pbCanvasHeader)))
+    {{-- کانواس پاورقی‌ساز/سربرگ‌ساز: نشانگر داخل خودِ پاورقی/سربرگ قالب است
+         (frontend/partials/_footer.blade.php، components/theme/header.blade.php) --}}
+  @elseif($pbCanvasFrame && isset($pbCanvasLoopHtml))
+    {{-- کانواس «الگوی آیتم حلقه»: بخش سایتی که شبکه‌ی میزبان الگو در آن است؛ نشانگر داخل خانه‌ی اول
+         (Modules\ArtMentor\Support\LoopItemCanvas) --}}
+    {!! $pbCanvasLoopHtml !!}
+  @elseif($pbCanvasFrame)
     {{-- نشانگر جای بخش‌ها؛ اسکریپت کانواس پدرش را برمی‌دارد و خودش را حذف می‌کند تا
          ساختار DOM دقیقاً مثل سایت بماند (هیچ wrapper اضافه‌ای دور بخش‌ها نیست). --}}
     <template id="pb-canvas-anchor"></template>

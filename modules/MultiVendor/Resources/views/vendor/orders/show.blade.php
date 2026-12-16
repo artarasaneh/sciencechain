@@ -16,7 +16,8 @@
                 <span class="text-sm text-gray-500">وضعیت: </span>
                 <span class="font-semibold">{{ \Modules\Shop\Models\Order::statusLabel($order->status) }}</span>
             </div>
-            @if(in_array($order->status, ['processing', 'shipped']))
+            {{-- سفارش چندفروشنده‌ای: وضعیت مال همه است، یک فروشنده عوضش نمی‌کند --}}
+            @if(! ($shared ?? false) && in_array($order->status, ['processing', 'shipped']))
             <button @click="editing = !editing"
                     class="text-sm text-indigo-600 hover:underline">تغییر وضعیت</button>
             @endif
@@ -73,8 +74,8 @@
             </tbody>
             <tfoot class="bg-gray-50 font-semibold">
                 <tr>
-                    <td colspan="3" class="px-4 py-3 text-left">جمع کل</td>
-                    <td class="px-4 py-3 text-indigo-600">{{ number_format($order->total) }}</td>
+                    <td colspan="3" class="px-4 py-3 text-left">{{ ($shared ?? false) ? 'جمع اقلام شما' : 'جمع کل' }}</td>
+                    <td class="px-4 py-3 text-indigo-600">{{ number_format($vendorTotal ?? $order->total) }}</td>
                 </tr>
             </tfoot>
         </table>

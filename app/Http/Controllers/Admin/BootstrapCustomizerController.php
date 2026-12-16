@@ -3394,6 +3394,12 @@ class BootstrapCustomizerController extends Controller
     private function shopSingleSettingsDefaults(): array
     {
         $settings = [];
+        // ۲۰۲۶-۱۲-۰۸ — «قالب تک‌محصول (آرت‌منتور)»: هم‌ارز blog_single_template (App\Support\ShopTemplateSettings)
+        $settings['shop_single_template'] = (string) Setting::get(\App\Support\ShopTemplateSettings::SINGLE_KEY, '');
+        $settings['shop_single_template_available'] = module_active('art-mentor') && \Illuminate\Support\Facades\Route::has('builder.product-template.create');
+        $settings['shop_single_template_pages'] = $settings['shop_single_template_available']
+            ? Page::whereNotIn('slug', ['__header__', '__footer__'])->whereNotNull('config')->orderBy('title')->get(['id', 'title'])
+            : collect();
         // «نوارکناری» عیناً از همون $bcBlogSidebarOptions در Blade reuse
         // می‌شه، ولی پیش‌فرض واقعیش برخلاف بقیه (که 'default' بود) اینجا
         // 'none'ه. «تگ عنوان محصول» عیناً همون SHOP_ARCHIVE_TITLE_TAG_OPTIONS
@@ -3570,6 +3576,7 @@ class BootstrapCustomizerController extends Controller
     private function shopSingleSettingsRules(): array
     {
         $rules = [];
+        $rules['shop_single_template'] = ['nullable', 'string', 'regex:/^(|page:\d+)$/'];
         $rules['shop_single_sidebar'] = ['nullable', 'string', 'in:' . implode(',', self::BLOG_ARCHIVE_SIDEBAR_OPTIONS)];
         $rules['shop_single_layout'] = ['nullable', 'string', 'in:' . implode(',', self::SHOP_SINGLE_LAYOUT_OPTIONS)];
         $rules['shop_single_title_tag'] = ['nullable', 'string', 'in:' . implode(',', self::SHOP_ARCHIVE_TITLE_TAG_OPTIONS)];
@@ -3823,6 +3830,9 @@ class BootstrapCustomizerController extends Controller
      */
     private function applyShopSingleSettings(array $data): void
     {
+        if (array_key_exists('shop_single_template', $data)) {
+            Setting::set(\App\Support\ShopTemplateSettings::SINGLE_KEY, $data['shop_single_template'] ?? '');
+        }
         if (isset($data['shop_single_sidebar'])) {
             Setting::set('bootstrap_theme_shop_single_sidebar', $data['shop_single_sidebar']);
         }

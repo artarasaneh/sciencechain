@@ -152,6 +152,12 @@
                     @if($order->tracking_code)
                     <div class="flex justify-between py-1"><span>کد رهگیری</span><span class="font-mono">{{ $order->tracking_code }}</span></div>
                     @endif
+                    {{-- تأیید دستی پرداخت: چه کسی و کی (ManualPaymentService) --}}
+                    @if($manual = ($order->payment?->gateway_data['manual_confirmation'] ?? null))
+                    <div class="flex justify-between py-1"><span>تأیید دستی پرداخت</span>
+                        <span>{{ \App\Models\User::find($manual['by'] ?? 0)?->name ?? '—' }} · {{ $manual['at'] ?? '' }}</span>
+                    </div>
+                    @endif
                     {{-- پرداخت آفلاین: فیش از دیسک خصوصی، فقط از مسیر ادمین --}}
                     @if($order->payment?->gateway === 'offline')
                     @php
@@ -199,6 +205,16 @@
                         <input type="text" name="reason" placeholder="دلیل رد فیش..." required maxlength="500"
                                class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm mb-2">
                         <button class="w-full py-2 bg-red-50 border border-red-200 text-red-600 rounded-lg text-sm hover:bg-red-100">رد فیش</button>
+                    </form>
+                </div>
+                {{-- پول بیرون از سایت رسیده (کارت‌به‌کارت خارج از سایت، سفارش منتقل‌شده):
+                     همان نتیجه‌ی تأیید فیش — پرداخت‌شده و «در حال پردازش» (ManualPaymentService) --}}
+                @elseif(! $order->isPaid() && ! in_array($order->status, [\Modules\Shop\Models\Order::STATUS_CANCELLED, \Modules\Shop\Models\Order::STATUS_REFUNDED], true) && $order->payment_status !== \Modules\Shop\Models\Order::PAYMENT_REFUNDED)
+                <div class="mt-3 pt-3 border-t border-gray-100">
+                    <form method="POST" action="{{ route('admin.shop.orders.confirm-payment', $order) }}"
+                          onsubmit="return confirm('مبلغ این سفارش را بیرون از سایت دریافت کرده‌اید؟ پرداخت به نام شما ثبت و سفارش پرداخت‌شده{{ $order->status === \Modules\Shop\Models\Order::STATUS_PENDING ? ' و «در حال پردازش»' : '' }} می‌شود.')">
+                        @csrf
+                        <button class="w-full py-2 bg-indigo-600 text-white rounded-lg text-sm">تأیید پرداخت</button>
                     </form>
                 </div>
                 @endif

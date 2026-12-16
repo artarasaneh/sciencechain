@@ -1,0 +1,126 @@
+/* ویجت «دکمه‌های اشتراک‌گذاری» آرت‌منتور (share-buttons) — ۲۰۲۶-۱۲-۰۹. کد خودمان (هیچ CSS المنتور).
+   رندرر: modules/ArtMentor/Resources/views/widgets/share-buttons.blade.php — هر نمونه فقط متغیرها را عوض می‌کند:
+     --pb-share-fs   اندازه‌ی پایه‌ی دکمه (همه‌ی اندازه‌های em نسبت به این‌اند)
+     --pb-share-h    ارتفاع دکمه     --pb-share-icon  اندازه‌ی آیکون     --pb-share-pad  فاصله‌ی افقی متن
+     --pb-share-bw   ضخامت حاشیه (پوسته‌های «قاب‌دار» و «آیکون جعبه‌ای»)
+   رنگ: --pb-share-brand (رنگ رسمی شبکه، روی خود دکمه) ⇒ --sb-p (رنگ اصلی) / --sb-s (رنگ ثانویه)؛ «سفارشی» در پنل
+   همین دو (و نسخه‌ی هاورشان --sb-ph / --sb-sh) را با شناسه‌ی نمونه بازنویسی می‌کند. */
+
+.pb-share {
+    --pb-share-fs: 14px;
+    --pb-share-h: 3.15em;
+    --pb-share-icon: 1.3em;
+    --pb-share-pad: 1.15em;
+    --pb-share-bw: 2px;
+    --pb-share-r: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    line-height: 1;
+}
+.pb-share--shape-rounded { --pb-share-r: .5em; }
+.pb-share--shape-circle { --pb-share-r: 999px; }
+
+.pb-share .pb-share__btn {
+    --sb-p: var(--pb-share-brand, #5f6b7a);
+    --sb-s: #fff;
+    --sb-ph: color-mix(in srgb, var(--sb-p) 82%, #000);
+    --sb-sh: var(--sb-s);
+    --sb-c: var(--sb-p);
+    --sb-c2: var(--sb-s);
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: stretch;
+    min-width: 0;
+    max-width: 100%;
+    height: var(--pb-share-h);
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    font: inherit;
+    font-size: var(--pb-share-fs);
+    line-height: 1;
+    border: 0;
+    border-radius: var(--pb-share-r);
+    background: var(--sb-c);
+    color: var(--sb-c2);
+    text-decoration: none !important;
+    cursor: pointer;
+    transition: background-color .2s ease, color .2s ease, border-color .2s ease;
+    -webkit-tap-highlight-color: transparent;
+}
+.pb-share .pb-share__btn:hover,
+.pb-share .pb-share__btn:focus-visible {
+    --sb-c: var(--sb-ph);
+    --sb-c2: var(--sb-sh);
+    color: var(--sb-c2);
+}
+.pb-share .pb-share__btn:focus-visible { outline: 2px solid var(--sb-p); outline-offset: 2px; }
+
+.pb-share .pb-share__icon {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    aspect-ratio: 1 / 1;
+    font-size: var(--pb-share-icon);
+    transition: inherit;
+}
+.pb-share .pb-share__icon i { line-height: 1; }
+.pb-share .pb-share__label {
+    flex: 1 1 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    padding: 0 var(--pb-share-pad);
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-weight: 500;
+    transition: inherit;
+}
+/* آیکون و متن: فاصله‌ی متن از آیکون کم‌تر از لبه‌ی دیگر (متن به آیکون نزدیک‌تر دیده شود) */
+.pb-share--view-icon-text .pb-share__label { padding-inline-start: calc(var(--pb-share-pad) * .75); }
+/* فقط آیکون: در شبکه‌ی ستونی خانه را پر کند */
+.pb-share--view-icon .pb-share__icon { flex: 1 0 auto; }
+
+/* ── پوسته‌ها ─────────────────────────────────────────────────────────────── */
+/* گرادیان: زمینه‌ی رنگی + سایه‌ی ملایم زیر آیکون که در متن محو می‌شود */
+.pb-share--skin-gradient .pb-share__icon { background-color: rgba(0, 0, 0, .12); }
+.pb-share--skin-gradient .pb-share__label { background-image: linear-gradient(to left, rgba(0, 0, 0, .12), rgba(0, 0, 0, 0) 75%); }
+.pb-share--skin-gradient.pb-share--view-text .pb-share__label { background-image: none; }
+
+/* تخت: فقط زمینه‌ی رنگی (پیش‌فرض .pb-share__btn) */
+
+/* مینیمال: بدون زمینه؛ آیکون در خانه‌ی رنگی، متن هم‌رنگ برند. شکل روی خانه‌ی آیکون می‌نشیند */
+.pb-share--skin-minimal .pb-share__btn { background: transparent; color: var(--sb-c); border-radius: 0; overflow: visible; }
+.pb-share--skin-minimal .pb-share__btn:hover,
+.pb-share--skin-minimal .pb-share__btn:focus-visible { color: var(--sb-c); }
+.pb-share--skin-minimal .pb-share__icon { background: var(--sb-c); color: var(--sb-c2); border-radius: var(--pb-share-r); }
+.pb-share--skin-minimal.pb-share--view-text .pb-share__btn { border-radius: var(--pb-share-r); }
+
+/* قاب‌دار: فقط خط دور و آیکون/متن هم‌رنگ برند */
+.pb-share--skin-framed .pb-share__btn { background: transparent; color: var(--sb-c); border: var(--pb-share-bw) solid var(--sb-c); }
+.pb-share--skin-framed .pb-share__btn:hover,
+.pb-share--skin-framed .pb-share__btn:focus-visible { color: var(--sb-c); }
+
+/* آیکون جعبه‌ای: خط دور + خانه‌ی آیکون پر */
+.pb-share--skin-boxed .pb-share__btn { background: transparent; color: var(--sb-c); border: var(--pb-share-bw) solid var(--sb-c); }
+.pb-share--skin-boxed .pb-share__btn:hover,
+.pb-share--skin-boxed .pb-share__btn:focus-visible { color: var(--sb-c); }
+.pb-share--skin-boxed .pb-share__icon { background: var(--sb-c); color: var(--sb-c2); }
+
+/* «اشتراک با گوشی» فقط وقتی مرورگر پنجره‌ی اشتراک دستگاه را دارد (share-buttons.js کلاس را می‌گذارد) */
+.pb-share .pb-share__btn--device { display: none; }
+.pb-share-native .pb-share .pb-share__btn--device { display: inline-flex; }
+
+.pb-share .pb-share__btn.is-done .pb-share__icon i { animation: pb-share-pop .3s ease; }
+@keyframes pb-share-pop { 50% { transform: scale(1.25); } }
+
+@media print { .pb-share { display: none !important; } }
+@media (prefers-reduced-motion: reduce) {
+    .pb-share__btn, .pb-share__icon, .pb-share__label { transition: none; }
+    .pb-share__btn.is-done .pb-share__icon i { animation: none; }
+}

@@ -3,6 +3,7 @@
 namespace Modules\Shop\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Support\AdminListLanguage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -17,7 +18,13 @@ class ProductCategoryController extends Controller
     /** @return View */
     public function index(): View
     {
-        $categories = ProductCategory::with('parent')->ordered()->paginate(30);
+        // سایت چندزبانه: هر دسته‌ی محصول یک ردیف (زبان انتخاب‌شده‌ی فهرست)، نسخه‌های دیگرش در
+        // ستون‌های زبان — بدون ماژول چندزبانگی همان کوئری قبلی
+        // withQueryString: بدون آن صفحه‌ی ۲ زبان انتخاب‌شده را گم می‌کرد
+        $categories = AdminListLanguage::run(
+            ProductCategory::class,
+            fn () => ProductCategory::with('parent')->ordered()->paginate(30)->withQueryString()
+        );
 
         return view('shop::admin.categories.index', compact('categories'));
     }

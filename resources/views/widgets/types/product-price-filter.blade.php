@@ -38,8 +38,8 @@
                 @endif
             @endforeach
             <div class="d-flex" style="gap:.5rem">
-                <input type="number" name="price_min" value="{{ $pf['currentMin'] }}" placeholder="حداقل ({{ number_format($pf['min']) }})" class="form-control form-control-sm" min="0">
-                <input type="number" name="price_max" value="{{ $pf['currentMax'] }}" placeholder="حداکثر ({{ number_format($pf['max']) }})" class="form-control form-control-sm" min="0">
+                <input type="number" name="price_min" value="{{ $pf['currentMin'] }}" placeholder="حداقل ({{ \App\Support\Price::number($pf['min']) }})" class="form-control form-control-sm" min="0">
+                <input type="number" name="price_max" value="{{ $pf['currentMax'] }}" placeholder="حداکثر ({{ \App\Support\Price::number($pf['max']) }})" class="form-control form-control-sm" min="0">
             </div>
             <button type="submit" class="btn btn-primary btn-sm mt-2 w-100">اعمال فیلتر</button>
             @if($pf['active'])

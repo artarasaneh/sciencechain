@@ -100,8 +100,8 @@
         </td>
         <td>{{ $item->product_snapshot['sku'] ?? '—' }}</td>
         <td style="text-align:center">{{ $item->quantity }}</td>
-        <td style="text-align:left">{{ number_format($item->unit_price) }}</td>
-        <td style="text-align:left;font-weight:600">{{ number_format($item->total) }}</td>
+        <td style="text-align:left">{{ \App\Support\Price::number($item->unit_price) }}</td>
+        <td style="text-align:left;font-weight:600">{{ \App\Support\Price::number($item->total) }}</td>
       </tr>
       @endforeach
     </tbody>
@@ -110,15 +110,15 @@
 
 {{-- جمع‌بندی مالی --}}
 <table class="totals">
-  <tr><td class="info-label">جمع کالاها</td><td style="text-align:left">{{ number_format($order->subtotal) }}</td></tr>
+  <tr><td class="info-label">جمع کالاها</td><td style="text-align:left">{{ \App\Support\Price::number($order->subtotal) }}</td></tr>
   @if($order->coupon_discount > 0)
-  <tr><td style="color:#16a34a">تخفیف ({{ $order->coupon_code }})</td><td style="text-align:left;color:#16a34a">−{{ number_format($order->coupon_discount) }}</td></tr>
+  <tr><td style="color:#16a34a">تخفیف ({{ $order->coupon_code }})</td><td style="text-align:left;color:#16a34a">−{{ \App\Support\Price::number($order->coupon_discount) }}</td></tr>
   @endif
-  <tr><td class="info-label">هزینه ارسال</td><td style="text-align:left">{{ number_format($order->shipping_cost) }}</td></tr>
+  <tr><td class="info-label">هزینه ارسال</td><td style="text-align:left">{{ \App\Support\Price::number($order->shipping_cost) }}</td></tr>
   @if($order->tax_amount > 0)
-  <tr><td class="info-label">مالیات</td><td style="text-align:left">{{ number_format($order->tax_amount) }}</td></tr>
+  <tr><td class="info-label">مالیات</td><td style="text-align:left">{{ \App\Support\Price::number($order->tax_amount) }}</td></tr>
   @endif
-  <tr class="total-row"><td>جمع نهایی</td><td style="text-align:left">{{ number_format($order->total) }} {{ \Modules\Shop\Support\Currency::label() }}</td></tr>
+  <tr class="total-row"><td>جمع نهایی</td><td style="text-align:left">{{ \App\Support\Price::number($order->total) }} {{ \Modules\Shop\Support\Currency::label() }}</td></tr>
 </table>
 
 {{-- اطلاعات پرداخت --}}

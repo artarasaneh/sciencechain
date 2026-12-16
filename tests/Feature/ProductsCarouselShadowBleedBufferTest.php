@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Schema;
 use Modules\Shop\Models\Product;
 
 /**
- * 🐛 رفع — کاروسل «محصولات حرفه‌ای»، `$shadowBleedBuffer` همیشه و بدون شرط
+ * 🐛 رفع — کاروسل «محصولات حرفه‌ای» (از ۲۰۲۶-۱۲-۰۸ «چرخ و فلک» ویجت «محصولات»)، `$shadowBleedBuffer` همیشه و بدون شرط
  * ۱۲۰px بود (حتی وقتی کارت‌ها اصلاً سایه‌ای نداشتن) — چون والدِ ویوپورت
  * `overflow:visible` است (عمداً، برای BFC تمیز کردن ارتفاع)، این بافر تا
  * جایی که فضا اجازه بده از کانتینر/صفحه بیرون می‌زد (باگ باز قدیمی
@@ -30,7 +30,7 @@ beforeEach(function () {
     if (! Schema::hasTable('products')) {
         $this->artisan('migrate', ['--path' => 'modules/Shop/Database/Migrations', '--force' => true]);
     }
-    // pbRenderProductsProCard() از route('shop.show', ...) برای لینک کارت
+    // pbRenderProductCard() از route('shop.show', ...) برای لینک کارت
     // استفاده می‌کند؛ در محیط تست SQLite/RefreshDatabase این مسیر قابل‌اعتماد
     // رجیستر نمی‌شود (مال خودِ زیرساخت تست است، نه این باگ‌فیکس) — همون
     // الگوی ArtMentorCanvasDataDrivenWidgetsTest.php.
@@ -65,11 +65,11 @@ test('pbShadowMaxExtent takes the larger of normal/hover and desktop/tablet/mobi
     expect(pbShadowMaxExtent($part))->toBe(62.0);
 });
 
-test('a products-pro carousel with no shadow on the container part gets zero bleed buffer, not a flat 120px', function () {
+test('a products carousel with no shadow on the container part gets zero bleed buffer, not a flat 120px', function () {
     Product::create(['title' => 'محصول تست بافر سایه', 'slug' => 'test-shadow-buffer-' . uniqid(), 'price' => 10000, 'status' => 'published']);
 
-    $html = pbRenderProductsProCarousel([
-        'queryType' => 'all',
+    $html = pbRenderProductsGridInner([
+        'querySource' => 'latest',
         'carouselEnabled' => true,
         'carousel' => ['slidesPerView' => 4, 'infiniteLoop' => false],
     ], 'w_test_no_shadow');
@@ -79,11 +79,11 @@ test('a products-pro carousel with no shadow on the container part gets zero ble
         ->and($html)->not->toContain('padding-top:120px');
 });
 
-test('a products-pro carousel with a configured container shadow gets a buffer matching that shadow exactly', function () {
+test('a products carousel with a configured container shadow gets a buffer matching that shadow exactly', function () {
     Product::create(['title' => 'محصول تست بافر سایه ۲', 'slug' => 'test-shadow-buffer-2-' . uniqid(), 'price' => 10000, 'status' => 'published']);
 
-    $html = pbRenderProductsProCarousel([
-        'queryType' => 'all',
+    $html = pbRenderProductsGridInner([
+        'querySource' => 'latest',
         'carouselEnabled' => true,
         'carousel' => ['slidesPerView' => 4, 'infiniteLoop' => false],
         'partStyles' => [

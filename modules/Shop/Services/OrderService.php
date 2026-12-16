@@ -117,6 +117,10 @@ class OrderService
      * همان کاری که استرداد درگاه (`UpdateOrderStatus::handleRefunded`) می‌کند؛ وگرنه گزارش‌های فروش (`payment_status`
      * پرداخت‌شده) پول برگشته را درآمد می‌شمردند.
      *
+     * «تکمیل‌شده» بدون «پرداخت‌شده» رد می‌شود (۲۰۲۶-۱۲-۰۸): تحویل (دانلود، دسترسی) با `payment_status = paid`
+     * باز می‌شود، پس سفارش تکمیلِ پرداخت‌نشده یعنی مشتری‌ای که ایمیل «تکمیل شد» گرفته و چیزی تحویل نگرفته.
+     * پول بیرون از سایت با `ManualPaymentService::confirm()` (دکمه‌ی «تأیید پرداخت») ثبت می‌شود.
+     *
      * @throws RuntimeException
      */
     public function changeStatus(
@@ -127,6 +131,12 @@ class OrderService
         ?int   $changedBy        = null,
     ): void {
         $this->stateMachine->transition($order, $newStatus);
+
+        if ($newStatus === Order::STATUS_COMPLETED && ! $order->isPaid()) {
+            throw new RuntimeException(
+                'سفارش پرداخت‌نشده تکمیل نمی‌شود؛ اول در صفحه‌ی همین سفارش «تأیید پرداخت» را بزنید.'
+            );
+        }
 
         $fromStatus = $order->status;
 

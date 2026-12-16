@@ -32,7 +32,7 @@
                 <div class="col-6 col-md-3">
                     <div class="card text-center border-0 shadow-sm">
                         <div class="card-body">
-                            <div class="fs-6 fw-bold text-primary">{{ number_format($stats['wallet_balance']) }}</div>
+                            <div class="fs-6 fw-bold text-primary">{{ \App\Support\Price::number($stats['wallet_balance']) }}</div>
                             <div class="small bs-muted">موجودی کیف پول (تومان)</div>
                         </div>
                     </div>
@@ -66,7 +66,7 @@
                                         <td>{{ $order->order_number }}</td>
                                         <td>{{ $order->created_at->format('Y/m/d') }}</td>
                                         <td><span class="badge bg-secondary">{{ \Modules\Shop\Models\Order::statusLabel($order->status) }}</span></td>
-                                        <td>{{ number_format($order->total) }} تومان</td>
+                                        <td>{{ \App\Support\Price::number($order->total) }} تومان</td>
                                         <td><a href="{{ route('shop.orders.show', $order) }}" class="small">جزئیات</a></td>
                                     </tr>
                                 @endforeach

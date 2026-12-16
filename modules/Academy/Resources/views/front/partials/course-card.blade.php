@@ -38,7 +38,7 @@
                 @elseif($acProduct)
                     <span class="fw-bold">{{ \Modules\Academy\Support\CoursePrice::format($acProduct->price) }}</span>
                     @if($acOnSale)
-                        <span class="text-decoration-line-through small text-secondary">{{ number_format((float) $acProduct->compare_price) }}</span>
+                        <span class="text-decoration-line-through small text-secondary">{{ \App\Support\Price::number((float) $acProduct->compare_price) }}</span>
                     @endif
                 @endif
             </div>

@@ -98,7 +98,7 @@
                         <div class="d-flex align-items-center gap-2 mb-3">
                             <span class="fs-5 fw-bold">{{ \Modules\Academy\Support\CoursePrice::format($product->price) }}</span>
                             @if($acOnSale)
-                                <span class="text-decoration-line-through text-secondary">{{ number_format((float) $product->compare_price) }}</span>
+                                <span class="text-decoration-line-through text-secondary">{{ \App\Support\Price::number((float) $product->compare_price) }}</span>
                                 <span class="badge bg-danger">{{ (int) $product->discount_percent }}٪</span>
                             @endif
                         </div>

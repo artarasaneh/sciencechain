@@ -7,12 +7,14 @@ import { esc } from './_util.js';
 
 /** @returns {object} */
 export function defaultContent() {
-    return { placeholderNote: true };
+    return { placeholderNote: true, productField: 'description' };
 }
 
 /** @param {object} content */
 export function backfillContent(content) {
     if (content.placeholderNote === undefined) content.placeholderNote = true;
+    // قالب تک‌محصول (۲۰۲۶-۱۲-۰۸): در صفحه‌ی محصول کدام متن — 'description' | 'short'
+    if (content.productField === undefined) content.productField = 'description';
 }
 
 /** متن نمونه‌ی کانواس (هم‌ارز $sample در نسخه‌ی PHP) */

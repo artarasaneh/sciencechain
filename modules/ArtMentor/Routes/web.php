@@ -37,6 +37,9 @@ Route::middleware(['auth', 'admin'])->group(function () {
 
     // ArtMentor برای پست‌ها
     Route::get('/builder-post/{post}', [PostBuilderController::class, 'edit'])->name('post-builder.edit');
+    // ۲۰۲۶-۱۲-۰۸ — کانواس نسخه‌ی ۲ نوشته: خودِ صفحه‌ی نوشته + رندر متن مثل سایت (Support\PostContent)
+    Route::get('/builder-post/{post}/canvas-frame', [PostBuilderController::class, 'canvasFrame'])->name('post-builder.canvas-frame');
+    Route::post('/api/builder-post/{post}/canvas-render', [PostBuilderController::class, 'canvasRender'])->name('post-builder.canvas-render');
 
     // ArtMentor API — Pages (ذخیره و انتشار)
     Route::post('/api/builder/{page}/save', [PageBuilderController::class, 'save'])->name('builder.save');
@@ -53,21 +56,18 @@ Route::middleware(['auth', 'admin'])->group(function () {
     // ادامه ۱۷۱ — الگوهای «شبکه حلقه» (Loop Item Templates)
     Route::get('/api/builder/loop-templates', [PageBuilderController::class, 'loopTemplates'])->name('builder.loop-templates.list');
     Route::post('/api/builder/loop-templates', [PageBuilderController::class, 'createLoopTemplate'])->name('builder.loop-templates.create');
+    // ۲۰۲۶-۱۲-۰۸ — «قالب تک‌محصول»: ساخت برگه‌ی نمونه (دکمه‌ی «ساخت قالب نمونه» در کاستومایزر ‹ فروشگاه ‹ تنظیمات برای هر نوشته)
+    Route::post('/api/builder/product-template', [PageBuilderController::class, 'createProductTemplate'])->name('builder.product-template.create');
     // ادامه ۱۷۳ — پیش‌نمایش زنده‌ی شبکه‌حلقه در کانواس (canvas-live-parity)
     Route::post('/api/builder/loop-grid-preview', [PageBuilderController::class, 'loopGridPreview'])->name('builder.loop-grid.preview');
     // ادامه ۱۷۸ — پیش‌نمایش زنده‌ی ویجت «محصولات» در کانواس (canvas-live-parity)
     Route::post('/api/builder/products-preview', [PageBuilderController::class, 'productsPreview'])->name('builder.products.preview');
-    // ادامه ۱۸۰ — پیش‌نمایش زنده‌ی ویجت مستقل «محصولات حرفه‌ای» در کانواس (canvas-live-parity)
-    Route::post('/api/builder/products-pro-preview', [PageBuilderController::class, 'productsProPreview'])->name('builder.products-pro.preview');
     // پیش‌نمایش زنده‌ی ویجت مستقل «دسته‌های محصولات» در کانواس (canvas-live-parity)
     Route::post('/api/builder/product-categories-preview', [PageBuilderController::class, 'productCategoriesPreview'])->name('builder.product-categories.preview');
-    // ۲۰۲۶-۱۰-۱۸ — پیش‌نمایش زنده‌ی ویجت‌های «شبکه مطالب»/«لیست مطالب»/«شبکه محصولات» در کانواس (canvas-live-parity)
-    Route::post('/api/builder/posts-grid-preview', [PageBuilderController::class, 'postsGridPreview'])->name('builder.posts-grid.preview');
-    Route::post('/api/builder/posts-list-preview', [PageBuilderController::class, 'postsListPreview'])->name('builder.posts-list.preview');
+    // ۲۰۲۶-۱۰-۲۰ — پیش‌نمایش زنده‌ی ویجت «نوشته‌ها» در کانواس (canvas-live-parity)
     Route::post('/api/builder/posts-preview', [PageBuilderController::class, 'postsPreview'])->name('builder.posts.preview');
     // ۲۰۲۶-۱۲-۰۸ — پیش‌نمایش زنده‌ی ویجت «نمونه کار» (Portfolio المنتور پرو) در کانواس (canvas-live-parity)
     Route::post('/api/builder/portfolio-preview', [PageBuilderController::class, 'portfolioPreview'])->name('builder.portfolio.preview');
-    Route::post('/api/builder/products-grid-preview', [PageBuilderController::class, 'productsGridWidgetPreview'])->name('builder.products-grid.preview');
     // پیش‌نمایش زنده‌ی ویجت مستقل «سبد خرید منو» در کانواس (canvas-live-parity)
     Route::post('/api/builder/cart-menu-preview', [PageBuilderController::class, 'cartMenuPreview'])->name('builder.cart-menu.preview');
     // ویجت «محصولات» — کنترل Query واقعی روی ماژول Shop
@@ -103,6 +103,10 @@ Route::get('/api/builder/products-widget-page/{page}', [PageBuilderController::c
 Route::get('/api/builder/loop-grid-widget-page/{page}', [PageBuilderController::class, 'loopGridWidgetPage'])->name('builder.loop-grid.widget-page');
 // ۲۰۲۶-۱۰-۲۰ — صفحه‌بندی AJAX واقعیِ ویجت «نوشته‌ها» روی سایت منتشرشده (عمومی، بدون نیاز به لاگین — همون الگو)
 Route::get('/api/builder/posts-widget-page/{page}', [PageBuilderController::class, 'postsWidgetPage'])->name('builder.posts.widget-page');
+// ۲۰۲۶-۱۲-۰۹ — نتایج زنده‌ی ویجت «جستجو» (عمومی؛ فقط تنظیمات امضاشده‌ی خود ویجت اجرا می‌شود — Support\SearchWidget::decode)
+Route::get('/api/builder/search-results', [PageBuilderController::class, 'searchResults'])
+    ->middleware('throttle:120,1')
+    ->name('builder.search.results');
 
 // -------------------------------------------------------------------------
 // ArtMentor — Header Builder / Footer Builder (پنل ادمین)

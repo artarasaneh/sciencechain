@@ -21,16 +21,28 @@ class OrderController extends Controller
         return view('multi-vendor::vendor.orders.index', compact('vendor'));
     }
 
-    /** جزئیات سفارش */
+    /**
+     * جزئیات سفارش.
+     *
+     * سفارش چندفروشنده‌ای (`vendor_id` نال، فروشنده روی اقلام): فقط اقلام و
+     * جمعِ خودِ این فروشنده نشان داده می‌شود، نه محصول و مبلغ فروشنده‌ی دیگر.
+     */
     public function show(Request $request, Order $order): View
     {
         /** @var Vendor $vendor */
         $vendor = $request->attributes->get('vendor');
-        abort_unless((int) $order->vendor_id === (int) $vendor->id, 403);
+        abort_unless(Order::ofVendor($vendor->id)->whereKey($order->id)->exists(), 403);
 
-        $order->load(['items', 'user']);
+        $shared = (int) $order->vendor_id !== (int) $vendor->id;
 
-        return view('multi-vendor::vendor.orders.show', compact('order', 'vendor'));
+        $order->load([
+            'items' => fn ($i) => $shared ? $i->where('vendor_id', $vendor->id) : $i,
+            'user',
+        ]);
+
+        $vendorTotal = $shared ? (int) $order->items->sum('total') : (int) $order->total;
+
+        return view('multi-vendor::vendor.orders.show', compact('order', 'vendor', 'shared', 'vendorTotal'));
     }
 
     /** تغییر وضعیت سفارش توسط فروشنده (ارسال، تحویل) */

@@ -5,6 +5,7 @@
 <template x-if="selected.widget === 'breadcrumb'">
     <div class="pb-accordion-body" style="border-top:1px solid #f1f5f9">
         @include('artmentor::partials.widget-settings._fx_row', ['type' => 'toggle', 'path' => 'content.showCurrent', 'label' => 'نمایش عنوان صفحه‌ی جاری'])
+        @include('artmentor::partials.widget-settings._fx_row', ['type' => 'toggle', 'path' => 'content.styled', 'label' => 'ظاهر پیش‌فرض (افقی با «/»)'])
         @include('artmentor::partials.widget-settings._fx_row', ['type' => 'text', 'path' => 'content.skipUrls', 'label' => 'آدرس‌های نادیده (با کاما)'])
     </div>
 </template>

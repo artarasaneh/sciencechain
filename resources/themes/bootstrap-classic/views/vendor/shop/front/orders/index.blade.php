@@ -33,7 +33,7 @@
                                     <td>{{ $order->created_at->format('Y/m/d') }}</td>
                                     <td>{{ $order->items->count() }}</td>
                                     <td><span class="badge bg-secondary">{{ \Modules\Shop\Models\Order::statusLabel($order->status) }}</span></td>
-                                    <td>{{ number_format($order->total) }} تومان</td>
+                                    <td>{{ \App\Support\Price::number($order->total) }} تومان</td>
                                     <td><a href="{{ route('shop.orders.show', $order) }}" class="btn btn-sm btn-outline-primary">جزئیات</a></td>
                                 </tr>
                             @endforeach

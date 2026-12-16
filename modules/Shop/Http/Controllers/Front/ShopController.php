@@ -252,6 +252,17 @@ class ShopController extends Controller
             $questions = collect();
         }
 
+        // ۲۰۲۶-۱۲-۰۸ — «قالب تک‌محصول (آرت‌منتور)»: اگر در کاستومایزر برگه‌ای انتخاب شده، محصول با همان برگه نمایش
+        // داده می‌شود؛ ویجت‌های محصول مقدارشان را از همین محصول می‌گیرند (Modules\ArtMentor\Support\ProductTemplate)
+        $templatePage = \App\Support\ShopTemplateSettings::singleTemplatePage();
+        if ($templatePage !== null && class_exists(\Modules\ArtMentor\Support\ProductTemplate::class)) {
+            \Modules\ArtMentor\Support\ProductTemplate::load($product);
+
+            return view('artmentor::single-product', ['page' => $templatePage]
+                + compact('product', 'related', 'recent', 'liveViewers', 'liveCartAdds', 'flashEndsAt', 'questions')
+                + \Modules\ArtMentor\Support\ProductTemplate::viewData($templatePage, $product));
+        }
+
         return view('shop::front.shop.show', compact('product', 'related', 'recent', 'liveViewers', 'liveCartAdds', 'flashEndsAt', 'questions'));
     }
 

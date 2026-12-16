@@ -7,7 +7,8 @@ import { esc } from './_util.js';
 
 /** @returns {object} */
 export function defaultContent() {
-    return { skipUrls: '/blog', showCurrent: true };
+    // styled (۲۰۲۶-۱۲-۰۸): ظاهر پایه‌ی افقی (runtime.css ‹ .ar-crumbs--styled)؛ ویجت قدیمی بدون این کلید = بدون CSS پایه
+    return { skipUrls: '/blog', showCurrent: true, styled: true };
 }
 
 /** @param {object} content */
@@ -28,5 +29,5 @@ export function renderHTML(widget) {
         ? `<li><a href="${esc(url)}" title="${esc(label)}">${esc(label)}</a></li>`
         : `<li aria-current="page">${esc(label)}</li>`).join('');
 
-    return `<nav class="ar-crumbs" aria-label="مسیر راهنما"><ol>${li}</ol></nav>`;
+    return `<nav class="ar-crumbs${c.styled ? ' ar-crumbs--styled' : ''}" aria-label="مسیر راهنما"><ol>${li}</ol></nav>`;
 }

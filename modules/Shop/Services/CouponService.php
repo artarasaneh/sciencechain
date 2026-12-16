@@ -43,7 +43,7 @@ class CouponService
         if ($coupon->min_order_amount > 0 && $subtotal < $coupon->min_order_amount) {
             throw new \RuntimeException(
                 'حداقل مبلغ سفارش برای استفاده از این کد تخفیف ' .
-                number_format($coupon->min_order_amount) . ' تومان است.'
+                \App\Support\Price::number($coupon->min_order_amount) . ' تومان است.'
             );
         }
 

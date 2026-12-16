@@ -38,7 +38,7 @@
                         @endif
                         @if($returnRequest->refund_amount)
                             <dt class="col-3">مبلغ بازگشتی</dt>
-                            <dd class="col-9">{{ number_format($returnRequest->refund_amount) }} تومان</dd>
+                            <dd class="col-9">{{ \App\Support\Price::number($returnRequest->refund_amount) }} تومان</dd>
                         @endif
                         <dt class="col-3">تاریخ ثبت</dt>
                         <dd class="col-9">{{ $returnRequest->created_at->format('Y/m/d H:i') }}</dd>

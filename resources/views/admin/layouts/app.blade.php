@@ -252,9 +252,9 @@
             {{-- فروشگاه (فقط وقتی ماژول Shop فعال است) --}}
             @if(Route::has('admin.shop.products.index'))
             @hasanyrole(['admin', 'super-admin'])
-            <div x-data="{ open: {{ request()->routeIs('admin.shop.*') ? 'true' : 'false' }} }">
+            <div x-data="{ open: {{ request()->routeIs('admin.shop.*', 'admin.bale-pay.*') ? 'true' : 'false' }} }">
                 <button @click="open = !open"
-                        class="w-full sidebar-link flex items-center justify-between gap-3 px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('admin.shop.*') ? 'active' : 'text-blue-100' }}">
+                        class="w-full sidebar-link flex items-center justify-between gap-3 px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('admin.shop.*', 'admin.bale-pay.*') ? 'active' : 'text-blue-100' }}">
                     <span class="flex items-center gap-3">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -320,6 +320,19 @@
                        class="sidebar-link flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition {{ request()->routeIs('admin.shop.returns.*') ? 'active' : 'text-blue-200' }}">
                         مرجوعی‌ها
                     </a>
+                    {{-- تنظیمات درگاه‌ها — ۲۰۲۶-۱۲-۰۷ --}}
+                    @if(Route::has('admin.shop.payment-settings.edit'))
+                    <a href="{{ route('admin.shop.payment-settings.edit') }}"
+                       class="sidebar-link flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition {{ request()->routeIs('admin.shop.payment-settings.*') ? 'active' : 'text-blue-200' }}">
+                        تنظیمات پرداخت
+                    </a>
+                    @endif
+                    @if(Route::has('admin.bale-pay.settings'))
+                    <a href="{{ route('admin.bale-pay.settings') }}"
+                       class="sidebar-link flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition {{ request()->routeIs('admin.bale-pay.*') ? 'active' : 'text-blue-200' }}">
+                        تنظیمات بله‌پی
+                    </a>
+                    @endif
                 </div>
             </div>
             @endhasanyrole

@@ -138,7 +138,7 @@ class CartController extends Controller
 
             $message = match ($coupon->type) {
                 'percent'      => "کد تخفیف اعمال شد — {$coupon->value}٪ تخفیف",
-                'fixed'        => "کد تخفیف اعمال شد — " . number_format($coupon->value) . " تومان تخفیف",
+                'fixed'        => "کد تخفیف اعمال شد — " . \App\Support\Price::number($coupon->value) . " تومان تخفیف",
                 'free_shipping' => 'ارسال رایگان اعمال شد.',
                 default        => 'کد تخفیف اعمال شد.',
             };

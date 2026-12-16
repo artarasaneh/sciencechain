@@ -85,6 +85,9 @@
                         <{{ $scTitleTag }} class="sc-sp-title bs-tb-inline">{{ $post->title }}</{{ $scTitleTag }}>
                     </header>
 
+                    @if(str_contains((string) $post->content, 'data-container-id=') && view()->exists('artmentor::partials._runtime_head'))
+                        {!! \App\Support\BuilderRuntime::open() !!}
+                    @endif
                     <div class="sc-sp-content ar-content">{!! \App\Support\ContentImages::optimize($post->content) !!}</div>
                     {{-- ماژول سئو ‹ تب «اسکیما»: سؤالات متداول قابل‌مشاهده (همان FAQPage در JSON-LD) --}}
                     {!! \App\Support\SeoExtension::get()?->faqHtml($post) !!}

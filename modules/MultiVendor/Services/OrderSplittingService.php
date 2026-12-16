@@ -17,6 +17,10 @@ use Modules\Shop\Models\OrderItem;
  *  ۲. آیتم‌ها بر اساس vendor گروه‌بندی می‌شوند
  *  ۳. به ازای هر vendor یک sub-order ایجاد می‌شود
  *  ۴. vendor_id روی آیتم‌های parent و sub-order ثبت می‌شود
+ *
+ * ⚠️ به هیچ مسیری وصل نیست (۲۰۲۶-۱۲-۰۸) و عمداً وصل نشد: هیچ صفحه‌ای جز پنل
+ * فروشنده `is_sub_order` را فیلتر نمی‌کند ⇒ مشتری و ادمین هر خرید را دو بار
+ * می‌دیدند. فروشنده و کمیسیونِ فروش تازه را {@see VendorSaleService} ثبت می‌کند.
  */
 class OrderSplittingService
 {

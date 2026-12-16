@@ -18,7 +18,7 @@
                         <input type="radio" name="shipping_method" value="{{ $method['id'] }}" class="form-check-input" {{ $loop->first ? 'checked' : '' }} required>
                         <span>{{ $method['name'] }}</span>
                     </div>
-                    <span class="fw-bold">{{ $method['cost'] > 0 ? number_format($method['cost']) . ' تومان' : 'رایگان' }}</span>
+                    <span class="fw-bold">{{ $method['cost'] > 0 ? \App\Support\Price::number($method['cost']) . ' تومان' : 'رایگان' }}</span>
                 </div>
             </label>
         @endforeach

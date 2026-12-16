@@ -41,10 +41,10 @@
         {{-- قیمت --}}
         <div class="mt-auto">
             @if($product->compare_price && $product->compare_price > $product->price)
-            <p class="text-xs text-gray-400 line-through">{{ number_format($product->compare_price) }}</p>
+            <p class="text-xs text-gray-400 line-through">{{ \App\Support\Price::number($product->compare_price) }}</p>
             @endif
             <p class="text-blue-700 font-bold text-sm">
-                {{ number_format($product->price) }} <span class="font-normal text-xs text-gray-500">تومان</span>
+                {{ \App\Support\Price::number($product->price) }} <span class="font-normal text-xs text-gray-500">تومان</span>
             </p>
         </div>
 

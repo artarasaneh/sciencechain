@@ -55,7 +55,7 @@ class BarMiniCart
                 . '<img class="bsc-mc-img" src="' . e((string) ($product->main_image_url ?? '')) . '" alt="">'
                 . '<div class="bsc-mc-body">'
                 . '<a class="bsc-mc-title d-block text-truncate text-decoration-none" href="' . e($url) . '">' . e((string) ($product->title ?? '')) . '</a>'
-                . '<div class="bsc-mc-price small text-muted">' . (int) $item->quantity . ' × ' . number_format((int) $item->price) . ' تومان</div>'
+                . '<div class="bsc-mc-price small text-muted">' . Price::number((int) $item->quantity) . ' × ' . Price::format((int) $item->price) . '</div>'
                 . '</div></div>';
         }
         if ($list === '') {
@@ -66,7 +66,7 @@ class BarMiniCart
         $checkoutUrl = \Illuminate\Support\Facades\Route::has('shop.checkout.address') ? route('shop.checkout.address') : $cartUrl;
 
         return '<div class="bsc-mc-list">' . $list . '</div>'
-            . '<div class="bsc-mc-total d-flex justify-content-between fw-semibold border-top pt-2 mt-1"><span>جمع</span><span>' . number_format($subtotal) . ' تومان</span></div>'
+            . '<div class="bsc-mc-total d-flex justify-content-between fw-semibold border-top pt-2 mt-1"><span>جمع</span><span>' . Price::format($subtotal) . '</span></div>'
             . '<div class="d-grid gap-2 mt-2">'
             . '<a class="btn btn-outline-primary btn-sm bsc-mc-cart-btn" href="' . e($cartUrl) . '">مشاهده سبد خرید</a>'
             . '<a class="btn btn-primary btn-sm bsc-mc-checkout-btn" href="' . e($checkoutUrl) . '">تسویه حساب</a>'
@@ -135,7 +135,7 @@ class BarMiniCart
                 . '<img class="bsc-mc-img" src="' . e((string) ($product->main_image_url ?? '')) . '" alt="">'
                 . '<div class="bsc-mc-body">'
                 . '<a class="bsc-mc-title d-block text-truncate text-decoration-none" href="' . e($url) . '">' . e((string) ($product->title ?? '')) . '</a>'
-                . '<div class="bsc-mc-price small text-muted">' . number_format((int) ($product->price ?? 0)) . ' تومان</div>'
+                . '<div class="bsc-mc-price small text-muted">' . Price::format((int) ($product->price ?? 0)) . '</div>'
                 . '</div></div>';
         }
         if ($list === '') {

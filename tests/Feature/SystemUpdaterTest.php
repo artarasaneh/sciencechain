@@ -133,6 +133,19 @@ test('unsafe package paths are rejected (zip slip)', function () {
     expect(UpdatePaths::normalize('app/Models/User.php'))->toBe('app/Models/User.php');
 });
 
+test('paths read from the disk on Windows match the manifest (backslash separators)', function () {
+    // ویندوز: RecursiveDirectoryIterator زیرپوشه‌ها را با «\» می‌دهد ⇒ بی تبدیل، فایل تازه‌ی vendor «اضافه» حساب و پاک می‌شد
+    expect(UpdatePaths::fromFilesystem('fresh\\New.php', '\\'))->toBe('fresh/New.php')
+        ->and(UpdatePaths::fromFilesystem('build\\assets\\app.js', '\\'))->toBe('build/assets/app.js')
+        ->and(UpdatePaths::normalize(UpdatePaths::fromFilesystem('a\\..\\b', '\\')))->toBeNull()
+        // لینوکس/مک: «\» حرف نام فایل است و دست نمی‌خورد (normalize آن را ناامن می‌داند)
+        ->and(UpdatePaths::fromFilesystem('odd\\name.php', '/'))->toBe('odd\\name.php');
+
+    // هر دو پیمایشگر دیسک از همین تابع رد می‌شوند
+    expect(file_get_contents(app_path('Updater/Updater.php')))->toContain('UpdatePaths::fromFilesystem(substr($file->getPathname(), strlen($root) + 1))')
+        ->and(file_get_contents(app_path('Console/Commands/UpdaterRelease.php')))->toContain('UpdatePaths::fromFilesystem(substr($file->getPathname(), strlen($build) + 1))');
+});
+
 test('path patterns: folder, root-only glob, exact-or-below', function () {
     expect(UpdatePaths::matches('storage/app/x', ['storage/']))->toBeTrue()
         ->and(UpdatePaths::matches('README.md', ['*.md']))->toBeTrue()

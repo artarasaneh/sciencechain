@@ -72,13 +72,13 @@ class WidgetActiveProductFilters
 
         if ($request->filled('price_min')) {
             $items->push([
-                'label' => 'حداقل قیمت: ' . number_format(max(0, (int) $request->query('price_min'))),
+                'label' => 'حداقل قیمت: ' . Price::number(max(0, (int) $request->query('price_min'))),
                 'url'   => $url(array_diff_key($params, ['price_min' => 1])),
             ]);
         }
         if ($request->filled('price_max')) {
             $items->push([
-                'label' => 'حداکثر قیمت: ' . number_format(max(0, (int) $request->query('price_max'))),
+                'label' => 'حداکثر قیمت: ' . Price::number(max(0, (int) $request->query('price_max'))),
                 'url'   => $url(array_diff_key($params, ['price_max' => 1])),
             ]);
         }

@@ -57,6 +57,12 @@ Route::prefix('admin/shop')
             Route::delete('{attribute}/values/{value}', [AttributeController::class, 'destroyValue'])->name('values.destroy');
         });
 
+        // تنظیمات پرداخت (درگاه پیش‌فرض، کارت‌به‌کارت، زرین‌پال) — ۲۰۲۶-۱۲-۰۷
+        Route::get('payment-settings', [\Modules\Shop\Http\Controllers\Admin\PaymentSettingsController::class, 'edit'])
+            ->name('payment-settings.edit');
+        Route::post('payment-settings', [\Modules\Shop\Http\Controllers\Admin\PaymentSettingsController::class, 'update'])
+            ->name('payment-settings.update');
+
         Route::resource('coupons', CouponController::class);
 
         // مدیریت سفارشات — فاز ۵
@@ -67,6 +73,7 @@ Route::prefix('admin/shop')
         Route::delete('orders/{order}/cancel', [AdminOrderController::class, 'cancel'])->name('orders.cancel');
         Route::get('orders/{order}/invoice', [AdminOrderController::class, 'invoice'])->name('orders.invoice');
         Route::post('orders/{order}/notes', [AdminOrderController::class, 'storeNote'])->name('orders.note');
+        Route::post('orders/{order}/confirm-payment', [AdminOrderController::class, 'confirmPayment'])->name('orders.confirm-payment');
         Route::post('orders/bulk', [AdminOrderController::class, 'bulkAction'])->name('orders.bulk');
 
         // پرداخت کارت‌به‌کارت: فیش (روی دیسک خصوصی، فقط از این مسیر) + تأیید/رد

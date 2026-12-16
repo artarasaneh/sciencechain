@@ -31,7 +31,7 @@ class ProductVariation extends Model
 
     public function getFormattedPriceAttribute(): string
     {
-        return number_format($this->price) . ' تومان';
+        return \App\Support\Price::number($this->price) . ' تومان';
     }
 
     /** دقیقاً همان منطق Product::isInStock() — مستقل از موجودیِ محصول اصلی */

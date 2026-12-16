@@ -6,7 +6,8 @@
       $label   — متن لیبل
       $options — (فقط select) آرایه‌ی value => label
       $min/$max/$step — (فقط number، اختیاری)
-      $width   — عرض کنترل (پیش‌فرض 120px؛ text پیش‌فرض 170px)
+      $width   — عرض کنترل (پیش‌فرض 120px؛ text پیش‌فرض 170px) — ثابت (flex:none): لیبل بلند کوتاه می‌شود، نه کنترل
+      $placeholder — (text/number، اختیاری) متن کم‌رنگ وقتی خالی است (مثلاً مقدار پیش‌فرض رندرر یا واحد)
 --}}
 @php($w = $width ?? (($type ?? '') === 'text' ? '170px' : '120px'))
 <div class="pb-field">
@@ -15,13 +16,13 @@
         @if ($type === 'toggle')
             <label class="pb-toggle"><input type="checkbox" x-model="selected.{{ $path }}"><span class="pb-toggle-slider"></span></label>
         @elseif ($type === 'select')
-            <select class="pb-input" x-model="selected.{{ $path }}" style="width:{{ $w }}">
+            <select class="pb-input" x-model="selected.{{ $path }}" style="width:{{ $w }};flex:none">
                 @foreach ($options as $v => $l)<option value="{{ $v }}">{{ $l }}</option>@endforeach
             </select>
         @elseif ($type === 'number')
-            <input type="number" class="pb-input" x-model.number="selected.{{ $path }}" style="width:{{ $w }}" @isset($min) min="{{ $min }}" @endisset @isset($max) max="{{ $max }}" @endisset @isset($step) step="{{ $step }}" @endisset>
+            <input type="number" class="pb-input" x-model.number="selected.{{ $path }}" style="width:{{ $w }};flex:none" @isset($min) min="{{ $min }}" @endisset @isset($max) max="{{ $max }}" @endisset @isset($step) step="{{ $step }}" @endisset @isset($placeholder) placeholder="{{ $placeholder }}" @endisset>
         @else
-            <input type="text" class="pb-input" x-model="selected.{{ $path }}" style="width:{{ $w }}" dir="auto">
+            <input type="text" class="pb-input" x-model="selected.{{ $path }}" style="width:{{ $w }};flex:none" dir="auto" @isset($placeholder) placeholder="{{ $placeholder }}" @endisset>
         @endif
     </div>
 </div>

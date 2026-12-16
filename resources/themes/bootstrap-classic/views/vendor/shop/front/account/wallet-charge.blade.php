@@ -21,7 +21,7 @@
 
                         <div class="d-flex gap-2 mt-3">
                             @foreach([50000, 100000, 200000, 500000] as $amount)
-                                <button type="button" class="btn btn-outline-secondary btn-sm bs-charge-amount" data-amount="{{ $amount }}">{{ number_format($amount) }}</button>
+                                <button type="button" class="btn btn-outline-secondary btn-sm bs-charge-amount" data-amount="{{ $amount }}">{{ \App\Support\Price::number($amount) }}</button>
                             @endforeach
                         </div>
 

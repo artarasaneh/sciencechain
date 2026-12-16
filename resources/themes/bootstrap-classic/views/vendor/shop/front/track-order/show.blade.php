@@ -39,7 +39,7 @@
                 @foreach($order->items as $item)
                     <li class="list-group-item d-flex justify-content-between">
                         <span>{{ $item->product_snapshot['title'] ?? '' }} × {{ $item->quantity }}</span>
-                        <span>{{ number_format($item->total) }} تومان</span>
+                        <span>{{ \App\Support\Price::number($item->total) }} تومان</span>
                     </li>
                 @endforeach
             </ul>
@@ -48,25 +48,25 @@
                 <div class="card-body border-top d-flex flex-column gap-2">
                     <div class="d-flex justify-content-between">
                         <span class="text-muted">جمع محصولات</span>
-                        <span>{{ number_format($order->subtotal) }} تومان</span>
+                        <span>{{ \App\Support\Price::number($order->subtotal) }} تومان</span>
                     </div>
                     @if($order->coupon_discount > 0)
                         <div class="d-flex justify-content-between text-danger">
                             <span>تخفیف</span>
-                            <span>- {{ number_format($order->coupon_discount) }} تومان</span>
+                            <span>- {{ \App\Support\Price::number($order->coupon_discount) }} تومان</span>
                         </div>
                     @endif
                     @if($order->shipping_cost > 0)
                         <div class="d-flex justify-content-between">
                             <span class="text-muted">هزینه ارسال</span>
-                            <span>{{ number_format($order->shipping_cost) }} تومان</span>
+                            <span>{{ \App\Support\Price::number($order->shipping_cost) }} تومان</span>
                         </div>
                     @endif
                 </div>
             @endif
             <div class="card-footer d-flex justify-content-between fw-bold">
                 <span>مبلغ کل</span>
-                <span class="text-primary">{{ number_format($order->total) }} تومان</span>
+                <span class="text-primary">{{ \App\Support\Price::number($order->total) }} تومان</span>
             </div>
         </div>
     @endisset

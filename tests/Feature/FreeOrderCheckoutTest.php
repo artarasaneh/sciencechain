@@ -170,6 +170,7 @@ it('refuses a gateway that is not enabled, even in a hand-made request', functio
 });
 
 it('still sends a paid order to the chosen gateway', function () {
+    config(['payment.gateways.offline.enabled' => true, 'payment.gateways.offline.bank_accounts.0.card' => '6104-1234-5678-9012']);
     $customer = User::factory()->create();
 
     $response = foCheckout($customer, foProduct(50000), ['gateway' => 'offline']);

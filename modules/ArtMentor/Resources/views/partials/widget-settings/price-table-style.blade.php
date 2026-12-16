@@ -30,6 +30,11 @@
 --}}
 <template x-if="selected.type === 'widget' && selected.widget === 'price-table'">
     <div>
+@if(($part ?? 'own') === 'background')
+        {{-- ۲۰۲۶-۱۲-۰۹ — تصمیم کاربر («مال خود کارت بمونه»): این «پس‌زمینه»ی خودِ کارت جای «پس‌زمینه»ی مشترک
+             تب استایل می‌نشیند (همان قاعده‌ی «حاشیه»ی دکمه، RULES.md ۳.۵) — از index.blade.php با
+             ['part' => 'background'] درست در جای آکاردئون مشترک include می‌شود؛ مشترکِ wrapper برای
+             جدول قیمت پنهان است (styleKitShows). بقیه‌ی آکاردئون‌ها (part = own) بالای تب می‌مانند. --}}
 
         <!-- ══ استایل › پس‌زمینه ══ -->
         {{-- ظاهر کلی خودِ کارت (بیرون از ۴ زیربخش محتوایی) — قبلاً کاملاً
@@ -112,6 +117,7 @@
             </div>
         </template>
 
+@else
         <!-- ══ استایل › سربرگ ══ -->
         <div class="pb-accordion-header" @click="toggleSection('ptStyleHeader')">
             <span>سربرگ</span>
@@ -587,5 +593,6 @@
             </div>
         </template>
 
+@endif
     </div>
 </template>

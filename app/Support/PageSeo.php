@@ -28,7 +28,7 @@ class PageSeo
 
     /**
      * idهای برگه‌هایی که نباید در نقشه‌ی سایت بیایند: صفحه‌ی نخست (نسخه‌ی اصلی‌اش «/» است)
-     * و «قالب تک‌نوشته» (فقط قالب است، محتوای مستقل ندارد).
+     * و «قالب تک‌نوشته»/«قالب تک‌محصول» (فقط قالب‌اند، محتوای مستقل ندارند).
      *
      * @return int[]
      */
@@ -40,6 +40,10 @@ class PageSeo
             $ids[] = (int) $m[1];
         }
         if (($tpl = BlogSingleSettings::templatePageId()) !== null) {
+            $ids[] = $tpl;
+        }
+        // «قالب تک‌محصول» (۲۰۲۶-۱۲-۰۸) هم فقط قالب است
+        if (($tpl = ShopTemplateSettings::singleTemplatePageId(false)) !== null) {
             $ids[] = $tpl;
         }
 
@@ -86,8 +90,9 @@ class PageSeo
             OpenGraph::setDescription($desc);
         }
         SEOMeta::setCanonical($url);
-        // پیش‌نویس آرت‌منتوری برای پیش‌نمایش قابل باز شدن است، ولی نباید ایندکس شود؛ قالب تک‌نوشته هم
-        if ($page->status !== 'published' || $page->id === BlogSingleSettings::templatePageId()) {
+        // پیش‌نویس آرت‌منتوری برای پیش‌نمایش قابل باز شدن است، ولی نباید ایندکس شود؛ قالب تک‌نوشته و تک‌محصول هم
+        if ($page->status !== 'published' || $page->id === BlogSingleSettings::templatePageId()
+            || $page->id === ShopTemplateSettings::singleTemplatePageId(false)) {
             SEOMeta::setRobots('noindex, follow');
         }
 

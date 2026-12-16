@@ -239,7 +239,7 @@ duplicate-render نوار کناری روی هر ۵ صفحه‌ی مصرف‌ک�
 - `lang/fa/validation.php` وجود ندارد ⇒ خطاهای اعتبارسنجی انگلیسی‌اند.
 - `public/themes/bootstrap-classic/vendor/` فاقد jQuery و پلاگین‌های تم ⇒ «$ is not defined» روی همه‌ی صفحات (prompt مستقل).
 - `PageBuilderController::normalizeWidths()` با عرض غیرعددی (`"auto"`) ⇒ ۵۰۰ روی PHP 8.3.
-- کاروسل `products-pro` کارت‌های کناری را ۱۲۰px بیرون کادر نشان می‌دهد.
+- کاروسل `products-pro` (از ۲۰۲۶-۱۲-۰۸ «چرخ و فلک» ویجت «محصولات») کارت‌های کناری را ۱۲۰px بیرون کادر نشان می‌دهد.
 - `Jodit is not defined` در ویرایش محصول ادمین؛ `ProductService::syncVariations()` idهای متغیر را عوض می‌کند.
 - ویجت‌های data-driven در canvas آرت‌منتور placeholder نشان می‌دهند.
 - (آرت‌منتور) BUG-03b، BUG-10.

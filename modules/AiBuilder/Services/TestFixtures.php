@@ -657,7 +657,7 @@ class TestFixtures
                 ?: 'content.columns غلط: ' . json_encode(self::get(self::find($out, 'w_1'), 'content.columns'))];
 
         $c[] = ['id' => 'fresh4-gallery-cols', 'prompt' => 'گالری ۴ ستونه باشه',
-            'tree' => fn () => self::containerWith('image-gallery'),
+            'tree' => fn () => self::containerWith('gallery'),
             'assert' => fn (array $out) => self::get(self::find($out, 'w_1'), 'content.columns') === 4
                 ?: 'content.columns غلط: ' . json_encode(self::get(self::find($out, 'w_1'), 'content.columns'))];
 

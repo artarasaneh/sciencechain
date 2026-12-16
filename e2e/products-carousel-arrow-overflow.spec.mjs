@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 
-// باگ باز «کاروسل products-pro کارت‌های کناری را ۱۲۰px بیرون از کادر نشان
+// باگ باز «کاروسل products-pro (از ۲۰۲۶-۱۲-۰۸ «چرخ و فلک» ویجت «محصولات») کارت‌های کناری را ۱۲۰px بیرون از کادر نشان
 // می‌دهد» (CLAUDE.md، اولویت بالا). دو ریشه‌ی جدا پیدا شد:
 //  ۱) $shadowBleedBuffer همیشه و بی‌شرط ۱۲۰px بود — رفع: بافر دینامیک
 //     متناسب با سایه‌ی واقعی تنظیم‌شده (pbShadowMaxExtent، تصمیم کاربر).
@@ -14,7 +14,7 @@ import { promisify } from 'node:util';
 //     اسکرول افقی واقعی می‌ساخت. رفع: html{overflow-x:hidden} در سطح
 //     صفحه (تنها جایی که می‌شد امن clip کرد) — با تأیید تجربی که سربرگ
 //     چسبان (position:sticky) شکسته نمی‌شود.
-// اجرا: npx playwright test e2e/products-pro-carousel-arrow-overflow.spec.mjs
+// اجرا: npx playwright test e2e/products-carousel-arrow-overflow.spec.mjs
 
 const execFileAsync = promisify(execFile);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -39,9 +39,9 @@ test.beforeAll(async () => {
         $config = ['containers' => [[
             'id' => 'c1', 'type' => 'container', 'layout' => ['direction' => 'column'], 'style' => [],
             'children' => [[
-                'id' => 'w1', 'type' => 'widget', 'widget' => 'products-pro',
+                'id' => 'w1', 'type' => 'widget', 'widget' => 'products',
                 'content' => [
-                    'queryType' => 'all', 'limit' => 8,
+                    'querySource' => 'latest', 'columns' => 4, 'rows' => 2,
                     'carouselEnabled' => true,
                     'carousel' => ['slidesPerView' => 4, 'infiniteLoop' => true, 'autoplay' => false, 'gap' => 36, 'arrowsPosition' => 'middle-split'],
                 ],
@@ -63,7 +63,7 @@ test.afterAll(async () => {
 
 test.setTimeout(60000);
 
-test('a published page with an outside-arrows products-pro carousel cannot be scrolled horizontally', async ({ page }) => {
+test('a published page with an outside-arrows products carousel cannot be scrolled horizontally', async ({ page }) => {
     await page.goto(`/${PAGE_SLUG}`, { waitUntil: 'networkidle' });
 
     const arrow = page.locator('.pb-loop-carousel-arrow').first();

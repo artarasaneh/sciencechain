@@ -5,8 +5,24 @@
 
 @section('content')
 
+@php
+    /* ستون‌های زبان: هر دسته‌ی محصول یک ردیف به زبان انتخاب‌شده‌ی فهرست (کنترلر با
+       AdminListLanguage محدودش می‌کند) و یک ستون به ازای هر زبان با ✓/✎/+. */
+    $trxOn = module_active('translation')
+        && view()->exists('translation::list-head')
+        && \Modules\Translation\Support\Locales::all()->count() > 1;
+    $trxFamilies = $trxOn
+        ? \Modules\Translation\Support\TranslationLinks::familiesFor($categories->getCollection())
+        : [];
+@endphp
+
 <div class="flex items-center justify-between mb-5">
-    <p class="text-sm text-gray-500">{{ $categories->total() }} دسته‌بندی</p>
+    <div class="flex flex-wrap items-center gap-3">
+        <p class="text-sm text-gray-500">{{ $categories->total() }} دسته‌بندی</p>
+        @if($trxOn && view()->exists('translation::list-locale-tabs'))
+            @include('translation::list-locale-tabs')
+        @endif
+    </div>
     <a href="{{ route('admin.shop.categories.create') }}"
        class="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -29,13 +45,16 @@
                     <th class="text-right px-4 py-3 font-medium">والد</th>
                     <th class="text-right px-4 py-3 font-medium">وضعیت</th>
                     <th class="text-right px-4 py-3 font-medium">ترتیب</th>
+                    @if($trxOn)
+                        @include('translation::list-head')
+                    @endif
                     <th class="text-right px-4 py-3 font-medium w-28">عملیات</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-gray-50">
                 @foreach($categories as $cat)
                     <tr class="hover:bg-gray-50 transition">
-                        <td class="px-4 py-3 font-medium text-gray-800">{{ $cat->name }}</td>
+                        <td class="px-4 py-3 font-medium text-gray-800 text-right" dir="auto">{{ $cat->name }}</td>
                         <td class="px-4 py-3 text-gray-500">{{ $cat->parent?->name ?? '—' }}</td>
                         <td class="px-4 py-3">
                             @if($cat->is_active)
@@ -45,6 +64,9 @@
                             @endif
                         </td>
                         <td class="px-4 py-3 text-gray-500">{{ $cat->order_column }}</td>
+                        @if($trxOn)
+                            @include('translation::list-cells', ['model' => $cat, 'type' => 'product_category', 'families' => $trxFamilies])
+                        @endif
                         <td class="px-4 py-3">
                             <div class="flex items-center gap-2">
                                 <a href="{{ route('admin.shop.categories.edit', $cat) }}"

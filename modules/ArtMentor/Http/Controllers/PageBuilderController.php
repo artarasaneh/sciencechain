@@ -10,6 +10,8 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
+use Modules\ArtMentor\Support\LegacyWidgets;
+use Modules\ArtMentor\Support\LoopItemCanvas;
 use Modules\ArtMentor\Support\PageRenderer;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
@@ -25,7 +27,8 @@ class PageBuilderController extends Controller
         $config = $page->config;
 
         if (!empty($config['containers'])) {
-            return $config;
+            // ۲۰۲۶-۱۲-۰۸ — ویجت‌های ادغام‌شده (مثلاً «گالری تصاویر») به ویجت باقی‌مانده؛ ذخیره‌ی بعدی نوع تازه را می‌نویسد
+            return LegacyWidgets::upgradeTree($config);
         }
 
         // config !== null یعنی صفحه قبلاً در builder باز/ذخیره شده —
@@ -114,10 +117,14 @@ class PageBuilderController extends Controller
         $isLoopItemTemplate = $page->template_type === 'loop-item';
         // ۲۰۲۶-۱۲-۰۸ — کانواس نسخه‌ی ۲: iframe از خودِ صفحه‌ی منتشرشده + رندر بخش‌ها با
         // همان PageRenderer سایت (canvasFrame/canvasRender) — پیش‌فرض برگه‌ها. الگوی آیتم شبکه‌ی
-        // حلقه «صفحه‌ی منتشرشده» ندارد (روی سایت به‌ازای هر رکورد داخل شبکه رندر می‌شود) ⇒ هنوز
-        // کانواس قدیمی.
-        $builderCanvasFrameUrl  = $isLoopItemTemplate ? null : route('builder.canvas-frame', $page);
-        $builderCanvasRenderUrl = $isLoopItemTemplate ? null : route('builder.canvas-render', $page);
+        // حلقه صفحه‌ی خودش را ندارد ⇒ کانواس = بخش سایتی که شبکه‌ی میزبانش در آن است (Support\LoopItemCanvas).
+        $builderCanvasFrameUrl  = route('builder.canvas-frame', $page);
+        $builderCanvasRenderUrl = route('builder.canvas-render', $page);
+        // نوار راهنمای کانواس: نام برگه‌ی میزبان (null = هنوز هیچ شبکه‌ای از الگو استفاده نکرده) و اینکه کارت‌ها
+        // نمونه‌اند (منبع هنوز رکوردی ندارد)
+        $loopHost            = $isLoopItemTemplate ? LoopItemCanvas::host($page) : null;
+        $loopCanvasHostTitle = $loopHost ? $loopHost['page']?->title : null;
+        $loopCanvasDemo      = $loopHost ? LoopItemCanvas::usesDemo($loopHost) : false;
 
         return view('artmentor::index', compact(
             'page',
@@ -130,7 +137,9 @@ class PageBuilderController extends Controller
             'builderReturnUrl',
             'isLoopItemTemplate',
             'builderCanvasFrameUrl',
-            'builderCanvasRenderUrl'
+            'builderCanvasRenderUrl',
+            'loopCanvasHostTitle',
+            'loopCanvasDemo'
         ));
     }
 
@@ -146,12 +155,37 @@ class PageBuilderController extends Controller
      */
     public function canvasFrame(Page $page): Response
     {
+        // ۲۰۲۶-۱۲-۰۸ — «قالب تک‌محصول»: برگه‌ای که در کاستومایزر قالب محصول است ⇒ کانواس همان صفحه‌ی محصول سایت
+        // (همان view، لایوت و سئو) با یک محصول واقعی منتشرشده به‌جای «محصول جاری». برگه‌ای که فقط ویجت محصول دارد
+        // (هنوز انتخاب نشده) همان render عادی خودش است و ویجت‌ها با محصول پیش‌نمایش پر می‌شوند (PageRenderer::boot)
+        // ⇒ در هر دو حالت کانواس = همان صفحه‌ای که آدرسش نشان می‌دهد. Modules\ArtMentor\Support\ProductTemplate
+        if (\App\Support\ShopTemplateSettings::isSingleTemplate($page)
+            && \Modules\ArtMentor\Support\ProductTemplate::available()
+            && ($product = \Modules\ArtMentor\Support\ProductTemplate::previewProduct()) !== null) {
+            return response(PageRenderer::asVisitor(
+                fn () => view('artmentor::single-product', ['page' => $page, 'product' => $product, 'pbCanvasFrame' => true]
+                    + \Modules\ArtMentor\Support\ProductTemplate::viewData($page, $product))->render()
+            ));
+        }
+
         \App\Support\PageSeo::apply($page);
 
+        // ۲۰۲۶-۱۲-۰۸ — «پاورقی‌ساز» (برگه‌ی __footer__) و «سربرگ‌ساز» (__header__) روی سایت داخل پاورقی/سربرگ
+        // قالب رندر می‌شوند، نه در محتوای صفحه ⇒ نشانگر بخش‌ها همان‌جا می‌رود (frontend/partials/_footer.blade.php،
+        // components/theme/header.blade.php) و محتوای صفحه خالی می‌ماند. بدون این، کانواس پاورقی را وسط صفحه روی
+        // زمینه‌ی سفید و نسخه‌ی ذخیره‌شده‌اش را یک بار دیگر پایین نشان می‌داد.
+        view()->share('pbCanvasFooter', $page->slug === '__footer__');
+        view()->share('pbCanvasHeader', $page->slug === '__header__');
+
         // مثل بازدیدکننده (نه ادمین) — همان چیزی که صفحه‌ی منتشرشده نشان می‌دهد
-        return response(PageRenderer::asVisitor(
-            fn () => view('artmentor::render', ['page' => $page, 'pbCanvasFrame' => true])->render()
-        ));
+        return response(PageRenderer::asVisitor(function () use ($page) {
+            // الگوی آیتم حلقه: محتوای صفحه = بخش سایتی که شبکه‌ی میزبان در آن است؛ نشانگر کانواس در خانه‌ی اول
+            $loopHtml = $page->template_type === 'loop-item'
+                ? LoopItemCanvas::render(LoopItemCanvas::host($page), (array) ($page->config['containers'] ?? []))['html']
+                : null;
+
+            return view('artmentor::render', ['page' => $page, 'pbCanvasFrame' => true, 'pbCanvasLoopHtml' => $loopHtml])->render();
+        }));
     }
 
     /**
@@ -173,9 +207,26 @@ class PageBuilderController extends Controller
         $containers = array_values(array_filter((array) $request->input('containers', []), 'is_array'));
         $wanted     = array_map('strval', (array) $request->input('sections', []));
 
+        // ۲۰۲۶-۱۲-۰۹ — «فیلتر طبقه‌بندی» در کانواس: کلیک روی فیلتر ⇒ ویرایشگر پارامترهای pbf-* را می‌فرستد تا شبکه‌ی
+        // حلقه و خودِ فیلترها مثل سایت (همان آدرس) رندر شوند. فقط همین پارامترها، نه query دلخواه.
+        foreach ((array) $request->input('query', []) as $k => $v) {
+            if (is_string($k) && is_string($v) && preg_match('/^' . preg_quote(\Modules\ArtMentor\Support\TaxonomyFilter::PREFIX, '/') . '[a-f0-9]{7}-(category|tag)(-op)?$/', $k)) {
+                $request->query->set($k, $v);
+            }
+        }
+
+        // همان مسیر راهنمای (breadcrumb) صفحه‌ی منتشرشده: برگه‌ی عادی ⇒ PageSeo (مثل canvasFrame/PageController)؛
+        // قالب تک‌محصول انتخاب‌شده ⇒ مسیر محصول پیش‌نمایش (ProductTemplate::prepare در boot)، مثل صفحه‌ی محصول سایت
+        if (! \App\Support\ShopTemplateSettings::isSingleTemplate($page)) {
+            \App\Support\PageSeo::apply($page);
+        }
+
         $start = microtime(true);
+        if ($page->template_type === 'loop-item') {
+            return $this->canvasRenderLoopItem($page, $containers, $wanted, $start);
+        }
         [$css, $sections] = PageRenderer::asVisitor(function () use ($page, $containers, $wanted) {
-            $loopRecord = PageRenderer::boot($page);
+            $loopRecord = PageRenderer::boot($page, $containers);
             $sections   = [];
             foreach ($containers as $container) {
                 $id = (string) ($container['id'] ?? '');
@@ -192,6 +243,35 @@ class PageBuilderController extends Controller
             'responsiveCss' => $css['responsive'],
             'customCss'     => $css['custom'],
             'sections'      => (object) $sections,
+            'ms'            => (int) round((microtime(true) - $start) * 1000),
+        ]);
+    }
+
+    /**
+     * canvasRender برای «الگوی آیتم حلقه»: بخش‌ها = کانتینرهای ریشه‌ی الگو در خانه‌ی اول شبکه‌ی میزبان (همان
+     * عمق/زمینه/رکورد سایت)، + کارت‌های کناری (loopGhosts) با همان پیش‌نویس و CSS بخش میزبان.
+     *
+     * @param  Page  $page
+     * @param  array  $containers  پیش‌نویس الگو
+     * @param  string[]  $wanted
+     * @param  float  $start
+     * @return JsonResponse
+     */
+    private function canvasRenderLoopItem(Page $page, array $containers, array $wanted, float $start): JsonResponse
+    {
+        [$css, $out] = PageRenderer::asVisitor(function () use ($page, $containers) {
+            $host = LoopItemCanvas::host($page);
+
+            return [LoopItemCanvas::css($host, $page, $containers), LoopItemCanvas::render($host, $containers)];
+        });
+
+        $sections = $wanted === [] ? $out['sections'] : array_intersect_key($out['sections'], array_flip($wanted));
+
+        return response()->json([
+            'responsiveCss' => $css['responsive'],
+            'customCss'     => $css['custom'],
+            'sections'      => (object) $sections,
+            'loopGhosts'    => $out['ghosts'],
             'ms'            => (int) round((microtime(true) - $start) * 1000),
         ]);
     }
@@ -488,13 +568,32 @@ class PageBuilderController extends Controller
     {
         $source = $request->get('source', 'posts');
 
+        // ۲۰۲۶-۱۲-۰۹ — منبع «همه»ی ویجت «جستجو»: همه‌ی الگوهای آیتم حلقه (برچسب‌های پویا برای هر رکورد جدا حل می‌شوند)
         $templates = Page::query()
             ->where('template_type', 'loop-item')
-            ->where('loop_source', $source)
+            ->when($source !== 'all', fn ($q) => $q->where('loop_source', $source))
             ->orderByDesc('updated_at')
             ->get(['id', 'title']);
 
         return response()->json($templates);
+    }
+
+    /**
+     * «قالب تک‌محصول» نمونه (پیش‌نویس) — چیدمان کامل صفحه‌ی محصول با ویجت‌های بخش «محصول»
+     * (Support\ProductTemplateSample). انتخاب آن به‌عنوان قالب با خود کاربر است (کاستومایزر).
+     *
+     * @return JsonResponse {success, id, title, editUrl}
+     */
+    public function createProductTemplate(): JsonResponse
+    {
+        $page = \Modules\ArtMentor\Support\ProductTemplateSample::create();
+
+        return response()->json([
+            'success' => true,
+            'id'      => $page->id,
+            'title'   => $page->title,
+            'editUrl' => route('builder.edit', $page),
+        ]);
     }
 
     /**
@@ -517,15 +616,20 @@ class PageBuilderController extends Controller
             'source' => 'required|in:posts,products,projects,pages,post-categories,product-categories',
         ]);
 
-        $page = Page::create([
-            'title'         => $data['title'],
-            'slug'          => '__loop-item-' . Str::uuid() . '__',
+        // 🐛 ۲۰۲۶-۱۲-۰۸ — template_type/loop_source در $fillable مدل هسته‌ی Page نیستند (ستون‌های همین ماژول‌اند)
+        // ⇒ Page::create بی‌صدا دورشان می‌انداخت: الگوی تازه یک برگه‌ی پیش‌نویس معمولی می‌شد، در فهرست «انتخاب
+        // الگو» (loopTemplates) نمی‌آمد و ویرایشگرش آن را الگوی حلقه نمی‌شناخت. forceFill فقط برای همین دو ستون.
+        $page = new Page([
+            'title'   => $data['title'],
+            'slug'    => '__loop-item-' . Str::uuid() . '__',
+            'status'  => 'draft',
+            'content' => '',
+            'config'  => ['version' => '1.0', 'containers' => []],
+        ]);
+        $page->forceFill([
             'template_type' => 'loop-item',
             'loop_source'   => $data['source'],
-            'status'        => 'draft',
-            'content'       => '',
-            'config'        => ['version' => '1.0', 'containers' => []],
-        ]);
+        ])->save();
 
         return response()->json([
             'success' => true,
@@ -624,70 +728,9 @@ class PageBuilderController extends Controller
     }
 
     /**
-     * ادامه ۱۸۰ — همون canvas-live-parity، برای ویجت مستقل «محصولات
-     * حرفه‌ای». عیناً الگوی productsPreview() بالا.
-     */
-    public function productsProPreview(Request $request): JsonResponse
-    {
-        $request->validate([
-            'content'  => 'required|array',
-            'widgetId' => 'nullable|string',
-        ]);
-
-        view('artmentor::partials._render_functions')->render();
-
-        $html = pbRenderProductsProGridInner(
-            (array) $request->input('content', []),
-            (string) $request->input('widgetId', 'preview')
-        );
-
-        return response()->json(['html' => $html]);
-    }
-
-    /**
-     * ۲۰۲۶-۱۰-۱۸ — همون canvas-live-parity، برای ویجت «شبکه مطالب»
-     * (posts-grid). عیناً الگوی productsPreview() بالا.
-     */
-    public function postsGridPreview(Request $request): JsonResponse
-    {
-        $request->validate([
-            'content'  => 'required|array',
-            'widgetId' => 'nullable|string',
-        ]);
-
-        view('artmentor::partials._render_functions')->render();
-
-        $html = pbRenderPostsGridInner((array) $request->input('content', []));
-
-        return response()->json(['html' => $html]);
-    }
-
-    /**
-     * ۲۰۲۶-۱۰-۱۸ — همون canvas-live-parity، برای ویجت «لیست مطالب»
-     * (posts-list). عیناً الگوی productsPreview() بالا؛ widgetId برای
-     * query-param صفحه‌بندی لازم است.
-     */
-    public function postsListPreview(Request $request): JsonResponse
-    {
-        $request->validate([
-            'content'  => 'required|array',
-            'widgetId' => 'nullable|string',
-        ]);
-
-        view('artmentor::partials._render_functions')->render();
-
-        $html = pbRenderPostsListInner(
-            (array) $request->input('content', []),
-            (string) $request->input('widgetId', 'preview')
-        );
-
-        return response()->json(['html' => $html]);
-    }
-
-    /**
      * canvas-live-parity: پیش‌نمایش زنده‌ی ویجت مستقل «نوشته‌ها»
      * (posts، بازسازی کامل Posts واقعی المنتور). عیناً الگوی
-     * postsListPreview() بالا.
+     * productsPreview() بالا.
      */
     public function postsPreview(Request $request): JsonResponse
     {
@@ -751,7 +794,7 @@ class PageBuilderController extends Controller
 
         view('artmentor::partials._render_functions')->render();
 
-        $content = pbFindWidgetContent($page->config['containers'] ?? [], $widgetId);
+        $content = pbFindWidgetContent(LegacyWidgets::upgradeTree($page->config['containers'] ?? []), $widgetId);
         if ($content === null) {
             return response()->json(['html' => '<div style="text-align:center;padding:40px 20px;color:#94a3b8">این ویجت پیدا نشد</div>'], 404);
         }
@@ -781,26 +824,8 @@ class PageBuilderController extends Controller
     }
 
     /**
-     * ۲۰۲۶-۱۰-۱۸ — همون canvas-live-parity، برای ویجت مستقل «شبکه محصولات»
-     * (products-grid، نه ویجت 'products' بالا). عیناً الگوی productsPreview() بالا.
-     */
-    public function productsGridWidgetPreview(Request $request): JsonResponse
-    {
-        $request->validate([
-            'content'  => 'required|array',
-            'widgetId' => 'nullable|string',
-        ]);
-
-        view('artmentor::partials._render_functions')->render();
-
-        $html = pbRenderProductsGridWidgetInner((array) $request->input('content', []));
-
-        return response()->json(['html' => $html]);
-    }
-
-    /**
      * همون canvas-live-parity، برای ویجت مستقل «دسته‌های محصولات».
-     * عیناً الگوی productsPreview()/productsProPreview() بالا؛ بدون
+     * عیناً الگوی productsPreview() بالا؛ بدون
      * صفحه‌بندی (این ویجت pagination نداره).
      */
     public function productCategoriesPreview(Request $request): JsonResponse
@@ -819,7 +844,7 @@ class PageBuilderController extends Controller
 
     /**
      * canvas-live-parity برای ویجت «سبد خرید منو» — عیناً الگوی
-     * productsProPreview() بالا. دیتای واقعی سبد (session-based) از
+     * productsPreview() بالا. دیتای واقعی سبد (session-based) از
      * CartService خونده می‌شه، یعنی سبد خودِ ادمینِ لاگین‌شده توی
      * ویرایشگر نمایش داده می‌شه، نه یک placeholder.
      */
@@ -854,7 +879,7 @@ class PageBuilderController extends Controller
 
         view('artmentor::partials._render_functions')->render();
 
-        $content = pbFindWidgetContent($page->config['containers'] ?? [], $widgetId);
+        $content = pbFindWidgetContent(LegacyWidgets::upgradeTree($page->config['containers'] ?? []), $widgetId);
         if ($content === null) {
             return response()->json(['html' => '<div style="text-align:center;padding:40px 20px;color:#94a3b8">این ویجت پیدا نشد</div>'], 404);
         }
@@ -884,7 +909,7 @@ class PageBuilderController extends Controller
 
         view('artmentor::partials._render_functions')->render();
 
-        $content = pbFindWidgetContent($page->config['containers'] ?? [], $widgetId);
+        $content = pbFindWidgetContent(LegacyWidgets::upgradeTree($page->config['containers'] ?? []), $widgetId);
         if ($content === null) {
             return response()->json(['html' => '<div style="text-align:center;padding:40px 20px;color:#94a3b8">این ویجت پیدا نشد</div>'], 404);
         }
@@ -925,9 +950,44 @@ class PageBuilderController extends Controller
         $pageParam = $perInstance ? ('loop_page_' . $containerId) : 'loop_page';
         $request->query->set($pageParam, (string) $targetPage);
 
+        // ۲۰۲۶-۱۲-۰۹ — «فیلتر طبقه‌بندی»: پیوندهای صفحه‌بندی پاسخ باید آدرس صفحه‌ی بازدیدکننده را داشته باشند (با همان
+        // پارامترهای فیلتر)، نه آدرس همین endpoint. فقط مسیر نسبی همین سایت پذیرفته می‌شود.
+        $pbUrl = $request->query('pb_url');
+        $request->query->remove('pb_url');
+        if (is_string($pbUrl) && str_starts_with($pbUrl, '/') && !str_starts_with($pbUrl, '//') && !str_contains($pbUrl, '\\')) {
+            $parts = parse_url($pbUrl);
+            if (is_array($parts)) {
+                parse_str((string) ($parts['query'] ?? ''), $baseQuery);
+                unset($baseQuery[$pageParam]);
+                $request->attributes->set('pb_loop_base', ['url' => url((string) ($parts['path'] ?? '/')), 'query' => $baseQuery]);
+            }
+        }
+
         [$itemsHtml, $paginationHtml] = pbRenderLoopGridItems($container, 0, [], null, $containerId);
 
         return response()->json(['itemsHtml' => $itemsHtml, 'paginationHtml' => $paginationHtml]);
+    }
+
+    /**
+     * نتایج زنده‌ی ویجت «جستجو» (search-bar) — مسیر عمومی سایت و کانواس. فقط تنظیمات امضاشده‌ی خود ویجت (پارامتر t،
+     * Support\SearchWidget::token) اجرا می‌شود؛ توکن دست‌کاری‌شده ⇒ ۴۰۳. q = عبارت، page = صفحه‌ی نتایج داخل کشو،
+     * bp = d|t|m (اندازه‌ی صفحه‌ی بازدیدکننده ⇒ «آیتم‌ها»ی همان اندازه).
+     *
+     * @return JsonResponse {html, total, pages}
+     */
+    public function searchResults(Request $request): JsonResponse
+    {
+        $settings = \Modules\ArtMentor\Support\SearchWidget::decode((string) $request->query('t', ''));
+        if ($settings === null) {
+            return response()->json(['html' => '', 'total' => 0, 'pages' => 0], 403);
+        }
+
+        view('artmentor::partials._render_functions')->render();
+
+        $bp = in_array($request->query('bp'), ['d', 't', 'm'], true) ? (string) $request->query('bp') : 'd';
+        $out = \Modules\ArtMentor\Support\SearchWidget::results($settings, (string) $request->query('q', ''), max(1, (int) $request->query('page', 1)), $bp);
+
+        return response()->json($out)->header('Cache-Control', 'no-store');
     }
 
     /**

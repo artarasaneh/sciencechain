@@ -16,7 +16,7 @@
     <p class="text-muted mb-4">
         @if($bsOrderNo)<span data-bs-order-number-wrap @if(!$bsOrderNoOn) style="display:none" @endif>شماره سفارش: <strong data-bs-order-number>{{ $bsOrderNo }}</strong><br></span>@endif
         کد پیگیری: <strong>{{ $payment->payment_ref }}</strong><br>
-        مبلغ پرداخت‌شده: <strong>{{ number_format($payment->amount) }} تومان</strong>
+        مبلغ پرداخت‌شده: <strong>{{ \App\Support\Price::number($payment->amount) }} تومان</strong>
     </p>
     <div class="d-flex justify-content-center gap-2">
         <a href="{{ route('shop.orders.index') }}" class="btn btn-primary">مشاهده سفارش‌های من</a>

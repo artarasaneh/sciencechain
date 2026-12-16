@@ -25,24 +25,24 @@
         <div class="card-body">
             <div class="d-flex justify-content-between mb-2">
                 <span class="text-muted">جمع محصولات</span>
-                <span>{{ number_format($summary['subtotal']) }} تومان</span>
+                <span>{{ \App\Support\Price::number($summary['subtotal']) }} تومان</span>
             </div>
             @if($summary['discount'] > 0)
                 <div class="d-flex justify-content-between mb-2 text-danger">
                     <span>تخفیف</span>
-                    <span>- {{ number_format($summary['discount']) }} تومان</span>
+                    <span>- {{ \App\Support\Price::number($summary['discount']) }} تومان</span>
                 </div>
             @endif
             @if($needsShipping ?? true)
             <div class="d-flex justify-content-between mb-2">
                 <span class="text-muted">هزینه ارسال</span>
-                <span>{{ number_format($summary['shipping']) }} تومان</span>
+                <span>{{ \App\Support\Price::number($summary['shipping']) }} تومان</span>
             </div>
             @endif
             <hr>
             <div class="d-flex justify-content-between fw-bold fs-5">
                 <span>مبلغ قابل پرداخت</span>
-                <span class="text-primary">{{ number_format($summary['total']) }} تومان</span>
+                <span class="text-primary">{{ \App\Support\Price::number($summary['total']) }} تومان</span>
             </div>
         </div>
     </div>

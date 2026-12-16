@@ -231,7 +231,7 @@ class UpdaterRelease extends Command
         );
 
         foreach ($iterator as $file) {
-            $relative = substr($file->getPathname(), strlen($build) + 1);
+            $relative = UpdatePaths::fromFilesystem(substr($file->getPathname(), strlen($build) + 1));
 
             if ($file->isLink()) {
                 $skipped++;

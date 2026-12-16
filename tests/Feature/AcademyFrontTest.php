@@ -116,7 +116,7 @@ it('فهرست فقط دوره‌ی منتشرشده را نشان می‌دهد
     $this->get(route('academy.catalog'))->assertOk()
         ->assertSee($free->title)->assertSee($paid->title)->assertSee($sale->title)
         ->assertDontSee('پیش‌نویس د')->assertDontSee('آینده ه')
-        ->assertSee('200,000 تومان');
+        ->assertSee('۲۰۰٬۰۰۰ تومان');
 
     $this->get(route('academy.catalog', ['free' => 'on']))->assertOk()
         ->assertSee($free->title)->assertDontSee($paid->title)->assertDontSee($sale->title);
@@ -232,7 +232,7 @@ it('صفحه‌ی دوره: یک h1، canonical، اسکیمای Course با ق�
         ->assertSee('<meta name="description" content="خلاصه‌ی سئوی دوره"', false)
         ->assertSee('فصل اول')->assertSee('جلسه‌ی سه')->assertSee('متن کامل درباره‌ی دوره')
         ->assertSee('1 ساعت')->assertSee('35 دقیقه')
-        ->assertSee('150,000 تومان')->assertSee(route('academy.buy', $course->slug), false)
+        ->assertSee('۱۵۰٬۰۰۰ تومان')->assertSee(route('academy.buy', $course->slug), false)
         ->getContent();
 
     expect(substr_count($html, '<h1'))->toBe(1)

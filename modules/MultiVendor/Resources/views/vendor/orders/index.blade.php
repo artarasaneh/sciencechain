@@ -34,11 +34,11 @@
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-100">
-                        @forelse(\Modules\Shop\Models\Order::where('vendor_id', $vendor->id)->where('is_sub_order', true)->with('user')->latest()->paginate(20) as $order)
+                        @forelse(\Modules\Shop\Models\Order::ofVendor($vendor->id)->withSum(['items as vendor_items_total' => fn ($i) => $i->where('vendor_id', $vendor->id)], 'total')->with('user')->latest()->paginate(20) as $order)
                         <tr class="hover:bg-gray-50">
                             <td class="px-4 py-3 font-mono text-indigo-700">{{ $order->order_number }}</td>
                             <td class="px-4 py-3">{{ $order->user?->name ?? '—' }}</td>
-                            <td class="px-4 py-3">{{ number_format($order->total) }}</td>
+                            <td class="px-4 py-3">{{ number_format($order->vendor_id === null ? (int) $order->vendor_items_total : $order->total) }}</td>
                             <td class="px-4 py-3">
                                 <span class="px-2 py-0.5 rounded-full text-xs bg-gray-100 text-gray-700">
                                     {{ \Modules\Shop\Models\Order::statusLabel($order->status) }}

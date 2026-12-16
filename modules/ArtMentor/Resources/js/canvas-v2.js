@@ -11,7 +11,7 @@
 //     از سرور می‌گیرد و به iframe می‌دهد؛
 //   - عرض iframe را با دستگاه فعال یکی می‌کند (تبلت/موبایل = عرض واقعی ⇒ @media واقعی)؛
 //   - پل (window.pbCanvasBridge) برای انتخاب/منوی راست‌کلیک/حذف/افزودن/میان‌بر کیبورد.
-// پیش‌فرض برگه‌ها از فاز د؛ برگشت: ?canvas=v1 یا دکمه‌ی نوار بالا (localStorage pbCanvasMode).
+// همیشه پیش‌فرض؛ برگشت پنهان فقط ?canvas=v1 در همان آدرس (دکمه‌ی نوار بالا ۲۰۲۶-۱۲-۰۸ حذف شد).
 
 /**
  * state + متدهایی که در شیء Alpine ویرایشگر (pageBuilder) پخش می‌شوند.
@@ -31,15 +31,15 @@ export function canvasV2Mixin() {
         _canvasTimer: null,
         _canvasIndex: null,
         _canvasAvail: 0,
-        _canvasInsertBefore: null,
         _canvasBridgeObj: null,
+        /** «فیلتر طبقه‌بندی»: پارامترهای pbf-* آدرس که کانواس با آن‌ها رندر می‌شود (مثل آدرس صفحه‌ی سایت بعد از کلیک) */
+        canvasQuery: {},
 
         /** راه‌اندازی (از init() ویرایشگر، فقط در حالت نسخه‌ی ۲). */
         _initCanvasV2() {
             window.pbCanvasBridge = this._canvasBridge();
             this.$watch('config', () => {
                 this._canvasIndex = null;
-                this._canvasPlaceInserted();
                 clearTimeout(this._canvasTimer);
                 this._canvasTimer = setTimeout(() => this._canvasSync(), 60);
             });
@@ -47,30 +47,12 @@ export function canvasV2Mixin() {
             // انتخاب‌گر ساختار کانتینر تازه (همان activeStructurePickerId کانواس قدیمی)
             this.$watch('activeStructurePickerId', () => { this._canvasIndex = null; this._canvasAgent()?.refresh(); });
             this._canvasPickerLoop();
-            this.$watch('chooser.open', (open) => { if (!open) setTimeout(() => { this._canvasInsertBefore = null; }, 0); });
             const wrap = document.getElementById('pb-canvas-wrap');
             if (wrap) {
                 const measure = () => { this._canvasAvail = wrap.clientWidth; };
                 measure();
                 new ResizeObserver(measure).observe(wrap);
             }
-        },
-
-        /**
-         * دکمه‌ی «+» بخش (افزودن کانتینر قبل): کانتینرِ تازه‌ی انتخاب‌گر ساختار سراسری را از
-         * ته صفحه به قبل از بخش هدف می‌برد.
-         */
-        _canvasPlaceInserted() {
-            const ib = this._canvasInsertBefore;
-            const list = this.config.containers;
-            if (!ib || list.length !== ib.count + 1) return;
-            this._canvasInsertBefore = null;
-            const added = list[list.length - 1];
-            const at = list.findIndex((c) => c.id === ib.id);
-            if (at < 0 || added.id === ib.id) return;
-            list.splice(list.length - 1, 1);
-            list.splice(at, 0, added);
-            this.saveHistory('کانتینر افزوده‌شده');
         },
 
         /**
@@ -84,34 +66,84 @@ export function canvasV2Mixin() {
         },
 
         /**
-         * جای انتخاب‌گر ساختار شناور را هر فریم با کادر واقعی کانتینر در iframe یکی می‌کند
-         * و ارتفاعش را به iframe می‌گوید تا همان‌قدر جا در صفحه باز شود.
+         * لایه‌های شناور ویرایشگر روی iframe را هر فریم با کادر واقعی‌شان در iframe یکی می‌کند و
+         * ارتفاعشان را به iframe می‌گوید تا همان‌قدر جا در صفحه باز شود:
+         *   - #pb-canvas-picker: انتخاب‌گر ساختار کانتینر تازه (روی .pb-ci همان کانتینر)؛
+         *   - #pb-canvas-addzone: ناحیه‌ی «+ کانتینر جدید» پایین صفحه (dropZoneStep)؛
+         *   - #pb-canvas-before: ناحیه‌ی «افزودن کانتینر قبل» دکمه‌ی «+» بخش (beforeCanvas).
+         * دو ناحیه‌ی آخر همان مراحل کانواس قدیمی را دارند: نوع چیدمان ← ۱۸ ساختار، ۶ در هر ردیف.
          */
         _canvasPickerLoop() {
             let lastH = -1;
             const tick = () => {
-                const el = document.getElementById('pb-canvas-picker');
                 const f = document.getElementById('pb-canvas-frame');
                 const wrap = document.getElementById('pb-canvas-wrap');
                 const agent = this._canvasAgent();
-                const id = agent && this._canvasBridgeObj ? this._canvasBridgeObj.pickerId() : null;
-                const r = id ? agent.rectOf(id) : null;
-                if (el && f && wrap && r) {
-                    const fr = f.getBoundingClientRect();
-                    const wr = wrap.getBoundingClientRect();
-                    const s = f.offsetWidth ? fr.width / f.offsetWidth : 1;
-                    el.style.display = 'block';
+                const picker = document.getElementById('pb-canvas-picker');
+                const zones = [
+                    ['end', document.getElementById('pb-canvas-addzone'), null],
+                    ['before', document.getElementById('pb-canvas-before'), this.beforeCanvas.show ? this.beforeCanvas.targetId : null],
+                ];
+                if (!f || !wrap || !agent) {
+                    if (picker) picker.style.display = 'none';
+                    zones.forEach(([, el]) => { if (el) el.style.display = 'none'; });
+                    requestAnimationFrame(tick);
+                    return;
+                }
+                const fr = f.getBoundingClientRect();
+                const wr = wrap.getBoundingClientRect();
+                const s = f.offsetWidth ? fr.width / f.offsetWidth : 1;
+                /** @param {HTMLElement} el @param {{left:number, top:number, width:number}} r کادر در مختصات iframe */
+                const put = (el, r) => {
                     el.style.left = (fr.left - wr.left + wrap.scrollLeft + r.left * s) + 'px';
                     el.style.top = (fr.top - wr.top + wrap.scrollTop + r.top * s) + 'px';
                     el.style.width = (r.width * s) + 'px';
-                    const h = Math.ceil(el.offsetHeight / s);
+                };
+
+                const id = this._canvasBridgeObj ? this._canvasBridgeObj.pickerId() : null;
+                const r = id ? agent.rectOf(id) : null;
+                // پاپ‌آپ باز در کانواس (روکش صفحه روی همه‌چیز): لایه‌های شناور روی کادرش نیفتند؛ جایشان در صفحه می‌ماند
+                const popup = !!(agent.popupOpen && agent.popupOpen());
+                if (picker && r) {
+                    picker.style.display = 'block';
+                    picker.style.visibility = popup ? 'hidden' : '';
+                    put(picker, r);
+                    const h = Math.ceil(picker.offsetHeight / s);
                     if (h !== lastH && h > 0) { lastH = h; agent.pickerHeight(h); }
-                } else if (el) {
-                    el.style.display = 'none';
+                } else if (picker) {
+                    picker.style.display = 'none';
                 }
+
+                zones.forEach(([name, el, target]) => {
+                    if (!el || (name === 'before' && !target)) {
+                        if (el) el.style.display = 'none';
+                        agent.zone(name, 0, null);
+                        return;
+                    }
+                    // اندازه‌گیری با عرض فریم قبل؛ اگر عرض عوض شود فریم بعد ارتفاع درست می‌شود
+                    el.style.display = 'block';
+                    const zr = agent.zone(name, el.offsetHeight / s, target);
+                    // کشوی باز «مگامنو» روی ناحیه ⇒ ناحیه پنهان (رها کردن به خود کشو برسد)
+                    const under = zr && agent.covered ? agent.covered({ ...zr, height: el.offsetHeight / s }) : false;
+                    if (zr) { put(el, zr); el.style.visibility = (popup || under) ? 'hidden' : ''; } else { el.style.visibility = 'hidden'; }
+                });
                 requestAnimationFrame(tick);
             };
             requestAnimationFrame(tick);
+        },
+
+        /**
+         * ویجتی که از پنل روی یکی از دو ناحیه‌ی «افزودن کانتینر» شناور رها شده (این دو روی iframe
+         * هستند، پس رها کردن به خود iframe نمی‌رسد) ⇒ همان شاخه‌های _canvasDropWidget.
+         * @param {DragEvent} e
+         * @param {string|null} beforeId  null ⇒ انتهای صفحه، وگرنه قبل از این بخش
+         */
+        canvasZoneDrop(e, beforeId) {
+            const type = e.dataTransfer ? e.dataTransfer.getData('text/widget') : '';
+            if (!type) return;
+            const at = beforeId ? this.config.containers.findIndex((c) => c.id === beforeId) : -1;
+            if (beforeId) this.closeBeforeCanvas();
+            this._canvasDropWidget(type, null, at < 0 ? null : at);
         },
 
         /** @returns {object|null} API داخل iframe (canvas-frame.js) */
@@ -134,19 +166,11 @@ export function canvasV2Mixin() {
             else if (bp === 'mobile') w = this.CANVAS_BREAKPOINTS.mobile;
             else w = Math.max(avail, this.CANVAS_BREAKPOINTS.tablet + 1);
             const scale = avail && w > avail ? avail / w : 1;
-            const h = scale < 1 ? `calc(${(100 / scale).toFixed(3)}%)` : '100%';
+            // الگوی آیتم حلقه: نوار یک‌خطی بالای iframe (#pb-canvas-loopbar، ۳۶px) از ارتفاع کم می‌شود
+            const bar = window.PB_CANVAS_LOOP_ITEM ? 36 : 0;
+            const h = scale < 1 ? `calc((100% - ${bar}px) * ${(1 / scale).toFixed(5)})` : `calc(100% - ${bar}px)`;
             return `display:block;border:0;background:#fff;width:${w}px;height:${h};margin:0 auto;`
                 + (scale < 1 ? `transform:scale(${scale.toFixed(4)});transform-origin:top center;margin-left:${((avail - w) / 2).toFixed(1)}px;` : '');
-        },
-
-        /** سوییچ کانواس قدیمی/جدید (بعد از ذخیره، با بارگذاری دوباره). */
-        async toggleCanvasMode() {
-            const next = this.canvasV2 ? 'v1' : 'v2';
-            if (this.isDirty) await this.save();
-            try { localStorage.setItem('pbCanvasMode', next); } catch (e) { /* حالت خصوصی */ }
-            const url = new URL(window.location.href);
-            url.searchParams.set('canvas', next);
-            window.location.href = url.toString();
         },
 
         /**
@@ -158,20 +182,27 @@ export function canvasV2Mixin() {
         _canvasNodeIndex() {
             if (this._canvasIndex) return this._canvasIndex;
             const map = new Map();
+            const parentOf = new Map();
             const walk = (list, depth, parent) => (list || []).reduce((max, n, i) => {
                 const kids = n.children || [];
                 const ct = n.type !== 'widget' && n.layout ? n.layout.containerType : null;
                 const isLoop = ct === 'loop-grid' || ct === 'loop-carousel';
                 const lg = n.loopGrid || {};
+                // پنل تب/آکاردئون/کاروسل (فرزند کانتینرِ یک ویجت تودرتو): جابه‌جا نمی‌شود، فقط محتوا می‌گیرد
+                const parentNode = parent ? parentOf.get(parent) : null;
                 const info = {
                     type: n.type, depth, parent, index: i,
+                    nested: n.type === 'widget' && Array.isArray(n.children) && n.children.length > 0,
+                    pane: !!parentNode && parentNode.type === 'widget',
                     empty: n.type !== 'widget' && (isLoop ? !lg.templatePageId : !kids.length),
-                    label: n.type === 'widget' ? this.widgetLabel(n) : '',
+                    // پاپ‌آپ/پنل کناری: جای‌نگه‌دار کانواس «پاپ‌آپ ‹ popup-1» (روی سایت در جریان صفحه چیزی نیست)
+                    label: n.type === 'widget' ? ((n.widget === 'popup' || n.widget === 'off-canvas') ? this.nestedItemTitle(n, 0) : this.widgetLabel(n)) : '',
                     loop: isLoop ? { kind: ct, templatePageId: lg.templatePageId || null, templateName: lg.templateName || '' } : null,
                     picker: n.type !== 'widget' && !isLoop && !kids.length && !n.structurePickerDismissed && n.id === this.activeStructurePickerId,
                     height: 0,
                 };
                 map.set(n.id, info);
+                parentOf.set(n.id, n);
                 if (kids.length) info.height = walk(kids, depth + 1, n.id) + 1;
                 return Math.max(max, info.height);
             }, 0);
@@ -192,6 +223,9 @@ export function canvasV2Mixin() {
 
             const containers = JSON.parse(JSON.stringify(this.config.containers));
             const order = containers.map((c) => c.id);
+            // نوشته (PostBuilderController): متن «ساده» (HTML خام، Support\PostContent) فقط با یک کانتینر ممکن است ⇒
+            // با تغییر تعداد بخش‌ها، بخشی که خودش عوض نشده هم باید بین «پوسته‌ی شفاف» و رندر کامل جابه‌جا شود.
+            if (window.PB_CANVAS_RERENDER_ON_COUNT && this._canvasOrder.length && order.length !== this._canvasOrder.length) force = true;
             const json = {};
             const changed = [];
             containers.forEach((c) => {
@@ -199,8 +233,9 @@ export function canvasV2Mixin() {
                 if (force || this._canvasRendered[c.id] !== json[c.id]) changed.push(c.id);
             });
             if (!changed.length) {
-                if (order.join('|') !== this._canvasOrder.join('|')) { agent.order(order); this._canvasOrder = order; }
-                return;
+                if (order.join('|') === this._canvasOrder.join('|')) return;
+                // الگوی آیتم حلقه: کارت‌های کناری (loopGhosts) هم ترتیب تازه را باید نشان دهند ⇒ رندر دوباره
+                if (!window.PB_CANVAS_LOOP_ITEM) { agent.order(order); this._canvasOrder = order; return; }
             }
 
             this._canvasBusy = true;
@@ -208,7 +243,7 @@ export function canvasV2Mixin() {
                 const res = await fetch(window.PB_CANVAS_RENDER_URL, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': this.csrf },
-                    body: JSON.stringify({ containers, sections: changed }),
+                    body: JSON.stringify({ containers, sections: changed, query: this.canvasQuery }),
                 });
                 if (!res.ok) throw new Error('HTTP ' + res.status);
                 const data = await res.json();
@@ -288,7 +323,7 @@ export function canvasV2Mixin() {
         _canvasCanMove(id, parentId) {
             const idx = this._canvasNodeIndex();
             const info = idx.get(id);
-            if (!info) return false;
+            if (!info || info.pane) return false;
             if (!parentId) return true;
             const p = idx.get(parentId);
             if (!p || p.type === 'widget' || p.loop) return false;
@@ -380,15 +415,16 @@ export function canvasV2Mixin() {
                     if (!self.selected || self.selected.id !== id) self.selectContainer(id);
                 },
                 settings(id) { closeMenus(); self.openHandleSettings(id); },
+                /** کلیک روی جای‌نگه‌دار پاپ‌آپ/پنل کناری در کانواس آن را باز کرد ⇒ «Editing Mode» پنل دوباره روشن */
+                popupShown(id) { if (self.selected && self.selected.id === id) self.offCanvasEditing = true; },
                 remove(id) { closeMenus(); self.deleteContainer(id); },
                 addBefore(id) {
-                    // همان انتخاب‌گر ساختار سراسری نوار بالا (کد قفل‌شده دست نخورده)؛ کانتینری که
-                    // می‌سازد ته صفحه اضافه می‌شود و _canvasPlaceInserted آن را قبل از این بخش می‌برد.
+                    // همان ناحیه‌ی «افزودن کانتینر قبل» کانواس قدیمی (beforeCanvas) — شناور بالای
+                    // همین بخش (#pb-canvas-before)، نه پنجره‌ی سراسری نوار بالا
                     closeMenus();
-                    self._canvasInsertBefore = { id, count: self.config.containers.length };
-                    self.openContainerChooser();
+                    self.dropZoneReset();
+                    self.openBeforeCanvas(id);
                 },
-                addSection() { closeMenus(); self.openContainerChooser(); },
                 addWidgetTo(id) {
                     closeMenus();
                     self.selectContainer(id);
@@ -402,6 +438,20 @@ export function canvasV2Mixin() {
                     else self.openContextMenu(ev, id);
                 },
                 dropWidget(type, parentId, index) { self._canvasDropWidget(type, parentId, index); },
+                /**
+                 * کلیک روی «فیلتر طبقه‌بندی» در کانواس (public/js/artmentor/taxonomy-filter.js): بخش‌هایی که شبکه‌ی هدف
+                 * یا یک فیلتر دارند با پارامترهای تازه دوباره از سرور می‌آیند (سایت همین کار را با AJAX شبکه می‌کند).
+                 * @param {Object<string,string>} query  همه‌ی پارامترهای pbf-* آدرس
+                 * @param {string} gridId
+                 */
+                filterQuery(query, gridId) {
+                    self.canvasQuery = (query && typeof query === 'object') ? { ...query } : {};
+                    Object.keys(self._canvasRendered).forEach((id) => {
+                        const j = self._canvasRendered[id] || '';
+                        if (j.includes('"taxonomy-filter"') || (gridId && j.includes(JSON.stringify(String(gridId))))) delete self._canvasRendered[id];
+                    });
+                    self._canvasSync();
+                },
                 keydown(e) {
                     const ev = new KeyboardEvent('keydown', {
                         key: e.key, code: e.code, ctrlKey: e.ctrlKey, metaKey: e.metaKey, shiftKey: e.shiftKey, altKey: e.altKey,

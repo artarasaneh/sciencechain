@@ -8,7 +8,14 @@
                'content.style.header.padding')؛ شیء مقصد باید شکل
                {top,right,bottom,left,unit,linked} داشته باشه.
       $label — متن لیبل (مثلاً «فاصله داخلی»)
+    اختیاری:
+      $keys  — نام چهار کلید به ترتیب بالا/راست/پایین/چپ (پیش‌فرض top/right/bottom/left)؛ مثلاً
+               ['tl','tr','br','bl'] برای «حاشیه گرد» که داده‌اش شکل گوشه‌ها را دارد (پنل کناری، ۲۰۲۶-۱۲-۰۹)
+      $units — واحدهای دراپ‌داون (پیش‌فرض px، %، em، rem) — فقط واحدهایی که رندرر واقعاً می‌پذیرد
 --}}
+@php
+    [$k1, $k2, $k3, $k4] = $keys ?? ['top', 'right', 'bottom', 'left'];
+@endphp
 <div class="pb-field">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
         <div style="display:flex;align-items:center;gap:4px">
@@ -28,16 +35,16 @@
                 :value="getResponsiveField(selected, '{{ $path }}').unit"
                 @change="setResponsiveField(selected, '{{ $path }}', {...getResponsiveField(selected, '{{ $path }}'), unit: $event.target.value})"
                 style="width:auto;padding:2px 4px;font-size:11px;height:24px">
-            <option>px</option><option>%</option><option>em</option><option>rem</option>
+            @foreach ($units ?? ['px', '%', 'em', 'rem'] as $u)<option>{{ $u }}</option>@endforeach
         </select>
     </div>
     <div style="display:flex;align-items:center;gap:6px">
         <div class="pb-4-grid" style="flex:1">
-            @foreach ([['بالا','top'],['راست','right'],['پایین','bottom'],['چپ','left']] as [$sideLabel, $sideKey])
+            @foreach ([['بالا',$k1],['راست',$k2],['پایین',$k3],['چپ',$k4]] as [$sideLabel, $sideKey])
                 <input type="number" class="pb-input" title="{{ $sideLabel }}"
                        :value="getResponsiveField(selected, '{{ $path }}').{{ $sideKey }}"
                        @input="const cur=getResponsiveField(selected, '{{ $path }}'); const v=$event.target.value===''?'':+$event.target.value;
-                               const upd = cur.linked ? {...cur, top:v, right:v, bottom:v, left:v} : {...cur, {{ $sideKey }}: v};
+                               const upd = cur.linked ? {...cur, {{ $k1 }}:v, {{ $k2 }}:v, {{ $k3 }}:v, {{ $k4 }}:v} : {...cur, {{ $sideKey }}: v};
                                setResponsiveField(selected, '{{ $path }}', upd)">
             @endforeach
         </div>

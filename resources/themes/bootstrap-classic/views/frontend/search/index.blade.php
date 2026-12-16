@@ -23,13 +23,36 @@
     <div class="{{ $bsSbc['main'] }} bs-sbl-main">
     <form action="{{ route('search') }}" method="GET" class="d-flex gap-2 mb-4">
         <input type="search" name="q" class="form-control" placeholder="عبارت جستجو..." value="{{ $keyword }}" minlength="2">
+        {{-- دامنه‌ی ویجت «جستجو»ی آرت‌منتور (همه/محصولات/برگه‌ها/…) با جستجوی دوباره از همین صفحه حفظ می‌شود --}}
+        @if(!empty($scopeToken))<input type="hidden" name="pbs" value="{{ $scopeToken }}">@endif
         <button type="submit" class="btn btn-primary">جستجو</button>
     </form>
 
-    @if($posts === null)
+    @php $bsSrList = ($results ?? null) ?? $posts; @endphp
+    @if($bsSrList === null)
         <div class="alert alert-light border text-center py-4">حداقل ۲ حرف برای جستجو وارد کنید.</div>
-    @elseif($posts->isEmpty())
+    @elseif($bsSrList->isEmpty())
         <div class="alert alert-light border text-center py-4" style="overflow-wrap:break-word;word-break:break-word;">نتیجه‌ای برای «{{ $keyword }}» یافت نشد.</div>
+    @elseif(!empty($results))
+        {{-- فرم ویجت «جستجو»ی آرت‌منتور: همان رکوردهای نتایج زنده‌ی ویجت (نوشته/محصول/برگه/پروژه) --}}
+        <p class="text-muted small mb-3">{{ $results->total() }} نتیجه یافت شد</p>
+        <div class="list-group">
+            @foreach($results as $item)
+                <a href="{{ $item['url'] }}" class="list-group-item list-group-item-action">
+                    <div class="d-flex align-items-start justify-content-between gap-2 mb-1">
+                        <h2 class="h6 mb-0">{!! \App\Http\Controllers\Front\SearchController::highlight($item['title'], $keyword) !!}</h2>
+                        @if($item['label'] !== '')<span class="badge text-bg-light border fw-normal flex-shrink-0">{{ $item['label'] }}</span>@endif
+                    </div>
+                    @if($item['excerpt'] !== '')
+                        <p class="small text-muted mb-1">{!! \App\Http\Controllers\Front\SearchController::highlight(\Illuminate\Support\Str::limit($item['excerpt'], 140), $keyword) !!}</p>
+                    @endif
+                    @if($item['meta'] !== '')<span class="small text-muted">{{ $item['meta'] }}</span>@endif
+                </a>
+            @endforeach
+        </div>
+        <div class="mt-4">
+            {{ $results->links('pagination::bootstrap-5') }}
+        </div>
     @else
         <p class="text-muted small mb-3">{{ $posts->total() }} نتیجه یافت شد</p>
         <div class="list-group">

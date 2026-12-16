@@ -88,7 +88,8 @@ file is included.
 
 Brand icons (Font Awesome "brands", MDI brand glyphs, Tabler brand glyphs) depict
 trademarks that belong to their owners. They are included only so site owners can
-link to their own profiles on those services; no endorsement is implied.
+link to their own profiles on those services, or let visitors share a page to them
+(ArtMentor "Share Buttons"); no endorsement is implied.
 
 ## 5. PHP packages (Composer, `vendor/`)
 

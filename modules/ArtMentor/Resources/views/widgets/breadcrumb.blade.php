@@ -8,6 +8,9 @@
 
     خروجی عیناً همان ساختار قبلی است (nav.ar-crumbs > ol > li) تا CSS موجود دست نخورد.
     منبع مسیر: App\Support\SeoSchema::crumbs() — همان آرایه‌ای که BreadcrumbList از آن ساخته می‌شود.
+    ۲۰۲۶-۱۲-۰۸: «ظاهر پیش‌فرض» (content.styled) ⇒ کلاس ar-crumbs--styled با CSS پایه در runtime.css (افقی، جداکننده‌ی «/»).
+    تا امروز این ویجت هیچ CSS پایه‌ای نداشت و ظاهرش فقط از CSS سفارشی برگه می‌آمد (بدون آن فهرست عمودی شماره‌دار)؛
+    ویجت‌های ذخیره‌شده‌ی قبلی این کلید را ندارند ⇒ ظاهر سایت‌های فعلی دست نمی‌خورد. ویجت تازه روشن است.
 --}}
 @php
     $c = $content ?? [];
@@ -39,4 +42,4 @@
         array_pop($pbBcItems);
     }
 @endphp
-<nav class="ar-crumbs" aria-label="مسیر راهنما"><ol>@foreach($pbBcItems as $pbBcI => $pbBcIt)@php($pbBcLast = $pbBcI === count($pbBcItems) - 1)<li{!! $pbBcLast && count($pbBcItems) > 1 ? ' aria-current="page"' : '' !!}>@if($pbBcIt[1] && ! $pbBcLast)<a href="{{ $pbBcIt[1] }}" title="{{ $pbBcIt[0] }}">{{ $pbBcIt[0] }}</a>@else{{ $pbBcIt[0] }}@endif</li>@endforeach</ol></nav>
+<nav class="ar-crumbs{{ !empty($c['styled']) ? ' ar-crumbs--styled' : '' }}" aria-label="مسیر راهنما"><ol>@foreach($pbBcItems as $pbBcI => $pbBcIt)@php($pbBcLast = $pbBcI === count($pbBcItems) - 1)<li{!! $pbBcLast && count($pbBcItems) > 1 ? ' aria-current="page"' : '' !!}>@if($pbBcIt[1] && ! $pbBcLast)<a href="{{ $pbBcIt[1] }}" title="{{ $pbBcIt[0] }}">{{ $pbBcIt[0] }}</a>@else{{ $pbBcIt[0] }}@endif</li>@endforeach</ol></nav>

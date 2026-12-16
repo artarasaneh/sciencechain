@@ -1,7 +1,6 @@
 <?php
 
 use App\Models\Module;
-use App\Models\Post;
 use App\Models\User;
 use App\Modules\ModuleManager;
 use Illuminate\Support\Facades\Cache;
@@ -28,7 +27,7 @@ beforeEach(function () {
         $this->artisan('migrate', ['--path' => 'modules/Shop/Database/Migrations', '--force' => true]);
     }
 
-    // route('shop.show', ...) داخل pbRenderProductsGridWidgetInner() لازم است؛
+    // route('shop.show', ...) داخل pbRenderProductCard() لازم است؛
     // مسیر واقعی ماژول Shop (آخرین fallback با پیشوند قابل‌تنظیم از تنظیمات
     // «پیوندهای یکتا») در محیط تست SQLite/RefreshDatabase قابل‌اعتماد رجیستر
     // نمی‌شود (مال خودِ زیرساخت تست است، نه این باگ‌فیکس) — یک مسیر هم‌نام
@@ -46,19 +45,12 @@ beforeEach(function () {
 });
 
 /**
- * باگ باز «data-driven widgets در canvas placeholder نشان می‌دهند» (CLAUDE.md،
- * اولویت بالا) — ویجت‌های «شبکه مطالب» (posts-grid)، «لیست مطالب» (posts-list)،
- * و «شبکه محصولات» (products-grid) در کانواس آرت‌منتور به‌جای دیتای واقعی
- * دیتابیس، کارت‌های ساختگی («عنوان مطلب نمونه»/«نام محصول») نشان می‌دادن.
+ * باگ باز «data-driven widgets در canvas placeholder نشان می‌دهند» (CLAUDE.md، اولویت بالا) — ویجت‌های
+ * داده‌محور در کانواس به‌جای دیتای واقعی، کارت ساختگی («نام محصول») نشان می‌دادند.
  *
- * رفع (۲۰۲۶-۱۰-۱۸، canvas-live-parity — عیناً الگوی قبلاً پیاده‌شده برای
- * ویجت‌های products/products-pro/product-categories/cart-menu): منطق رندر هر
- * سه ویجت از switch اصلی pbRenderWidget() به توابع مستقل pbRenderPostsGridInner()/
- * pbRenderPostsListInner()/pbRenderProductsGridWidgetInner() در
- * _render_functions.blade.php منتقل شد؛ همین توابع هم از سایت منتشرشده هم از
- * ۳ endpoint جدید پیش‌نمایش کانواس (postsGridPreview/postsListPreview/
- * productsGridWidgetPreview در PageBuilderController) صدا زده می‌شن — یعنی
- * این دو مسیر دیگه هیچ‌وقت نمی‌تونن واگرا بشن.
+ * رفع (۲۰۲۶-۱۰-۱۸، canvas-live-parity): رندر هر ویجت در یک تابع مستقل در _render_functions.blade.php است
+ * که هم سایت منتشرشده هم endpoint پیش‌نمایش کانواس صدا می‌زنند. از ۲۰۲۶-۱۲-۰۸ «شبکه محصولات» و «محصولات
+ * حرفه‌ای» در «محصولات» ادغام شدند (ArtMentorWidgetMergeTest) ⇒ این تست‌ها روی همان endpoint «محصولات» است.
  */
 function admwActingAdmin($test): void
 {
@@ -68,50 +60,7 @@ function admwActingAdmin($test): void
     $test->actingAs($admin);
 }
 
-function admwCreatePublishedPost(string $title): Post
-{
-    $user = User::first() ?? User::factory()->create();
-
-    return Post::create([
-        'user_id'      => $user->id,
-        'title'        => $title,
-        'slug'         => 'admw-post-' . uniqid(),
-        'content'      => '<p>محتوای تست</p>',
-        'status'       => 'published',
-        'published_at' => now()->subDay(),
-    ]);
-}
-
-test('postsGridPreview returns the real DB post title, not the old canvas placeholder text', function () {
-    admwActingAdmin($this);
-    admwCreatePublishedPost('عنوانِ واقعیِ تستِ شبکه‌ی مطالب');
-
-    $res = $this->postJson('/api/builder/posts-grid-preview', [
-        'content'  => ['count' => 6, 'columns' => 3],
-        'widgetId' => 'w_test',
-    ])->assertOk();
-
-    $html = $res->json('html');
-    expect($html)->toContain('عنوانِ واقعیِ تستِ شبکه‌ی مطالب')
-        ->and($html)->not->toContain('عنوان مطلب نمونه')
-        ->and($html)->not->toContain('داده از پایگاه داده بارگذاری می‌شود');
-});
-
-test('postsListPreview returns the real DB post title, not the old canvas placeholder text', function () {
-    admwActingAdmin($this);
-    admwCreatePublishedPost('عنوانِ واقعیِ تستِ لیست‌مطالب');
-
-    $res = $this->postJson('/api/builder/posts-list-preview', [
-        'content'  => ['count' => 5],
-        'widgetId' => 'w_test_list',
-    ])->assertOk();
-
-    $html = $res->json('html');
-    expect($html)->toContain('عنوانِ واقعیِ تستِ لیست‌مطالب')
-        ->and($html)->not->toContain('عنوان مطلب نمونه');
-});
-
-test('productsGridWidgetPreview returns the real DB product title and price, not the old canvas placeholder text', function () {
+test('productsPreview returns the real DB product title and price, not a canvas placeholder', function () {
     admwActingAdmin($this);
     Product::create([
         'title'  => 'محصولِ واقعیِ تستِ شبکه‌محصولات',
@@ -120,36 +69,37 @@ test('productsGridWidgetPreview returns the real DB product title and price, not
         'status' => 'published',
     ]);
 
-    $res = $this->postJson('/api/builder/products-grid-preview', [
-        'content'  => ['count' => 8, 'columns' => 4],
+    $res = $this->postJson('/api/builder/products-preview', [
+        'content'  => ['columns' => 4, 'rows' => 2, 'querySource' => 'latest'],
         'widgetId' => 'w_test_prod',
     ])->assertOk();
 
     $html = $res->json('html');
     expect($html)->toContain('محصولِ واقعیِ تستِ شبکه‌محصولات')
-        ->and($html)->toContain('777,000')
+        // قیمت با ارقام فارسی (App\Support\Price، ۲۰۲۶-۱۲-۰۸)
+        ->and($html)->toContain('۷۷۷٬۰۰۰')
         ->and($html)->not->toContain('نام محصول')
         ->and($html)->not->toContain('۱۵۰,۰۰۰');
 });
 
-test('all three canvas preview endpoints require admin auth', function () {
+test('the canvas preview endpoint requires admin auth', function () {
     // درخواست JSON بدون لاگین از میدل‌ور auth وب‌استاندارد ۴۰۱ می‌گیرد (نه ریدایرکت).
-    $this->postJson('/api/builder/posts-grid-preview', ['content' => []])->assertUnauthorized();
-    $this->postJson('/api/builder/posts-list-preview', ['content' => []])->assertUnauthorized();
-    $this->postJson('/api/builder/products-grid-preview', ['content' => []])->assertUnauthorized();
+    $this->postJson('/api/builder/products-preview', ['content' => []])->assertUnauthorized();
+});
+
+test('the merged products widgets no longer have their own preview endpoints', function () {
+    expect(\Illuminate\Support\Facades\Route::has('builder.products-grid.preview'))->toBeFalse()
+        ->and(\Illuminate\Support\Facades\Route::has('builder.products-pro.preview'))->toBeFalse()
+        ->and(\Illuminate\Support\Facades\Route::has('builder.products.preview'))->toBeTrue();
 });
 
 /**
- * اثبات «بدون تغییر رندر سایت» — چون pbRenderPostsGridInner()/
- * pbRenderPostsListInner()/pbRenderProductsGridWidgetInner() دقیقاً همون
- * توابعی هستن که سایت منتشرشده (pbRenderWidget()'s switch) هم صدا می‌زنه،
- * همین تست‌های بالا خودشون اثبات سایت منتشرشده هم هستن — نه یک
- * reimplementation جدا که ممکنه واگرا بشه.
+ * اثبات «بدون تغییر رندر سایت» — pbRenderProductsGridInner() همان تابعی است که سایت منتشرشده
+ * (pbRenderWidget()'s switch) هم صدا می‌زند، پس تست‌های بالا خودشان اثبات سایت منتشرشده هم هستند.
  */
 test('the shared render functions are the single source for both canvas preview and the published site', function () {
     view('artmentor::partials._render_functions')->render();
 
-    expect(function_exists('pbRenderPostsGridInner'))->toBeTrue()
-        ->and(function_exists('pbRenderPostsListInner'))->toBeTrue()
-        ->and(function_exists('pbRenderProductsGridWidgetInner'))->toBeTrue();
+    expect(function_exists('pbRenderProductsGridInner'))->toBeTrue()
+        ->and(function_exists('pbRenderProductsGridWidgetInner'))->toBeFalse();
 });

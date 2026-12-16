@@ -23,6 +23,13 @@ class CacheGuestPages
             return $next($request);
         }
 
+        // 🐛 ۲۰۲۶-۱۲-۰۹: بازدیدکننده‌ای که از یک فرم برگشته (پیام فلش، خطای اعتبارسنجی،
+        // ورودی قبلی) نباید نسخه‌ی کش‌شده را ببیند — آن نسخه پیامش را ندارد. روی سایت زنده
+        // «فراموشی رمز» بعد از ارسال همان فرم خالی را نشان می‌داد، بی هیچ پیام موفق یا خطا.
+        if ($this->carriesFlash($request)) {
+            return $next($request);
+        }
+
         $cached = PageCache::get($request);
         if ($cached !== null) {
             return new Response($cached, 200, [
@@ -61,8 +68,7 @@ class CacheGuestPages
         if (! $response instanceof \Illuminate\Http\Response) {
             return false; // استریم/دانلود: محتوا در حافظه نیست
         }
-        $session = request()->hasSession() ? request()->session() : null;
-        if ($session && ($session->getOldInput() !== [] || $session->get('errors') || $session->has('success') || $session->has('error') || $session->has('status'))) {
+        if ($this->carriesFlash(request())) {
             return false;
         }
         foreach ($response->headers->getCookies() as $cookie) {
@@ -72,5 +78,22 @@ class CacheGuestPages
         }
 
         return true;
+    }
+
+    /**
+     * سشنِ این درخواست داده‌ی فلش دارد (هر کلیدی که درخواست قبلی flash کرده، به‌علاوه‌ی
+     * کلیدهای رایج برای اطمینان)؟ چنین صفحه‌ای مال همین یک بازدیدکننده است: نه از کش سرو
+     * می‌شود، نه در کش ذخیره.
+     */
+    private function carriesFlash(Request $request): bool
+    {
+        if (! $request->hasSession()) {
+            return false;
+        }
+        $session = $request->session();
+
+        return $session->get('_flash.old', []) !== []
+            || $session->getOldInput() !== []
+            || $session->has('errors') || $session->has('success') || $session->has('error') || $session->has('status');
     }
 }

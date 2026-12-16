@@ -86,7 +86,7 @@ class WalletService
 
             if ($wallet->balance < $amount) {
                 throw new \RuntimeException(
-                    "موجودی کافی نیست. موجودی فعلی: " . number_format($wallet->balance) . " تومان"
+                    "موجودی کافی نیست. موجودی فعلی: " . \App\Support\Price::number($wallet->balance) . " تومان"
                 );
             }
 

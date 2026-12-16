@@ -61,7 +61,7 @@ it('labels the order and payment mails with the shop unit', function (string $co
     $order = sclOrder();
 
     foreach ([(new OrderPlacedMail($order))->render(), (new PaymentSuccessfulMail($order->payment))->render()] as $html) {
-        expect($html)->toContain("123,450 {$unit}")->not->toContain("123,450 {$wrong}");
+        expect($html)->toContain("۱۲۳٬۴۵۰ {$unit}")->not->toContain("۱۲۳٬۴۵۰ {$wrong}");
     }
 })->with([
     'toman shop' => ['IRT', 'تومان', 'ریال'],
@@ -76,7 +76,7 @@ it('labels the invoice with the shop unit', function () {
         'order' => $order, 'shopName' => 'ArtaCMS', 'shopAddress' => '', 'shopPhone' => '', 'shopLogo' => '',
     ])->render();
 
-    expect($html)->toContain('قیمت واحد (تومان)')->toContain('جمع (تومان)')->toContain('123,450 تومان')
+    expect($html)->toContain('قیمت واحد (تومان)')->toContain('جمع (تومان)')->toContain('۱۲۳٬۴۵۰ تومان')
         ->not->toContain('ریال');
 });
 

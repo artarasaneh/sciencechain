@@ -19,7 +19,7 @@
                 <div class="card-body d-flex justify-content-between align-items-center">
                     <div>
                         <div class="small opacity-75">موجودی فعلی</div>
-                        <div class="fs-3 fw-bold">{{ number_format($wallet->balance) }} تومان</div>
+                        <div class="fs-3 fw-bold">{{ \App\Support\Price::number($wallet->balance) }} تومان</div>
                     </div>
                     <a href="{{ route('shop.account.wallet.charge') }}" class="btn btn-light">شارژ کیف پول</a>
                 </div>
@@ -40,9 +40,9 @@
                                     <tr>
                                         <td>{{ $tx->description }}</td>
                                         <td class="{{ $tx->type === 'credit' ? 'text-success' : 'text-danger' }}">
-                                            {{ $tx->type === 'credit' ? '+' : '-' }}{{ number_format($tx->amount) }} تومان
+                                            {{ $tx->type === 'credit' ? '+' : '-' }}{{ \App\Support\Price::number($tx->amount) }} تومان
                                         </td>
-                                        <td>{{ number_format($tx->balance_after) }} تومان</td>
+                                        <td>{{ \App\Support\Price::number($tx->balance_after) }} تومان</td>
                                         <td class="small bs-muted">{{ \Illuminate\Support\Carbon::parse($tx->created_at)->format('Y/m/d H:i') }}</td>
                                     </tr>
                                 @endforeach

@@ -290,7 +290,7 @@
             <div id="bsFreeShipBar" class="alert alert-success py-2 mb-3" @if(!($bsFreeShipOn && $bsFreeShipMin)) style="display:none" @endif>
                 <i class="fa-solid fa-truck-fast me-1"></i>
                 <span data-bs-freeship-title>{{ $bsFreeShipTitle }}</span>
-                <span>برای خرید بالای <strong>{{ number_format((int) $bsFreeShipMin) }}</strong> تومان</span>
+                <span>برای خرید بالای <strong>{{ \App\Support\Price::number((int) $bsFreeShipMin) }}</strong> تومان</span>
             </div>
 
             {{-- متحرک فروش --}}
@@ -408,7 +408,7 @@
                                         @php $bsCardSale = $product->compare_price > $product->price; @endphp
                                         <span class="fw-bold bs-price-cur {{ $bsCardSale ? 'bs-arch-sale-price' : 'bs-arch-price' }}">{{ $product->formatted_price }}</span>
                                         @if($bsCardSale)
-                                            <span class="text-decoration-line-through small bs-price-old bs-arch-price">{{ number_format($product->compare_price) }}</span>
+                                            <span class="text-decoration-line-through small bs-price-old bs-arch-price">{{ \App\Support\Price::number($product->compare_price) }}</span>
                                         @endif
                                     </div>
                                     <div class="mt-3">

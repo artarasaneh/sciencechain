@@ -17,11 +17,24 @@
     $pbCat = (($loopRecord['source'] ?? '') === 'post-categories') ? ($loopRecord['model'] ?? null) : null;
     // ۲۰۲۶-۱۱-۱۰ (سئو، کنیبالیزیشن): توضیح دسته فقط روی صفحه‌ی ۱ — صفحه‌ی ۲+ همان مقاله‌ی توضیح را تکرار می‌کرد
     $pbCatPaged = $pbCat && \App\Support\ArchiveSeo::currentPage() >= 2;
+    // ۲۰۲۶-۱۲-۰۸ — «قالب تک‌محصول»: توضیحات کامل محصول، یا با «محتوای محصول = توضیح کوتاه» همان خلاصه‌ی کنار
+    // قیمت (هم‌ارز ویجت‌های Product Content / Short Description؛ یک ویجت به‌جای دو ویجت تکراری).
+    $pbProd = (($loopRecord['source'] ?? '') === 'products') ? ($loopRecord['model'] ?? null) : null;
+    $pbProdHtml = $pbProd ? (string) ((($content['productField'] ?? 'description') === 'short') ? $pbProd->short_description : $pbProd->description) : '';
+    // توضیح کوتاه در فرم محصول متن ساده است ⇒ سطرها حفظ می‌شوند؛ HTML (اگر دارد) همان‌طور می‌ماند
+    if ($pbProd && ($content['productField'] ?? '') === 'short' && $pbProdHtml === strip_tags($pbProdHtml)) {
+        // margin:0 ⇒ فاصله‌ی زیر خلاصه فقط همان «فاصله‌ی بیرونی» ویجت است (حاشیه‌ی پیش‌فرض <p> قالب ۱۶px اضافه می‌کرد)
+        $pbProdHtml = '<p style="margin:0">' . nl2br(e(trim($pbProdHtml))) . '</p>';
+    }
     $sample = '<p>این متن نمونه است؛ روی سایت، متن کامل هر نوشته همین‌جا نمایش داده می‌شود.</p>'
         . '<h2>یک زیرعنوان نمونه</h2><p>پاراگراف دوم برای دیدن فاصله‌ها و رنگ متن.</p>'
         . '<ul><li>بند اول فهرست</li><li>بند دوم فهرست</li></ul><blockquote>یک نقل‌قول نمونه.</blockquote>';
 @endphp
-@if($pbCat)
+@if($pbProd)
+    @if(trim(strip_tags($pbProdHtml, '<img><iframe><video>')) !== '')
+        <div class="pb-post-content">{!! \App\Support\ContentImages::optimize($pbProdHtml) !!}</div>
+    @endif
+@elseif($pbCat)
     @if(! $pbCatPaged && trim(strip_tags((string) $pbCat->description, '<img><iframe><video>')) !== '')
         <div class="pb-post-content">{!! \App\Support\ContentImages::optimize($pbCat->description) !!}</div>
     @endif

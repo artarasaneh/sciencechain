@@ -88,14 +88,13 @@ test('a large image gets WebP srcset plus real width/height, and the LCP one get
         ->toContain('480w')->toContain('768w')
         ->not->toContain('1280w'); // عرضی بزرگ‌تر/مساوی خودِ فایل بی‌معنی است
 
-    // نسخه‌ها واقعاً روی دیسک ساخته شده‌اند و از اصل کوچک‌ترند
-    foreach (ResponsiveImage::WIDTHS as $w) {
-        if ($w >= 1280) {
-            continue;
-        }
-        $files = Storage::disk('public')->files('rs/' . $w);
-        expect($files)->not->toBeEmpty();
-        expect(Storage::disk('public')->size($files[0]))->toBeLessThan(Storage::disk('public')->size($rel));
+    // همان نسخه‌هایی را که برای این تصویر سرو می‌شوند بررسی کن.
+    $disk = Storage::disk('public');
+    foreach (explode(', ', ResponsiveImage::srcset($rel)) as $candidate) {
+        [$url] = explode(' ', $candidate, 2);
+        $file = substr((string) parse_url($url, PHP_URL_PATH), strlen('/storage/'));
+        expect($disk->exists($file))->toBeTrue();
+        expect($disk->size($file))->toBeLessThan($disk->size($rel));
     }
 
     // تصویر غیر‌اولویت‌دار lazy می‌شود
@@ -156,6 +155,26 @@ test('admin paths, POST and unknown query strings are never cached', function ()
     expect(PageCache::cacheable(\Illuminate\Http\Request::create('/site-speed?preview=1')))->toBeFalse();
     expect(PageCache::cacheable(\Illuminate\Http\Request::create('/site-speed?page=2')))->toBeTrue();
     expect(PageCache::cacheable(\Illuminate\Http\Request::create('/site-speed', 'POST')))->toBeFalse();
+});
+
+test('password reset pages are never cached', function () {
+    expect(PageCache::cacheable(\Illuminate\Http\Request::create('/forgot-password')))->toBeFalse()
+        ->and(PageCache::cacheable(\Illuminate\Http\Request::create('/reset-password/abc')))->toBeFalse();
+});
+
+test('a visitor coming back from a form sees its flash message, not the cached page', function () {
+    psPost();
+
+    $this->get('/site-speed')->assertHeader('X-Arta-Page-Cache', 'miss');
+    $this->get('/site-speed')->assertHeader('X-Arta-Page-Cache', 'hit');
+
+    // همان چیزی که back()->with('status', …) در درخواست قبلی گذاشته است
+    $this->withSession(['status' => 'لینک ارسال شد', '_flash' => ['old' => ['status'], 'new' => []]])
+        ->get('/site-speed')->assertOk()->assertHeaderMissing('X-Arta-Page-Cache');
+
+    // و پاسخ آن درخواست هم در کش ننشسته: بازدیدکننده‌ی بعدی همان نسخه‌ی تمیز را می‌گیرد
+    $this->flushSession();
+    $this->get('/site-speed')->assertHeader('X-Arta-Page-Cache', 'hit');
 });
 
 test('a logged-in visitor never gets a cached page', function () {

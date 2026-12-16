@@ -1,0 +1,49 @@
+/* ویجت «فیلتر طبقه‌بندی» آرت‌منتور (taxonomy-filter) — ۲۰۲۶-۱۲-۰۹. کد خودمان (هیچ CSS المنتور).
+   رندرر: modules/ArtMentor/Resources/views/widgets/taxonomy-filter.blade.php — جهت/تراز/اسکرول، فاصله، رنگ‌ها و قاب
+   هر نمونه را همان رندرر با شناسه‌ی نمونه می‌نویسد؛ این‌جا فقط ظاهر پایه (مثل فیلم پنل کاربر: متن ساده، ردیف وسط‌چین،
+   مورد فعال پررنگ). */
+
+.pb-tf {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    scrollbar-width: thin;
+}
+
+.pb-tf .pb-tf__item {
+    appearance: none;
+    -webkit-appearance: none;
+    flex: 0 0 auto;
+    margin: 0;
+    padding: 8px 16px;
+    border: 0 solid transparent;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    color: inherit;
+    font: inherit;
+    line-height: 1.5;
+    text-align: center;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color .2s, background-color .2s, border-color .2s, box-shadow .2s;
+}
+.pb-tf .pb-tf__item[aria-pressed="true"] { font-weight: 700; }
+.pb-tf .pb-tf__item:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+
+/* شبکه‌ی در حال بارگذاری (taxonomy-filter.js) */
+[data-pb-tf-loading] { opacity: .5; transition: opacity .15s; pointer-events: none; }
+
+/* تنظیم‌نشده: روی سایت هیچ، در کانواس ویرایشگر یک یادداشت انتخاب‌شدنی (ابزار ویرایشگر ⇒ با «ابزار خاموش» پنهان) */
+.pb-tf-note { display: none; }
+html.pb-canvas:not(.pb-canvas-chrome-off) .pb-tf-note {
+    display: block;
+    padding: 16px;
+    border: 1px dashed #d0d5dd;
+    border-radius: 8px;
+    color: #667085;
+    font-size: 13px;
+    text-align: center;
+}

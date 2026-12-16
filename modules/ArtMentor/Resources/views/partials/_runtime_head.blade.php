@@ -38,5 +38,7 @@
     })();
   </script>
   <link rel="stylesheet" id="pb-runtime-css" href="{{ \App\Support\BuilderRuntime::asset('css/artmentor/runtime.css') }}">
+  {{-- ویجت‌های تودرتو (تب‌بندی/آکاردئون/کاروسل، ۲۰۲۶-۱۲-۰۸) — چیدمان پایه؛ رنگ/فاصله‌ی هر نمونه در <style> خودش --}}
+  <link rel="stylesheet" href="{{ \App\Support\BuilderRuntime::asset('css/artmentor/nested.css') }}">
   {{-- ویجت‌های «جلوه‌های تعاملی» (سکانس اسکرول/گالری سه‌بعدی/کارت‌های پشته‌ای/کره‌ی نقطه‌ای) --}}
   @include('artmentor::partials.widget-runtime.effects-css')

@@ -20,9 +20,9 @@ class PageTreeService
      * در widget-defaults.json کنار همین فایل نگه داشته می‌شود، تا نام/شکل
      * دقیق فیلدهای هر ویجت با چیزی که ArtMentor واقعاً می‌سازد یکی بماند.
      * عمداً فقط ویجت‌های محتوای ایستا شامل شدند — ویجت‌های داده‌محور/پرس‌وجو
-     * (products, products-pro, posts-grid, products-grid, product-categories)
+     * (products, posts, product-categories)
      * و عناصر ساختاری/تکی سایت (site-logo, nav-menu, search-bar, menu-anchor,
-     * header-button, header-cart, cart-menu, add-to-cart) عمداً از این لیست
+     * header-button, cart-menu, add-to-cart) عمداً از این لیست
      * بیرون ماندند — این‌ها یا دیتای واقعی از دیتابیس می‌خوانند یا عناصر
      * منحصربه‌فرد ناوبری/سایت‌اند، نه چیزی که با یک درخواست فارسی معنی داشته
      * باشد که «یک نمونه‌ی دیگرش» ساخته شود.

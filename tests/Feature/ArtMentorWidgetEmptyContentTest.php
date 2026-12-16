@@ -49,7 +49,7 @@ function amWidgetTypes(): array
     // ربطی به این باگ ندارد. روی DB تست ماژول Shop نصب نیست، پس کنار می‌روند.
     if (! module_active('shop')) {
         $notWidgets = array_merge($notWidgets, [
-            'products', 'products-grid', 'products-pro', 'product-categories',
+            'products', 'product-categories',
             'add-to-cart', 'cart-menu', 'shop-pages', 'price', 'star-rating',
         ]);
     }

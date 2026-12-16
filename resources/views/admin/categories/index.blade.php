@@ -5,8 +5,24 @@
 
 @section('content')
 
+@php
+    /* ستون‌های زبان: هر دسته یک ردیف به زبان انتخاب‌شده‌ی فهرست (کنترلر با
+       AdminListLanguage محدودش می‌کند) و یک ستون به ازای هر زبان با ✓/✎/+. */
+    $trxOn = module_active('translation')
+        && view()->exists('translation::list-head')
+        && \Modules\Translation\Support\Locales::all()->count() > 1;
+    $trxFamilies = $trxOn
+        ? \Modules\Translation\Support\TranslationLinks::familiesFor($categories->getCollection())
+        : [];
+@endphp
+
 <div class="flex items-center justify-between mb-5">
-    <p class="text-sm text-gray-500">مجموع {{ $categories->total() }} دسته‌بندی</p>
+    <div class="flex flex-wrap items-center gap-3">
+        <p class="text-sm text-gray-500">مجموع {{ $categories->total() }} دسته‌بندی</p>
+        @if($trxOn && view()->exists('translation::list-locale-tabs'))
+            @include('translation::list-locale-tabs')
+        @endif
+    </div>
     <a href="{{ route('admin.categories.create') }}"
        class="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -60,6 +76,9 @@
                     <a href="{{ request()->fullUrlWithQuery(['sort_by' => 'created_at', 'sort_dir' => request('sort_dir') === 'asc' ? 'desc' : 'asc']) }}"
                        class="flex items-center gap-1 hover:text-blue-600">تاریخ</a>
                 </th>
+                @if($trxOn)
+                    @include('translation::list-head')
+                @endif
                 <th class="px-4 py-3 w-20">عملیات</th>
             </tr>
         </thead>
@@ -68,8 +87,8 @@
                 <tr class="hover:bg-gray-50 transition">
                     <td class="px-4 py-3">
                         <div>
-                            <a href="{{ route('admin.categories.edit', $category) }}"
-                               class="font-medium text-gray-800 hover:text-blue-600">
+                            <a href="{{ route('admin.categories.edit', $category) }}" dir="auto"
+                               class="block text-right font-medium text-gray-800 hover:text-blue-600">
                                 {{ $category->name }}
                             </a>
                             <p class="text-xs text-gray-400 font-mono mt-0.5">{{ $category->slug }}</p>
@@ -96,6 +115,9 @@
                     <td class="px-4 py-3 hidden xl:table-cell text-gray-500 text-xs">
                         {{ $category->created_at->format('Y/m/d') }}
                     </td>
+                    @if($trxOn)
+                        @include('translation::list-cells', ['model' => $category, 'type' => 'category', 'families' => $trxFamilies])
+                    @endif
                     <td class="px-4 py-3">
                         <div class="flex items-center gap-1">
                             <a href="{{ route('admin.categories.edit', $category) }}"
@@ -121,7 +143,7 @@
                 </tr>
             @empty
                 <tr>
-                    <td colspan="7" class="px-4 py-12 text-center text-gray-400">
+                    <td colspan="20" class="px-4 py-12 text-center text-gray-400">
                         <svg class="w-12 h-12 mx-auto mb-3 text-gray-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 6h16M4 10h16M4 14h16M4 18h16"/>
                         </svg>

@@ -30,6 +30,6 @@ class Wallet extends Model
 
     public function getFormattedBalanceAttribute(): string
     {
-        return number_format($this->balance) . ' تومان';
+        return \App\Support\Price::number($this->balance) . ' تومان';
     }
 }

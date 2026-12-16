@@ -108,7 +108,7 @@ test('classic skin: canvas live preview, responsive columns, published parity', 
 
     await page.evaluate((wid) => { Alpine.$data(document.querySelector('[x-data]')).findContainer(wid).content.columns = 2; }, widgetId);
     await page.waitForTimeout(800);
-    expect(await page.locator('.pb-posts-grid').first().getAttribute('style')).toContain('repeat(2,1fr)');
+    expect(await page.locator('.pb-posts-grid').first().getAttribute('style')).toContain('repeat(2,minmax(0,1fr))');
 
     await page.evaluate(async () => { await Alpine.$data(document.querySelector('[x-data]')).save(); });
     await page.waitForTimeout(500);

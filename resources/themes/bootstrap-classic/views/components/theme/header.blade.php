@@ -43,6 +43,22 @@
     $bsLogoUrl = \App\Support\HeaderLogo::url();
     $bsLogoAltUrl = \App\Support\HeaderLogo::altUrl();
 
+    /* ──────────────── سربرگ‌ساز آرت‌منتور (برگه‌ی __header__) ────────────────
+       ۲۰۲۶-۱۲-۰۸ (تصمیم کاربر: «مثل پاورقی روی سایت نمایش داده شود»): اگر سربرگ‌ساز محتوا دارد، جای
+       <header> پیش‌فرض قالب (لوگو/منو/سبد) رندر می‌شود — دقیقاً مثل پاورقی‌ساز در frontend/partials/_footer.blade.php؛
+       نوار بالا، محتوای قبل/بعد موبایل و «الگوی دلخواه» سربرگ مثل قبل‌اند. تا امروز فقط سربرگ قالب حذف‌شده‌ی
+       RedParts این برگه را می‌خواند، پس سربرگ‌ساز روی هیچ صفحه‌ای دیده نمی‌شد.
+       کانواس ویرایشگر سربرگ‌ساز (PageBuilderController::canvasFrame ⇒ $pbCanvasHeader): بخش‌ها را ویرایشگر
+       جای همین کانتینرها تزریق می‌کند (نشانگر pb-canvas-anchor)، حتی وقتی سربرگ هنوز خالی است. */
+    $pbCanvasHeader = !empty($pbCanvasHeader);
+    try {
+        $headerBuilderPage = \App\Models\Page::where('slug', '__header__')->first();
+        $hasBuilderHeader  = $pbCanvasHeader || (!empty($headerBuilderPage?->config['containers']) && module_active('art-mentor'));
+    } catch (\Throwable $e) {
+        $hasBuilderHeader  = false;
+        $headerBuilderPage = null;
+    }
+
     /* ──────────────── سربرگ ‹ نوار بالا ────────────────
        «سربرگ ‹ سربرگ (نوار بالا)» — داده‌ی سه ناحیه در App\Support\HeaderTopbar، markup در
        frontend/partials/_header_topbar.blade.php. فهرست همه‌ی فایل‌های این بخش: بالای
@@ -65,7 +81,8 @@
     // فقط دکمه‌های داخل همین سربرگ پنهان بازش می‌کنن) برای بازدیدکننده رندر نمی‌شن. برای مدیر می‌مونن چون پیش‌نمایش
     // زنده‌ی کاستومایزر برای برگشت به «پیش‌فرض» و بخش‌های دیگه‌ی سربرگ به همین DOM نیاز داره.
     $bsHpSkipDefault = $bsHpDesk !== '' && ($bsHpSame || $bsHpMob !== '')
-        && ! (auth()->check() && auth()->user()->hasAnyRole(['admin', 'super-admin']));
+        && ! (auth()->check() && auth()->user()->hasAnyRole(['admin', 'super-admin']))
+        && ! $pbCanvasHeader;
 @endphp
 <div id="bsHdrPatDesk" class="{{ $bsHpSame ? '' : 'd-none d-lg-block' }}">{!! $bsHpDesk !!}</div>
 <div id="bsHdrPatMob" class="d-lg-none">{!! $bsHpMob !!}</div>
@@ -79,6 +96,27 @@
     $bsMobBar = bs_render_bar('mobile_header', 'mobilehdr');
 @endphp
 <div id="bsMobBefore" class="d-lg-none">{!! \App\Support\HeaderMobile::pageHtml('before') !!}</div>
+@if($hasBuilderHeader)
+    @include('artmentor::partials._render_functions')
+    @php
+        $hbContainers = $pbCanvasHeader ? [] : $headerBuilderPage->config['containers'];
+    @endphp
+    {!! \App\Support\BuilderRuntime::open() !!}{{-- runtime تعاملی ویجت‌ها (app/Support/BuilderRuntime.php) --}}
+    @unless($pbCanvasHeader){{-- در کانواس CSS را ویرایشگر در <head> می‌گذارد (#pb-canvas-*-css) --}}
+    <style>
+        {!! pbBuildResponsiveCss($hbContainers) !!}
+        {!! pbBuildCustomCss($hbContainers) !!}
+    </style>
+    @endunless
+    <header class="site-header bsc-builder-header" data-pb-page="{{ $headerBuilderPage?->id }}">
+        @if($pbCanvasHeader)
+            <template id="pb-canvas-anchor"></template>
+        @endif
+        @foreach($hbContainers as $container)
+            {!! renderContainer($container) !!}
+        @endforeach
+    </header>
+@else
 <header class="bsc-main-header border-bottom bg-body">
     @if($bsMobBar !== '')
         <div class="d-lg-none d-flex align-items-center bsc-mob-wrap">{!! preg_replace('/^<div class="bsc-topbar /', '<div class="flex-grow-1 bsc-topbar ', $bsMobBar, 1) !!}<button class="navbar-toggler m-2" type="button" data-bs-toggle="offcanvas" data-bs-target="#bsMobileMenu" aria-controls="bsMobileMenu" aria-label="باز کردن منو"><span class="navbar-toggler-icon"></span></button></div>
@@ -171,13 +209,14 @@
                                         <img src="{{ $item->product->main_image_url ?? '' }}" alt="" width="44" height="44" style="object-fit:cover;border-radius:4px;">
                                         <div class="flex-grow-1 small">
                                             <div>{{ $item->product->title ?? '' }}</div>
-                                            <div class="text-muted">{{ $item->quantity }} × {{ number_format($item->product->price ?? 0) }} تومان</div>
+                                            {{-- قیمت همان قلم سبد (قیمت متغیرِ انتخاب‌شده)، نه قیمت پایه‌ی محصول؛ جمع کل هم از همین قیمت‌ها است --}}
+                                            <div class="text-muted">{{ \App\Support\Price::number($item->quantity) }} × {{ \App\Support\Price::format($item->price) }}</div>
                                         </div>
                                     </div>
                                 @endforeach
                                 <div class="d-flex justify-content-between fw-bold small mb-2">
                                     <span>جمع کل</span>
-                                    <span>{{ number_format($miniTotal) }} تومان</span>
+                                    <span>{{ \App\Support\Price::format($miniTotal) }}</span>
                                 </div>
                                 <a href="{{ route('shop.cart.index') }}" class="btn btn-outline-primary btn-sm w-100">مشاهده سبد خرید</a>
                             @endif
@@ -188,6 +227,7 @@
         </div>
     </nav>
 </header>
+@endif
 <div id="bsMobAfter" class="d-lg-none">{!! \App\Support\HeaderMobile::pageHtml('after') !!}</div>
 {!! bs_render_bar('header_bottom', 'bottombar') !!}
 @endunless

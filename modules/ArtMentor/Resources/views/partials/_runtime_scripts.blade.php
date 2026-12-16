@@ -27,3 +27,5 @@
   @include('artmentor::partials.widget-runtime.scripts')
   {{-- ویجت «نمونه کار»: فیلتر متحرک و مَیسونری (کد خودمان، ۲۰۲۶-۱۲-۰۸) — همین فایل در کانواس ویرایشگر هم لود می‌شود --}}
   <script src="{{ \App\Support\BuilderRuntime::asset('js/artmentor/portfolio.js') }}"></script>
+  {{-- ویجت‌های تودرتو: تب‌بندی/آکاردئون/کاروسل (کیبورد، انیمیشن، اسلایدها) — window.pbNested؛ کانواس نسخه‌ی ۲ هم همین را دارد --}}
+  <script src="{{ \App\Support\BuilderRuntime::asset('js/artmentor/nested.js') }}"></script>

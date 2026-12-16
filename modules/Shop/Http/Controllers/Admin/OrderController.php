@@ -9,15 +9,17 @@ use Illuminate\View\View;
 use Modules\Shop\Models\Order;
 use Modules\Shop\Models\OrderNote;
 use Modules\Shop\Services\InvoiceService;
+use Modules\Shop\Services\ManualPaymentService;
 use Modules\Shop\Services\OrderService;
 use Modules\Shop\Services\OrderStateMachine;
 
 class OrderController extends Controller
 {
     public function __construct(
-        private readonly OrderService      $orderService,
-        private readonly InvoiceService    $invoiceService,
-        private readonly OrderStateMachine $stateMachine,
+        private readonly OrderService         $orderService,
+        private readonly InvoiceService       $invoiceService,
+        private readonly OrderStateMachine    $stateMachine,
+        private readonly ManualPaymentService $manualPayments,
     ) {}
 
     /** لیست سفارشات با فیلتر پیشرفته */
@@ -104,6 +106,8 @@ class OrderController extends Controller
             return back()->with('error', 'وضعیتی انتخاب نشده و کد رهگیری‌ای هم وارد نشده است.');
         }
 
+        $message = $status !== '' ? 'وضعیت سفارش به‌روز شد.' : 'کد رهگیری ذخیره شد.';
+
         try {
             if ($status !== '') {
                 // اعتبار انتقال پیش از ذخیره‌ی کد، تا انتقالِ ردشده چیزی را عوض نکند
@@ -115,7 +119,16 @@ class OrderController extends Controller
                 $this->orderService->saveTracking($order, $tracking, trim((string) ($data['carrier'] ?? '')));
             }
 
-            if ($status !== '') {
+            if ($status === Order::STATUS_PROCESSING && ! $order->isPaid()) {
+                // پول بیرون از سایت رسیده: «در حال پردازش» = پرداخت دستی تأییدشده، مثل تأیید فیش
+                $this->manualPayments->confirm(
+                    $order,
+                    $request->user()?->id,
+                    $data['comment'] ?? '',
+                    (bool) ($data['notify_customer'] ?? true),
+                );
+                $message = 'پرداخت به‌صورت دستی تأیید شد و سفارش «در حال پردازش» است.';
+            } elseif ($status !== '') {
                 $this->orderService->changeStatus(
                     $order,
                     $status,
@@ -128,7 +141,29 @@ class OrderController extends Controller
         }
 
         return redirect()->route('admin.shop.orders.show', $order)
-            ->with('success', $status !== '' ? 'وضعیت سفارش به‌روز شد.' : 'کد رهگیری ذخیره شد.');
+            ->with('success', $message);
+    }
+
+    /**
+     * تأیید دستی پرداخت (پول بیرون از سایت رسیده): سفارش پرداخت‌شده و اگر «در انتظار»
+     * بود «در حال پردازش» می‌شود. سفارشی که از قبل «تکمیل» ولی پرداخت‌نشده منتقل شده
+     * هم با همین پرداخت‌شده می‌شود.
+     */
+    public function confirmPayment(Request $request, Order $order): RedirectResponse
+    {
+        $data = $request->validate([
+            'comment' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        try {
+            $order = $this->manualPayments->confirm($order, $request->user()?->id, $data['comment'] ?? '');
+        } catch (\RuntimeException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        $message = 'پرداخت به‌صورت دستی تأیید شد؛ وضعیت سفارش: «' . Order::statusLabel($order->status) . '».';
+
+        return redirect()->route('admin.shop.orders.show', $order)->with('success', $message);
     }
 
     /** لغو سفارش */
@@ -182,8 +217,16 @@ class OrderController extends Controller
 
         $orders = Order::whereIn('id', $request->ids)->get();
         $count  = 0;
+        $unpaid = 0;
 
         foreach ($orders as $order) {
+            // تکمیل گروهی پرداخت **تأیید نمی‌کند**: یک انتخاب اشتباه در لیست
+            // نباید دانلودِ ده‌ها سفارش پرداخت‌نشده (مثلاً منتقل‌شده) را باز کند.
+            if ($request->action === 'complete' && ! $order->isPaid()) {
+                $unpaid++;
+                continue;
+            }
+
             try {
                 match ($request->action) {
                     'cancel'  => $this->orderService->cancel($order),
@@ -198,6 +241,11 @@ class OrderController extends Controller
             }
         }
 
-        return back()->with('success', "{$count} سفارش به‌روز شد.");
+        $message = "{$count} سفارش به‌روز شد.";
+        if ($unpaid > 0) {
+            $message .= " {$unpaid} سفارش پرداخت‌نشده تکمیل نشد؛ هر کدام را از صفحه‌ی خودش با «تأیید پرداخت» پرداخت‌شده کنید.";
+        }
+
+        return back()->with('success', $message);
     }
 }

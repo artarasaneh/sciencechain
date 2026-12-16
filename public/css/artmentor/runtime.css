@@ -91,3 +91,24 @@ inline style — دقیقاً همون درسِ مستندشده‌ی «چرخ�
 .pb-slides-content[data-pb-slide-anim="right"].pb-slide-anim-play { animation: pbSlideAnimRight .7s ease both; }
 .pb-slides-content[data-pb-slide-anim="left"].pb-slide-anim-play { animation: pbSlideAnimLeft .7s ease both; }
 .pb-slides-content[data-pb-slide-anim="zoom"].pb-slide-anim-play { animation: pbSlideAnimZoom .7s ease both; }
+
+/* ── ویجت «بردکرامب» ‹ «ظاهر پیش‌فرض» (۲۰۲۶-۱۲-۰۸) — فقط با کلاس ar-crumbs--styled (ویجت تازه)؛ ویجت‌های قبلی ظاهرشان را از CSS سفارشی برگه می‌گیرند ── */
+.ar-crumbs--styled ol { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0; padding: 0; list-style: none; color: #667085; font-size: 13px; line-height: 1.6; }
+.ar-crumbs--styled li { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.ar-crumbs--styled li + li::before { content: "/"; color: #d0d5dd; }
+.ar-crumbs--styled a { color: inherit; text-decoration: none; }
+.ar-crumbs--styled a:hover { color: #1967d2; }
+.ar-crumbs--styled [aria-current="page"] { color: #344054; }
+
+/* «محصولات مرتبط» بی‌نتیجه (۲۰۲۶-۱۲-۰۸): کل بخشِ والد مستقیم (با تیتر «محصولات مرتبط») روی سایت پنهان؛ کانواس
+   (html.pb-canvas، _canvas_frame_head) بخش را با یادداشت نشان می‌دهد تا قابل انتخاب بماند. */
+[data-pb-related-empty] { display: none; }
+html:not(.pb-canvas) .pb-c:has(> .pb-ci > .pb-widget > [data-pb-related-empty]) { display: none !important; }
+
+/* «جعبه‌ی خرید» صفحه‌ی محصول (pbRenderAddToCartInner، ۲۰۲۶-۱۲-۰۸): وقتی تعداد + دکمه + دو آیکون در یک ردیف جا
+   نمی‌شوند (ستون باریک/موبایل)، دکمه به ردیف دوم و تمام‌عرض می‌رود به‌جای بریده‌شدن متنش؛ تعداد راست، آیکون‌ها چپ. */
+.pb-add-to-cart--buy { container-type: inline-size; }
+@container (max-width: 440px) {
+  .pb-add-to-cart--buy > .pb-cart-add-btn { order: 3; flex-basis: 100% !important; }
+  .pb-add-to-cart--buy > .pb-cart-qty { margin-inline-end: auto; }
+}

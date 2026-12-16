@@ -39,7 +39,7 @@ test('price, rating and in-stock filters each get a real label and a removal lin
 
     $items = WidgetActiveProductFilters::build();
 
-    expect($items->pluck('label')->all())->toBe(['حداقل قیمت: 10,000', 'حداکثر قیمت: 50,000', 'امتیاز 4 و بالاتر', 'فقط کالاهای موجود']);
+    expect($items->pluck('label')->all())->toBe(['حداقل قیمت: ۱۰٬۰۰۰', 'حداکثر قیمت: ۵۰٬۰۰۰', 'امتیاز 4 و بالاتر', 'فقط کالاهای موجود']);
 
     $minQ = wapfQuery($items[0]['url']);
     expect($minQ)->not->toHaveKey('price_min')
@@ -96,7 +96,7 @@ test('the widget renders nothing without active filters and real links with them
 
     expect($html)->toContain('data-widget-type="product-active-filters"')
         ->and($html)->toContain('فیلترهای فعال')
-        ->and($html)->toContain('حداقل قیمت: 1,000');
+        ->and($html)->toContain('حداقل قیمت: ۱٬۰۰۰');
 });
 
 test('the widget is never served from the widget cache', function () {

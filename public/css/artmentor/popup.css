@@ -1,0 +1,133 @@
+/* ═══ ویجت «پاپ‌آپ» آرت‌منتور — چیدمان و انیمیشن پایه (۲۰۲۶-۱۲-۰۹، کد خودمان) ═══
+   رندرر: modules/ArtMentor/Resources/views/widgets/popup.blade.php — رفتار: public/js/artmentor/popup.js.
+   مقادیر هر نمونه (عرض، فاصله‌ها، رنگ‌ها، دکمه‌ی بستن) در <style> خودش با #pb-popup-{شناسه‌ی ویجت}؛ این‌جا فقط
+   پیش‌فرض‌ها و متغیرها. جایگاه کادر با margin:auto فیزیکی (راست/چپ واقعی، مستقل از جهت متن). */
+
+.pb-popup {
+  position: fixed;
+  inset: 0;
+  z-index: 100000;
+  display: flex;
+  box-sizing: border-box;
+  padding: var(--pb-pop-edge, 20px);
+  direction: rtl;
+}
+.pb-popup[hidden] { display: none; }
+
+.pb-popup__backdrop {
+  position: absolute;
+  inset: 0;
+  background: var(--pb-pop-backdrop, transparent);
+  -webkit-backdrop-filter: blur(var(--pb-pop-blur, 0px));
+  backdrop-filter: blur(var(--pb-pop-blur, 0px));
+  opacity: 0;
+  transition: opacity var(--pb-pop-dur, 300ms) ease;
+}
+
+.pb-popup__dialog {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: 600px;
+  max-width: 100%;
+  max-height: 100%;
+  margin: auto;
+  background-color: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0 24px 64px rgba(15, 23, 42, 0.24);
+  isolation: isolate;
+  outline: none;
+  opacity: 0;
+  transition: opacity var(--pb-pop-dur, 300ms) ease, transform var(--pb-pop-dur, 300ms) cubic-bezier(0.2, 0.8, 0.2, 1),
+    background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+/* جایگاه */
+.pb-popup--pos-top > .pb-popup__dialog { margin: 0 auto auto; }
+.pb-popup--pos-bottom > .pb-popup__dialog { margin: auto auto 0; }
+.pb-popup--pos-right > .pb-popup__dialog { margin: auto 0 auto auto; }
+.pb-popup--pos-left > .pb-popup__dialog { margin: auto auto auto 0; }
+.pb-popup--pos-top-right > .pb-popup__dialog { margin: 0 0 auto auto; }
+.pb-popup--pos-top-left > .pb-popup__dialog { margin: 0 auto auto 0; }
+.pb-popup--pos-bottom-right > .pb-popup__dialog { margin: auto 0 0 auto; }
+.pb-popup--pos-bottom-left > .pb-popup__dialog { margin: auto auto 0 0; }
+
+/* لایه‌های پس‌زمینه (ویدیو، روکش، جدا کننده) — بریده با گوشه‌ی کادر. بدون z-index (stacking context نمی‌سازد) تا
+   «جدا کننده»ی «بیاور جلو» (z-index:2) واقعاً روی محتوا (z-index:1) بیاید؛ کادر خودش isolation دارد. */
+.pb-popup__layers {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.pb-popup__body {
+  position: relative;
+  z-index: 1;
+  box-sizing: border-box;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 30px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: inherit;
+}
+
+/* دکمه‌ی بستن */
+.pb-popup__close {
+  position: absolute;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: var(--pb-pop-close-size, 36px);
+  height: var(--pb-pop-close-size, 36px);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background-color: transparent;
+  color: #475569;
+  font-size: var(--pb-pop-close-icon, 16px);
+  line-height: 1;
+  cursor: pointer;
+  transition: color 0.2s ease, background-color 0.2s ease;
+}
+.pb-popup__close > i { line-height: 1; pointer-events: none; }
+.pb-popup__close:hover { background-color: rgba(15, 23, 42, 0.06); color: #0f172a; }
+.pb-popup__close:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.pb-popup--close-in-left > .pb-popup__dialog > .pb-popup__close { top: var(--pb-pop-close-top, 12px); left: var(--pb-pop-close-side, 12px); }
+.pb-popup--close-in-right > .pb-popup__dialog > .pb-popup__close { top: var(--pb-pop-close-top, 12px); right: var(--pb-pop-close-side, 12px); }
+/* بیرون کادر: بالای لبه‌ی کادر، روی روکش صفحه ⇒ سفید */
+.pb-popup--close-out-left > .pb-popup__dialog > .pb-popup__close,
+.pb-popup--close-out-right > .pb-popup__dialog > .pb-popup__close { bottom: calc(100% + var(--pb-pop-close-top, 12px)); color: #ffffff; }
+.pb-popup--close-out-left > .pb-popup__dialog > .pb-popup__close { left: var(--pb-pop-close-side, 12px); }
+.pb-popup--close-out-right > .pb-popup__dialog > .pb-popup__close { right: var(--pb-pop-close-side, 12px); }
+.pb-popup--close-out-left > .pb-popup__dialog > .pb-popup__close:hover,
+.pb-popup--close-out-right > .pb-popup__dialog > .pb-popup__close:hover { background-color: rgba(255, 255, 255, 0.16); color: #ffffff; }
+
+/* انیمیشن ورود/خروج: حالت بسته = همین مقادیر؛ .is-open = جای نهایی */
+.pb-popup--anim-zoom > .pb-popup__dialog { transform: scale(0.92); }
+.pb-popup--anim-from-bottom > .pb-popup__dialog { transform: translateY(48px); }
+.pb-popup--anim-from-top > .pb-popup__dialog { transform: translateY(-48px); }
+.pb-popup--anim-from-right > .pb-popup__dialog { transform: translateX(48px); }
+.pb-popup--anim-from-left > .pb-popup__dialog { transform: translateX(-48px); }
+.pb-popup.is-open > .pb-popup__backdrop { opacity: 1; }
+.pb-popup.is-open > .pb-popup__dialog { opacity: 1; transform: none; }
+.pb-popup--anim-none > .pb-popup__dialog,
+.pb-popup--anim-none > .pb-popup__backdrop,
+.pb-popup.pb-popup--instant > .pb-popup__dialog,
+.pb-popup.pb-popup--instant > .pb-popup__backdrop { transition: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pb-popup > .pb-popup__dialog { transform: none; }
+  .pb-popup > .pb-popup__dialog,
+  .pb-popup > .pb-popup__backdrop { transition-duration: 1ms; }
+}
+
+/* قفل اسکرول صفحه (popup.js): جای اسکرول‌بار نگه داشته می‌شود تا صفحه تکان نخورد */
+html.pb-popup-lock { overflow: hidden; }
+html.pb-popup-lock.pb-popup-gutter { scrollbar-gutter: stable; }

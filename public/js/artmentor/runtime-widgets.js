@@ -849,34 +849,46 @@ function pbCartAdd(btn) {
   var wrap = btn.closest('.pb-add-to-cart');
   var qtyInput = wrap ? wrap.querySelector('.pb-cart-qty-input') : null;
   var qty = qtyInput ? Math.max(1, parseInt(qtyInput.value, 10) || 1) : 1;
+  if (qtyInput && qtyInput.max) { qty = Math.min(qty, parseInt(qtyInput.max, 10) || qty); }
+  // قالب تک‌محصول: محصول متغیر ⇒ شناسه‌ی متغیر انتخاب‌شده (product.js روی همین دکمه می‌گذارد)
+  var payload = { product_id: productId, quantity: qty };
+  if (btn.hasAttribute('data-variation-id')) {
+    var variationId = btn.getAttribute('data-variation-id');
+    if (!variationId) { return; }
+    payload.variation_id = variationId;
+  }
   var originalHtml = btn.innerHTML;
+  // aria-busy: «در حال افزودن/افزوده شد» از «ناموجود» جداست ⇒ CSS آن را کم‌رنگ نمی‌کند (product.css)
   btn.disabled = true;
+  btn.setAttribute('aria-busy', 'true');
+  var done = function() { btn.disabled = false; btn.removeAttribute('aria-busy'); };
   fetch('/cart/add', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': window.PB_CSRF, 'Accept': 'application/json' },
-    body: JSON.stringify({ product_id: productId, quantity: qty })
+    body: JSON.stringify(payload)
   })
   .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, data: d }; }); })
   .then(function(res) {
     if (res.ok && res.data.success) {
       btn.innerHTML = '<span>افزوده شد ✓</span>';
-      setTimeout(function() { btn.innerHTML = originalHtml; btn.disabled = false; }, 1500);
+      setTimeout(function() { btn.innerHTML = originalHtml; done(); }, 1500);
       // ویجت «سبد خرید منو» (اگه روی همین صفحه باشه) رو از این افزودن
       // مطلع می‌کنه — پایه‌ی «بروزرسانی/باز‌کردن خودکار سبد خرید».
       document.dispatchEvent(new CustomEvent('pb:cart-updated', { detail: { count: res.data.count } }));
     } else {
       alert(res.data.message || 'خطا در افزودن به سبد خرید');
-      btn.disabled = false;
+      done();
     }
   })
-  .catch(function() { alert('خطا در ارتباط با سرور'); btn.disabled = false; });
+  .catch(function() { alert('خطا در ارتباط با سرور'); done(); });
 }
 
 function pbCartQtyStep(btn, dir) {
   var wrap  = btn.closest('.pb-cart-qty');
   var input = wrap ? wrap.querySelector('.pb-cart-qty-input') : null;
   if (!input) return;
-  input.value = Math.max(1, (parseInt(input.value, 10) || 1) + dir);
+  var max = parseInt(input.max, 10) || Infinity;
+  input.value = Math.min(max, Math.max(1, (parseInt(input.value, 10) || 1) + dir));
 }
 
 function pbWishlistToggle(btn) {
@@ -897,6 +909,9 @@ function pbWishlistToggle(btn) {
     if (!d) return;
     var icon = btn.querySelector('i');
     if (icon) icon.className = d.in_wishlist ? 'mdi mdi-heart' : 'mdi mdi-heart-outline';
+    // آیکون پیش‌فرض SVG است (۲۰۲۶-۱۲-۰۸): قلب پر = در علاقه‌مندی‌ها
+    var heart = btn.querySelector('svg');
+    if (heart) heart.setAttribute('fill', d.in_wishlist ? 'currentColor' : 'none');
     btn.style.color = d.in_wishlist ? '#ef4444' : '#374151';
     btn.style.borderColor = d.in_wishlist ? '#ef4444' : '#e2e8f0';
   })
@@ -1059,6 +1074,10 @@ function pbLoopGridFetchPage(containerId, targetPage) {
   var url = window.pbWidgetPageUrl('loopgrid', root)
           + '?container_id=' + encodeURIComponent(containerId)
           + '&target_page=' + encodeURIComponent(targetPage);
+  // ۲۰۲۶-۱۲-۰۹ — «فیلتر طبقه‌بندی» (taxonomy-filter.js): صفحه‌ی بعدِ شبکه‌ی فیلترشده هم همان فیلتر را دارد
+  new URLSearchParams(window.location.search).forEach(function (v, k) {
+    if (k.indexOf('pbf-') === 0) url += '&' + encodeURIComponent(k) + '=' + encodeURIComponent(v);
+  });
   return fetch(url, { cache: 'no-store' }).then(function (r) { return r.json(); });
 }
 function pbLoopGridReplacePagination(containerId, paginationHtml) {

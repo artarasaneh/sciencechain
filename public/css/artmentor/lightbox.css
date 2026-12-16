@@ -1,0 +1,78 @@
+/* ═══ لایت‌باکس رسانه‌ی آرت‌منتور (تصویر + ویدیو) — ۲۰۲۶-۱۲-۰۹، کد خودمان ═══
+   runtime: public/js/artmentor/lightbox.js. رنگ‌ها: --pb-mlb-bg، --pb-mlb-ui، --pb-mlb-ui-hover، --pb-mlb-vw (از ویجت بازکننده). */
+.pb-mlb {
+  --pb-mlb-bg: rgba(0, 0, 0, .88);
+  --pb-mlb-ui: rgba(238, 238, 238, .9);
+  --pb-mlb-ui-hover: #fff;
+  --pb-mlb-vw: 100%;
+  position: fixed;
+  inset: 0;
+  z-index: 100000;
+  display: flex;
+  flex-direction: column;
+  background: var(--pb-mlb-bg);
+  opacity: 0;
+  transition: opacity .25s ease;
+}
+.pb-mlb[hidden] { display: none; }
+.pb-mlb.is-open { opacity: 1; }
+.pb-mlb__bar { display: flex; flex: none; align-items: center; min-height: 52px; padding: 8px 12px; box-sizing: border-box; color: var(--pb-mlb-ui); }
+.pb-mlb__counter { padding-inline: 8px; font-size: 14px; font-variant-numeric: tabular-nums; }
+.pb-mlb__counter[hidden] { display: none; }
+.pb-mlb__btn {
+  margin: 0;
+  padding: 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--pb-mlb-ui);
+  font-size: 26px;
+  line-height: 0;
+  cursor: pointer;
+  transition: color .2s ease, background-color .2s ease;
+}
+.pb-mlb__btn:hover { color: var(--pb-mlb-ui-hover); }
+.pb-mlb__btn:focus { outline: none; }
+.pb-mlb__btn:focus-visible { outline: 2px solid var(--pb-mlb-ui-hover); outline-offset: 2px; }
+.pb-mlb__btn svg { display: block; width: 1em; height: 1em; }
+.pb-mlb__btn[hidden] { display: none; }
+.pb-mlb__close { margin-inline-start: auto; }
+.pb-mlb__stage {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  padding: 0 72px 28px;
+  box-sizing: border-box;
+}
+.pb-mlb__figure {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  min-height: 0;
+}
+.pb-mlb__img { display: block; flex: 0 1 auto; min-height: 0; max-width: 100%; max-height: 100%; object-fit: contain; -webkit-user-select: none; user-select: none; }
+.pb-mlb__caption { flex: none; max-width: 60ch; padding-top: 12px; color: var(--pb-mlb-ui); font-size: 14px; line-height: 1.7; text-align: center; }
+.pb-mlb__video {
+  flex: none;
+  width: min(var(--pb-mlb-vw), calc((100vh - 140px) * 16 / 9));
+  max-width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #000;
+}
+.pb-mlb__video iframe, .pb-mlb__video video { display: block; width: 100%; height: 100%; border: 0; }
+.pb-mlb__nav { position: absolute; top: 50%; font-size: 40px; transform: translateY(-50%); }
+.pb-mlb__nav--prev { inset-inline-start: 12px; }
+.pb-mlb__nav--next { inset-inline-end: 12px; }
+@media (max-width: 767px) {
+  .pb-mlb__stage { padding: 0 8px 16px; }
+  .pb-mlb__nav { font-size: 30px; background: rgba(0, 0, 0, .35); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pb-mlb { transition: none; }
+}
