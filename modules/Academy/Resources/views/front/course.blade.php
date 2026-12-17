@@ -20,7 +20,7 @@
     $acLessons = $outline->lessons()->count();
     $acPreviews = $outline->previewCount();
     $acLevels = ['beginner' => 'مقدماتی', 'intermediate' => 'متوسط', 'advanced' => 'پیشرفته', 'expert' => 'پیشرفته'];
-    $acOnSale = $product !== null && (int) $product->compare_price > (int) $product->price;
+    $acOnSale = $course->discount_percent > 0;
 @endphp
 @includeIf('frontend.partials._title_bar', ['bsTbTitle' => $course->title, 'bsTbCrumbs' => $crumbs])
 <div class="container py-4 ac-course">
@@ -94,17 +94,15 @@
                             @csrf
                             <button type="submit" class="btn btn-primary w-100">ثبت‌نام رایگان</button>
                         </form>
-                    @elseif($product)
+                    @elseif($course->isPurchasable())
                         <div class="d-flex align-items-center gap-2 mb-3">
-                            <span class="fs-5 fw-bold">{{ \Modules\Academy\Support\CoursePrice::format($product->price) }}</span>
+                            <span class="fs-5 fw-bold">{{ \Modules\Academy\Support\CoursePrice::format($course->price) }}</span>
                             @if($acOnSale)
-                                <span class="text-decoration-line-through text-secondary">{{ \App\Support\Price::number((float) $product->compare_price) }}</span>
-                                <span class="badge bg-danger">{{ (int) $product->discount_percent }}٪</span>
+                                <span class="text-decoration-line-through text-secondary">{{ \App\Support\Price::number((float) $course->compare_price) }}</span>
+                                <span class="badge bg-danger">{{ (int) $course->discount_percent }}٪</span>
                             @endif
                         </div>
-                        @if($inCart)
-                            <a href="{{ route('shop.cart.index') }}" class="btn btn-outline-primary w-100">در سبد خرید است؛ تکمیل خرید</a>
-                        @else
+                        @if($checkoutAvailable)
                             <form method="POST" action="{{ route('academy.buy', $course->slug) }}">
                                 @csrf
                                 <button type="submit" class="btn btn-primary w-100">خرید دوره</button>

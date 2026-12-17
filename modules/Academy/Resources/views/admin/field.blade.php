@@ -1,12 +1,13 @@
 @php
     $fieldId = $bag.'-'.$name;
     $fieldValue = $errors->getBag($bag)->isNotEmpty() ? old($name, $value) : $value;
-    $controlClass = 'w-full min-w-0 max-w-2xl rounded-lg border-gray-300 text-sm focus:border-blue-500 focus:ring-blue-500';
+    $fieldValue = is_scalar($fieldValue) || $fieldValue === null ? $fieldValue : $value;
+    $controlClass = ($instructorMode ?? false) ? 'form-control' : 'w-full min-w-0 max-w-2xl rounded-lg border-gray-300 text-sm focus:border-blue-500 focus:ring-blue-500';
 @endphp
 <div>
-    <div class="grid grid-cols-3 items-center gap-3">
-        <label for="{{ $fieldId }}" class="text-sm text-gray-700">{{ $label }}</label>
-        <div class="col-span-2 min-w-0">
+    <div class="{{ ($instructorMode ?? false) ? 'row mb-3 align-items-center' : 'grid grid-cols-3 items-center gap-3' }}">
+        <label for="{{ $fieldId }}" class="{{ ($instructorMode ?? false) ? 'col-4 col-form-label' : 'text-sm text-gray-700' }}">{{ $label }}</label>
+        <div class="{{ ($instructorMode ?? false) ? 'col-8' : 'col-span-2 min-w-0' }}">
             @if(isset($options))
                 <select id="{{ $fieldId }}" name="{{ $name }}" class="{{ $controlClass }}">
                     @foreach($options as $option => $text)

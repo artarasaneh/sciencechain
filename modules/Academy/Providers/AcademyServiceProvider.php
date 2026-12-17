@@ -9,7 +9,6 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
-use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Modules\Academy\Console\ImportRocketCommand;
 use Modules\Academy\Console\ImportWooCommerceCommand;
@@ -38,6 +37,7 @@ class AcademyServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        $this->mergeConfigFrom(module_path('academy', 'Config/commerce.php'), 'academy-commerce');
         $this->app->singleton(AcademySettings::class);
         $this->app->singleton(EnrollmentService::class);
         $this->app->singleton(ProgressService::class);
@@ -51,6 +51,7 @@ class AcademyServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->loadMigrationsFrom(module_path('academy', 'Database/Migrations'));
+        $this->loadTranslationsFrom(module_path('academy', 'Resources/lang'), 'academy');
         $this->loadViewsFrom(module_path('academy', 'Resources/views'), 'academy');
         $this->bootShopBridge();
         $this->bootSitemap();
@@ -59,11 +60,6 @@ class AcademyServiceProvider extends ServiceProvider
         Route::middleware('web')->group(function (): void {
             $this->loadRoutesFrom(module_path('academy', 'Routes/web.php'));
             $this->loadRoutesFrom(module_path('academy', 'Routes/admin.php'));
-        });
-
-        View::composer('shop::admin.products.edit', static function (\Illuminate\View\View $view): void {
-            $product = $view->getData()['product'];
-            $view->with('academyCourse', Course::query()->where('product_id', $product->getKey())->first());
         });
 
         // «دوره‌های من» بعد از پیشخوانِ منوی حساب
@@ -140,7 +136,7 @@ class AcademyServiceProvider extends ServiceProvider
      */
     private function bootShopBridge(): void
     {
-        if (! class_exists(\Modules\Shop\Events\OrderPlaced::class)) {
+        if (! module_active('shop') || ! class_exists(\Modules\Shop\Events\OrderPlaced::class)) {
             return;
         }
 

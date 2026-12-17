@@ -52,10 +52,6 @@ final class CourseCatalog
             ->with(['category', 'instructor'])
             ->withCount(['lessons as published_lessons_count' => fn (Builder $q) => $q->where('status', CourseLesson::STATUS_PUBLISHED)]);
 
-        if (self::shopReady()) {
-            $query->with('product');
-        }
-
         if ($category !== null) {
             $ids = $category->children()->pluck('id')->push($category->id)->all();
             $query->whereIn('category_id', $ids);
@@ -66,12 +62,7 @@ final class CourseCatalog
         }
 
         if (self::flag($request, 'discount')) {
-            if (self::shopReady()) {
-                $query->where('is_free', false)->whereHas('product', fn (Builder $q) => $q->onSale());
-            } else {
-                // بدون فروشگاه هیچ قیمتی، پس هیچ تخفیفی نیست
-                $query->whereRaw('1 = 0');
-            }
+            $query->where('is_free', false)->where('price', '>', 0)->whereColumn('compare_price', '>', 'price');
         }
 
         $search = self::search($request);
@@ -135,16 +126,6 @@ final class CourseCatalog
     }
 
     /**
-     * آیا قیمت دوره‌ها از فروشگاه خواندنی است؟
-     *
-     * @return bool
-     */
-    public static function shopReady(): bool
-    {
-        return class_exists(\Modules\Shop\Models\Product::class) && module_active('shop');
-    }
-
-    /**
      * اعمال ترتیب. «جدیدترین» بر اساس زمان انتشار، و اگر خالی است زمان ساخت.
      *
      * @param  Builder<Course>  $query
@@ -156,10 +137,9 @@ final class CourseCatalog
         if ($sort === 'bestsellers') {
             $query->withCount(['enrollments as active_students_count' => fn (Builder $q) => $q->whereNull('revoked_at')])
                 ->orderByDesc('active_students_count');
-        } elseif (in_array($sort, ['expensive', 'inexpensive'], true) && self::shopReady()) {
+        } elseif (in_array($sort, ['expensive', 'inexpensive'], true)) {
             // دوره‌ی رایگان قیمتی ندارد (null): در «گران‌ترین» آخر و در «ارزان‌ترین» اول می‌آید
-            $price = \Modules\Shop\Models\Product::query()->select('price')->whereColumn('products.id', 'courses.product_id');
-            $query->orderBy($price, $sort === 'expensive' ? 'desc' : 'asc');
+            $query->orderBy('price', $sort === 'expensive' ? 'desc' : 'asc');
         }
 
         $query->orderByRaw('COALESCE(published_at, created_at) DESC')->orderByDesc('id');

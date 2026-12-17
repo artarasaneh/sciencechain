@@ -46,21 +46,17 @@
                             <input class="form-check-input" type="checkbox" name="free" value="on" id="acFree" @checked(\Modules\Academy\Support\CourseCatalog::flag(request(), 'free'))>
                             <label class="form-check-label" for="acFree">فقط رایگان</label>
                         </div>
-                        @if(\Modules\Academy\Support\CourseCatalog::shopReady())
                             <div class="form-check mb-3">
                                 <input class="form-check-input" type="checkbox" name="discount" value="on" id="acDiscount" @checked(\Modules\Academy\Support\CourseCatalog::flag(request(), 'discount'))>
                                 <label class="form-check-label" for="acDiscount">فقط تخفیف‌دار</label>
                             </div>
-                        @endif
 
                         <label class="form-label small" for="acSort">ترتیب</label>
                         <select id="acSort" name="sort" class="form-select form-select-sm mb-3">
                             <option value="newest" @selected($sort === 'newest')>جدیدترین</option>
                             <option value="bestsellers" @selected($sort === 'bestsellers')>پرطرفدارترین</option>
-                            @if(\Modules\Academy\Support\CourseCatalog::shopReady())
                                 <option value="expensive" @selected($sort === 'expensive')>گران‌ترین</option>
                                 <option value="inexpensive" @selected($sort === 'inexpensive')>ارزان‌ترین</option>
-                            @endif
                         </select>
 
                         <button type="submit" class="btn btn-primary btn-sm w-100">اعمال</button>

@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /**
  * دوره‌ی آموزشی.
  *
- * قیمت دوره‌ی پولی در محصول مجازی فروشگاه است (`product_id`)، نه اینجا.
+ * محصول قدیمی فقط برای پیگیری سوابق فروش نگه داشته می‌شود.
  *
  * @property int $id
  * @property int|null $category_id
@@ -35,7 +35,7 @@ class Course extends Model
     protected $fillable = [
         'category_id', 'instructor_id', 'product_id', 'title', 'slug', 'excerpt', 'body',
         'cover', 'intro_video', 'level', 'duration_minutes', 'is_free', 'access_days',
-        'status', 'published_at', 'is_featured', 'legacy_id',
+        'price', 'compare_price', 'status', 'published_at', 'is_featured', 'legacy_id',
     ];
 
     /** @var array<string, string> */
@@ -43,6 +43,8 @@ class Course extends Model
         'category_id'      => 'integer',
         'instructor_id'    => 'integer',
         'product_id'       => 'integer',
+        'price'            => 'integer',
+        'compare_price'    => 'integer',
         'intro_video'      => 'array',
         'duration_minutes' => 'integer',
         'is_free'          => 'boolean',
@@ -135,6 +137,14 @@ class Course extends Model
             && ($this->published_at === null || $this->published_at->lte(now()));
     }
 
+    /** درصد تخفیف قیمت آکادمی. */
+    public function getDiscountPercentAttribute(): int
+    {
+        return $this->compare_price > $this->price && $this->price > 0
+            ? (int) round(100 * ($this->compare_price - $this->price) / $this->compare_price)
+            : 0;
+    }
+
     /**
      * آیا دوره از راه فروشگاه خریدنی است؟ (پولی و دارای محصول)
      *
@@ -142,6 +152,6 @@ class Course extends Model
      */
     public function isPurchasable(): bool
     {
-        return ! $this->is_free && $this->product_id !== null;
+        return ! $this->is_free && $this->price > 0;
     }
 }

@@ -15,11 +15,10 @@
     $scStats = [];
     if ($scAcademy) {
         try {
-            $scShopReady = \Modules\Academy\Support\CourseCatalog::shopReady();
-            $scBase = function () use ($scShopReady) {
+            $scBase = function () {
                 $q = \Modules\Academy\Models\Course::query()->published()->with(['category', 'instructor']);
 
-                return $scShopReady ? $q->with('product') : $q;
+                return $q;
             };
             // همان ترتیب فهرست دوره‌ها (CourseCatalog): تازه‌ترین بر اساس زمان انتشار، وگرنه زمان ساخت
             $scLatest = fn ($q) => $q->orderByRaw('COALESCE(published_at, created_at) DESC')->orderByDesc('id');

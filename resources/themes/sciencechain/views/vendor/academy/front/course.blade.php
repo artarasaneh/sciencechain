@@ -43,7 +43,7 @@
     $acLessons = $outline->lessons()->count();
     $acPreviews = $outline->previewCount();
     $acLevels = ['beginner' => 'مقدماتی', 'intermediate' => 'متوسط', 'advanced' => 'پیشرفته', 'expert' => 'پیشرفته'];
-    $acOnSale = $product !== null && (int) $product->compare_price > (int) $product->price;
+    $acOnSale = $course->discount_percent > 0;
 
     $scEnrolled = $enrollment !== null;
     $scFa = fn ($n) => \App\Support\JalaliDate::faDigits((string) $n);
@@ -85,7 +85,7 @@
         $scDuration ? ['fa-regular fa-clock', 'مدت دوره', $scDuration] : null,
         ['fa-solid fa-film', 'جلسه‌ها', $acLessons > 0 ? $scFa($acLessons) : 'به‌زودی'],
         $students > 0 ? ['fa-solid fa-user-graduate', 'دانشجو', $scFa($students)] : null,
-        $course->is_free || $product ? ['fa-solid fa-tag', 'نوع دوره', $course->is_free ? 'رایگان' : 'نقدی'] : null,
+        $course->is_free || $course->isPurchasable() ? ['fa-solid fa-tag', 'نوع دوره', $course->is_free ? 'رایگان' : 'نقدی'] : null,
         $course->level ? ['fa-solid fa-signal', 'سطح', $acLevels[$course->level] ?? $course->level] : null,
         ['fa-regular fa-calendar-check', 'دسترسی', $course->access_days ? $scFa($course->access_days) . ' روز' : 'همیشگی'],
     ]));
@@ -134,13 +134,11 @@
                                     @csrf
                                     <button type="submit" class="sc-btn sc-btn-primary"><i class="fa-solid fa-graduation-cap" aria-hidden="true"></i>ثبت‌نام رایگان</button>
                                 </form>
-                            @elseif($product)
-                                @if($inCart)
-                                    <a href="{{ route('shop.cart.index') }}" class="sc-btn sc-btn-primary"><i class="fa-solid fa-cart-shopping" aria-hidden="true"></i>در سبد خرید است؛ تکمیل خرید</a>
-                                @else
+                            @elseif($course->isPurchasable())
+                                @if($checkoutAvailable)
                                     <form method="POST" action="{{ route('academy.buy', $course->slug) }}">
                                         @csrf
-                                        <button type="submit" class="sc-btn sc-btn-primary"><i class="fa-solid fa-cart-shopping" aria-hidden="true"></i>خرید دوره</button>
+                                        <button type="submit" class="sc-btn sc-btn-primary">خرید دوره</button>
                                     </form>
                                 @endif
                             @endif
@@ -158,13 +156,13 @@
                         @if(! $enrollment)
                             @if($course->is_free)
                                 <div class="sc-cp-price is-free">رایگان</div>
-                            @elseif($product)
+                            @elseif($course->isPurchasable())
                                 <div class="sc-cp-price">
                                     @if($acOnSale)
-                                        <span class="sc-cp-off">{{ $scFa((int) $product->discount_percent) }}٪</span>
-                                        <del>{{ number_format((float) $product->compare_price) }}</del>
+                                        <span class="sc-cp-off">{{ $scFa((int) $course->discount_percent) }}٪</span>
+                                        <del>{{ number_format((float) $course->compare_price) }}</del>
                                     @endif
-                                    <span>{{ \Modules\Academy\Support\CoursePrice::format($product->price) }}</span>
+                                    <span>{{ \Modules\Academy\Support\CoursePrice::format($course->price) }}</span>
                                 </div>
                             @endif
                         @endif
@@ -176,7 +174,7 @@
                     @if($enrollment && $enrollment->expires_at)
                         <div class="sc-cp-note">دسترسی تا {{ \App\Support\JalaliDate::format($enrollment->expires_at) }}</div>
                     @endif
-                    @if(! $enrollment && ! $course->is_free && ! $product)
+                    @if(! $enrollment && ! $course->is_free && ! $course->isPurchasable())
                         <div class="sc-cp-note">این دوره الان فروخته نمی‌شود.</div>
                     @endif
                 </div>

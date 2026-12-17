@@ -5,15 +5,18 @@
 @section('title', 'دوره‌های من | ' . bs_site_title())
 
 @section('page-content')
-@php $acHasSidebar = view()->exists('shop::front.account._sidebar') && \Illuminate\Support\Facades\Route::has('shop.account.dashboard'); @endphp
-<div class="container py-4 bs-account-container ac-my-courses">
+<div class="container py-4 ac-my-courses">
     <div class="row g-4">
-        @if($acHasSidebar)
-            <div class="col-lg-3">
-                @include('shop::front.account._sidebar')
-            </div>
-        @endif
-        <div class="{{ $acHasSidebar ? 'col-lg-9' : 'col-12' }} bs-account-content">
+        <aside class="col-lg-3">
+            <nav class="list-group" aria-label="حساب آکادمی">
+                <a class="list-group-item list-group-item-action active" href="{{ route('academy.account.courses') }}">دوره‌های من</a>
+                <a class="list-group-item list-group-item-action" href="{{ route('academy.orders.index') }}">خریدهای آموزشی من</a>
+                @if(\Modules\Academy\Support\InstructorAccess::memberId(auth()->user()) !== null)
+                    <a class="list-group-item list-group-item-action" href="{{ route('academy.instructor.index') }}">پنل مدرس</a>
+                @endif
+            </nav>
+        </aside>
+        <div class="col-lg-9">
             <h1 class="h5 mb-4">دوره‌های من</h1>
 
             @if($enrollments->isEmpty())

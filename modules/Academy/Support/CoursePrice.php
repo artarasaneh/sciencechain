@@ -2,19 +2,25 @@
 
 namespace Modules\Academy\Support;
 
-/**
- * نمایش قیمت دوره با واحد واقعی فروشگاه (`Modules\Shop\Support\Currency::label()`)، نه «تومان» ثابت.
- */
+use App\Support\Price;
+
 final class CoursePrice
 {
-    /**
-     * «۱۵۰٬۰۰۰ تومان» — همان App\Support\Price کارت‌های فروشگاه (ارقام فارسی از ۲۰۲۶-۱۲-۰۸).
-     *
-     * @param  int|float|string  $amount
-     * @return string
-     */
-    public static function format(int|float|string $amount): string
+    /** واحد قیمت در آکادمی. */
+    public static function currency(): string
     {
-        return \App\Support\Price::format($amount);
+        return config('academy-commerce.currency') === 'IRR' ? 'IRR' : 'IRT';
+    }
+
+    /** نمایش قیمت دوره یا مبلغ ثبت‌شده‌ی سفارش. */
+    public static function format(int|float|string $amount, ?string $currency = null): string
+    {
+        return Price::number($amount).' '.(($currency ?? self::currency()) === 'IRR' ? 'ریال' : 'تومان');
+    }
+
+    /** مبلغ ریالی برای داده‌ی ساختاریافته. */
+    public static function rials(int $amount): int
+    {
+        return self::currency() === 'IRR' ? $amount : $amount * 10;
     }
 }

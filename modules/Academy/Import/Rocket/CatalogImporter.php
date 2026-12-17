@@ -16,7 +16,6 @@ use Modules\Academy\Models\CourseCategory;
 use Modules\Academy\Models\CourseLesson;
 use Modules\Academy\Models\CourseSection;
 use Modules\Academy\Models\LegacyMap;
-use Modules\Shop\Models\Product;
 use Modules\Shop\Support\Currency;
 use RuntimeException;
 
@@ -217,6 +216,7 @@ final class CatalogImporter
                 'intro_video'      => $this->introVideo($row),
                 'duration_minutes' => $row->duration ? (int) $row->duration : null,
                 'is_free'          => $price <= 0,
+                'price'            => $price > 0 ? (int) round($price / (\Modules\Academy\Support\CoursePrice::currency() === 'IRR' ? 1 : 10)) : null,
                 'access_days'      => $row->access_days ? (int) $row->access_days : null,
                 'status'           => self::courseStatus((string) $row->status),
                 'published_at'     => LegacyTime::fromUnix($row->created_at ?? null),
@@ -229,7 +229,6 @@ final class CatalogImporter
             }
 
             $course->save();
-            $this->syncProduct($course, $price);
 
             $map[(int) $row->id] = (int) $course->id;
             $this->report->add('دوره', $created ? 'ساخته شد' : 'به‌روز شد');
@@ -239,53 +238,6 @@ final class CatalogImporter
         return $map;
     }
 
-    /**
-     * محصول فروشگاهِ دوره‌ی پولی: قیمت فقط آنجاست (README ماژول، «قیمت و خرید»).
-     *
-     * دوره‌ای که در مبدأ رایگان شده محصول قبلی‌اش را نگه می‌دارد ولی `is_free` می‌گیرد؛ پاک‌کردن
-     * محصول (و سفارش‌های متصل) تصمیم مدیر است، نه واردکننده.
-     *
-     * @param  Course  $course
-     * @param  float  $rials  قیمت مبدأ به ریال
-     * @return void
-     */
-    private function syncProduct(Course $course, float $rials): void
-    {
-        if ($rials <= 0) {
-            return;
-        }
-
-        if (! class_exists(Product::class) || ! Schema::hasTable('products')) {
-            $this->report->add('محصول دوره', 'فروشگاه نصب نیست (قیمت وارد نشد)');
-
-            return;
-        }
-
-        $product = $course->product_id ? Product::query()->find($course->product_id) : null;
-        $created = $product === null;
-        $product ??= new Product();
-
-        $product->fill([
-            'title'        => $course->title,
-            'price'        => self::shopAmount($rials),
-            'status'       => 'published',
-            'manage_stock' => false,
-            'stock_status' => 'in_stock',
-        ]);
-        if ($created) {
-            // نامک جدا از نامک دوره تا با محصول یا نوشته‌ی هم‌نام برخورد نکند (HasGlobalPermalink)
-            $product->slug = 'course-' . $course->slug;
-            $product->published_at = $course->published_at ?? now();
-        }
-        $product->save();
-
-        if ((int) $course->product_id !== (int) $product->id) {
-            $course->product_id = (int) $product->id;
-            $course->save();
-        }
-
-        $this->report->add('محصول دوره', $created ? 'ساخته شد' : 'به‌روز شد');
-    }
 
     /**
      * فصل‌ها. ترتیب: `order` مبدأ و بعد شناسه (۱۹ دوره همه‌ی فصل‌ها را بی‌ترتیب دارند).

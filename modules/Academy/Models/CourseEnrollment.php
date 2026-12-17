@@ -35,7 +35,7 @@ class CourseEnrollment extends Model
 
     /** @var list<string> */
     protected $fillable = [
-        'user_id', 'course_id', 'source', 'order_id', 'amount_paid', 'started_at', 'expires_at',
+        'user_id', 'course_id', 'source', 'order_id', 'academy_order_id', 'amount_paid', 'started_at', 'expires_at',
         'revoked_at', 'revoke_reason', 'completed_at', 'last_lesson_id', 'progress_percent',
         'legacy_sale_id',
     ];
@@ -44,6 +44,7 @@ class CourseEnrollment extends Model
     protected $casts = [
         'user_id'          => 'integer',
         'course_id'        => 'integer',
+        'academy_order_id' => 'integer',
         'order_id'         => 'integer',
         'amount_paid'      => 'integer',
         'started_at'       => 'datetime',

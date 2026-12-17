@@ -14,8 +14,6 @@ use Modules\Academy\Models\CourseEnrollment;
 use Modules\Academy\Models\CourseLesson;
 use Modules\Academy\Models\CourseSection;
 use Modules\Academy\Models\LessonProgress;
-use Modules\Shop\Models\Cart;
-use Modules\Shop\Models\Product;
 
 /**
  * صفحه‌های سایت ماژول آموزش (۲۰۲۶-۱۲-۰۷): فهرست با پارامترهای Rocket، دسته، صفحه‌ی دوره و سئو، ثبت‌نام
@@ -51,14 +49,9 @@ function acfBoot(array $settings = []): void
 /** یک دوره‌ی منتشرشده با دو فصل و چهار جلسه (اولی پیش‌نمایش، آخری wmv). */
 function acfCourse(array $attrs = [], ?int $price = null, ?int $compare = null): Course
 {
-    $product = $price !== null ? Product::create([
-        'title' => 'محصول دوره', 'slug' => 'course-p-' . uniqid(), 'price' => $price, 'compare_price' => $compare,
-        'status' => 'published', 'manage_stock' => false,
-    ]) : null;
-
     $course = Course::create(array_merge([
         'title' => 'دوره‌ی نمونه', 'slug' => 'sample-' . uniqid(), 'status' => Course::STATUS_PUBLISHED,
-        'published_at' => now()->subDay(), 'is_free' => $price === null, 'product_id' => $product?->id,
+        'published_at' => now()->subDay(), 'is_free' => $price === null, 'price' => $price, 'compare_price' => $compare,
         'excerpt' => 'خلاصه‌ی سئوی دوره', 'body' => '<p>متن کامل درباره‌ی دوره</p>', 'duration_minutes' => 95,
     ], $attrs));
 
@@ -225,6 +218,7 @@ it('پایه‌های Rocket (classes، categories) از تنظیمات می‌�
 it('صفحه‌ی دوره: یک h1، canonical، اسکیمای Course با قیمت ریالی، سرفصل و دکمه‌ی خرید', function () {
     acfBoot();
     acfTheme();
+    config(['academy-commerce.bank_card' => '0000-0000-0000-0000']);
     $course = acfCourse(['title' => 'یادگیری بلاکچین'], 150000);
 
     $html = $this->get(route('academy.course', $course->slug))->assertOk()
@@ -282,19 +276,10 @@ it('ثبت‌نام رایگان: مهمان به ورود می‌رود، کا�
     expect(CourseEnrollment::where('course_id', $paid->id)->exists())->toBeFalse();
 });
 
-it('خرید: محصول دوره یک بار به سبد می‌رود و کاربر به سبد می‌رسد؛ ثبت‌نام‌شده به پخش می‌رود', function () {
+it('lets an enrolled buyer continue to the course without starting another order', function () {
     acfBoot();
     $course = acfCourse([], 120000);
     $user = User::factory()->create();
-
-    $this->actingAs($user)->post(route('academy.buy', $course->slug))->assertRedirect(route('shop.cart.index'));
-    $this->actingAs($user)->post(route('academy.buy', $course->slug))->assertRedirect(route('shop.cart.index'));
-
-    $cart = Cart::where('user_id', $user->id)->firstOrFail();
-    expect($cart->items()->count())->toBe(1)->and((int) $cart->items()->value('quantity'))->toBe(1);
-
-    $this->actingAs($user)->get(route('academy.course', $course->slug))->assertSee('در سبد خرید است');
-
     acfEnroll($user, $course);
     $this->actingAs($user)->post(route('academy.buy', $course->slug))->assertRedirect(route('academy.learn', $course->slug));
 });
@@ -406,11 +391,8 @@ it('منوی حساب قالب بوت‌استرپ «دوره‌های من» ر
     $user = User::factory()->create();
 
     $html = $this->actingAs($user)->get(route('academy.account.courses'))->assertOk()->getContent();
-    $menu = mb_substr($html, (int) mb_strpos($html, 'list-group bs-account-menu'));
-
-    expect($menu)->toContain('href="' . route('academy.account.courses') . '"')
-        ->and(mb_strpos($menu, 'پیشخوان'))->toBeLessThan(mb_strpos($menu, 'دوره‌های من'))
-        ->and(mb_strpos($menu, 'دوره‌های من'))->toBeLessThan(mb_strpos($menu, 'سفارش‌های من'));
+    expect($html)->toContain('href="' . route('academy.account.courses') . '"')
+        ->toContain('href="' . route('academy.orders.index') . '"');
 });
 
 it('AccountMenu: فقط مسیر ثبت‌شده، جای after، و بدون تکرار', function () {

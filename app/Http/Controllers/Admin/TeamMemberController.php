@@ -45,7 +45,10 @@ class TeamMemberController extends Controller
     {
         $member = TeamMember::create($this->data($request, new TeamMember()));
 
-        return redirect()->route('admin.teams.edit', $member)->with('success', 'عضو تیم ایجاد شد.');
+        $editRoute = $request->routeIs('admin.academy.instructors.*')
+            ? 'admin.academy.instructors.edit' : 'admin.teams.edit';
+
+        return redirect()->route($editRoute, $member)->with('success', 'پروفایل ایجاد شد.');
     }
 
     /**

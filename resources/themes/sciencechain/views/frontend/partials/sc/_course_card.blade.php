@@ -2,7 +2,7 @@
      (وقتی فروشگاه فعال است) product. جلسه‌ی «پیشرفت» روی تصویر کارت قبلی داده‌ای نداشت و این‌جا نیست. --}}
 @php
     $scCourseUrl = route('academy.course', $course->slug);
-    $scProduct = ! $course->is_free && $course->relationLoaded('product') ? $course->product : null;
+    $scProduct = $course->isPurchasable() ? $course : null;
     $scOnSale = $scProduct !== null && (int) $scProduct->compare_price > (int) $scProduct->price;
     $scInstructor = $course->instructor;
     $scInstructorUrl = $scInstructor && $scInstructor->status === 'published' && $scInstructor->slug && \Illuminate\Support\Facades\Route::has('teams.show')

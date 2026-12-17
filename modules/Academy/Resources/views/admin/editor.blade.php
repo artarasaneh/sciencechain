@@ -1,9 +1,6 @@
 @php
-    $course ??= new \Modules\Academy\Models\Course([
-        'title' => $product->title,
-        'slug' => $product->slug,
-        'excerpt' => $product->short_description,
-    ]);
+    $editorRoutes ??= 'admin.academy.';
+    $instructorMode ??= false;
     if ($course->exists) {
         $course->loadMissing(['sections', 'lessons']);
         $lessonsBySection = $course->lessons->groupBy('section_id');
@@ -23,7 +20,9 @@
         @endif
     </div>
 
-    @include('academy::admin.course-form')
+    @unless($instructorMode)
+        @include('academy::admin.course-form')
+    @endunless
 
     @if($course->exists)
         <div class="space-y-3 border-t border-gray-200 pt-4">

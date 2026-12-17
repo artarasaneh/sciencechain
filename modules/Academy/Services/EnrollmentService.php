@@ -33,7 +33,7 @@ class EnrollmentService
      * @param  User|int  $user
      * @param  Course  $course
      * @param  string  $source  یکی از CourseEnrollment::SOURCE_*
-     * @param  array{order_id?: int|null, amount_paid?: int, started_at?: \DateTimeInterface|null, expires_at?: \DateTimeInterface|null, legacy_sale_id?: int|null}  $attrs
+     * @param  array{order_id?: int|null, academy_order_id?: int|null, amount_paid?: int, started_at?: \DateTimeInterface|null, expires_at?: \DateTimeInterface|null, legacy_sale_id?: int|null}  $attrs
      *         started_at و expires_at فقط برای ردیف تازه به‌کار می‌روند (ورود داده‌ی قدیمی).
      * @return CourseEnrollment
      */
@@ -45,6 +45,7 @@ class EnrollmentService
             $now = now();
             $orderId = isset($attrs['order_id']) ? (int) $attrs['order_id'] : null;
             $amount = (int) ($attrs['amount_paid'] ?? 0);
+            $academyOrderId = $attrs['academy_order_id'] ?? null;
 
             /** @var CourseEnrollment|null $existing */
             $existing = CourseEnrollment::query()
@@ -61,6 +62,7 @@ class EnrollmentService
                     'course_id'      => $course->id,
                     'source'         => $source,
                     'order_id'       => $orderId,
+                    'academy_order_id' => $academyOrderId,
                     'amount_paid'    => $amount,
                     'started_at'     => $startedAt,
                     'expires_at'     => array_key_exists('expires_at', $attrs)
@@ -70,16 +72,20 @@ class EnrollmentService
                 ]);
             }
 
-            $isPurchase = $source === CourseEnrollment::SOURCE_PURCHASE && $orderId !== null;
+            $isPurchase = $source === CourseEnrollment::SOURCE_PURCHASE && ($orderId !== null || $academyOrderId !== null);
+            $sameOrder = $academyOrderId !== null
+                ? $existing->academy_order_id === $academyOrderId
+                : $existing->order_id === $orderId;
 
             if ($existing->isActive($now)) {
-                if (! $isPurchase || $existing->order_id === $orderId) {
+                if (! $isPurchase || $sameOrder) {
                     return $existing;
                 }
                 // خرید تازه وقتی هنوز دسترسی دارد: تمدید از انقضای فعلی (مادام‌العمر همان می‌ماند)
                 $existing->fill([
                     'source'      => CourseEnrollment::SOURCE_PURCHASE,
                     'order_id'    => $orderId,
+                    'academy_order_id' => $academyOrderId,
                     'amount_paid' => $existing->amount_paid + $amount,
                     'expires_at'  => $existing->expires_at === null
                         ? null
@@ -90,13 +96,14 @@ class EnrollmentService
             }
 
             // لغوشده یا منقضی. سفارشی که خودش لغو/مسترد شده دسترسی را برنمی‌گرداند.
-            if ($isPurchase && $existing->revoked_at !== null && $existing->order_id === $orderId) {
+            if ($isPurchase && $existing->revoked_at !== null && $sameOrder) {
                 return $existing;
             }
 
             $existing->fill([
                 'source'        => $source,
-                'order_id'      => $orderId ?? $existing->order_id,
+                'order_id'      => $isPurchase ? $orderId : $existing->order_id,
+                'academy_order_id' => $isPurchase ? $academyOrderId : $existing->academy_order_id,
                 'amount_paid'   => $existing->amount_paid + $amount,
                 'started_at'    => $now,
                 'expires_at'    => $this->expiryFrom($now, $course),

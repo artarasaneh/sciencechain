@@ -1,8 +1,15 @@
 @extends('admin.layouts.app')
 
 @php $isNew = ! $member->exists; $socials = (array) ($member->socials ?? []); @endphp
-@section('title', $isNew ? 'عضو جدید تیم' : 'ویرایش عضو تیم')
-@section('page-title', $isNew ? 'عضو جدید تیم' : 'ویرایش عضو تیم')
+@php
+    $academyProfile = request()->routeIs('admin.academy.instructors.*');
+    $profileRoutes = $academyProfile ? 'admin.academy.instructors.' : 'admin.teams.';
+    $profileTitle = $academyProfile
+        ? ($isNew ? 'مدرس جدید' : 'ویرایش پروفایل مدرس')
+        : ($isNew ? 'عضو جدید تیم' : 'ویرایش عضو تیم');
+@endphp
+@section('title', $profileTitle)
+@section('page-title', $profileTitle)
 
 @section('content')
 @if(session('success'))<div class="mb-4 p-3 bg-green-50 text-green-700 rounded-lg text-sm">{{ session('success') }}</div>@endif
@@ -12,7 +19,7 @@
         <p class="mb-3 text-sm text-gray-500">آدرس صفحه: <a href="{{ route('teams.show', $member->slug) }}" target="_blank" dir="ltr" class="text-blue-600">{{ urldecode(route('teams.show', $member->slug)) }}</a></p>
     @endif
 @endunless
-<form method="POST" enctype="multipart/form-data" action="{{ $isNew ? route('admin.teams.store') : route('admin.teams.update', $member) }}" class="space-y-5 max-w-3xl">
+<form method="POST" enctype="multipart/form-data" action="{{ $isNew ? route($profileRoutes.'store') : route($profileRoutes.($academyProfile ? 'profile' : 'update'), $member) }}" class="space-y-5 max-w-3xl">
     @csrf @unless($isNew) @method('PUT') @endunless
 
     <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 space-y-4">

@@ -2,7 +2,7 @@
      (با category، instructor و published_lessons_count؛ product وقتی فروشگاه فعال است). --}}
 @php
     $acUrl = route('academy.course', $course->slug);
-    $acProduct = ! $course->is_free && $course->relationLoaded('product') ? $course->product : null;
+    $acProduct = $course->isPurchasable() ? $course : null;
     $acOnSale = $acProduct !== null && (int) $acProduct->compare_price > (int) $acProduct->price;
 @endphp
 <div class="col">

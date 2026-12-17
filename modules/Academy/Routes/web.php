@@ -1,6 +1,9 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Modules\Academy\Http\Controllers\Admin\CourseEditorController;
+use Modules\Academy\Http\Controllers\Front\AcademyOrderController;
+use Modules\Academy\Http\Controllers\Instructor\DashboardController;
 use Modules\Academy\Http\Controllers\Front\CatalogController;
 use Modules\Academy\Http\Controllers\Front\CourseController;
 use Modules\Academy\Http\Controllers\Front\LearnController;
@@ -34,4 +37,20 @@ Route::middleware('auth')->group(function () use ($academyCourse) {
     Route::post($academyCourse . '/{slug}/learn/{lesson}/position', [LearnController::class, 'position'])
         ->whereNumber('lesson')->middleware('throttle:120,1')->name('academy.lesson.position');
     Route::get('account/courses', [MyCoursesController::class, 'index'])->name('academy.account.courses');
+
+    Route::get('account/academy/orders', [AcademyOrderController::class, 'history'])->name('academy.orders.index');
+    Route::get('account/academy/orders/{order}', [AcademyOrderController::class, 'show'])->name('academy.orders.show');
+    Route::post('account/academy/orders/{order}/receipt', [AcademyOrderController::class, 'submit'])->name('academy.orders.submit');
+
+    Route::prefix('account/academy/instructor')->name('academy.instructor.')->group(function (): void {
+        Route::get('/', [DashboardController::class, 'index'])->name('index');
+        Route::get('courses/{course}', [DashboardController::class, 'edit'])->name('courses.edit')->whereNumber('course');
+        Route::controller(CourseEditorController::class)->prefix('courses/{course}')
+            ->where(['course' => '[0-9]+'])->group(function (): void {
+                Route::post('sections', 'storeSection')->name('sections.store');
+                Route::patch('sections/{section}', 'updateSection')->name('sections.update')->whereNumber('section');
+                Route::post('lessons', 'storeLesson')->name('lessons.store');
+                Route::patch('lessons/{lesson}', 'updateLesson')->name('lessons.update')->whereNumber('lesson');
+            });
+    });
 });

@@ -184,15 +184,10 @@ final class CourseSeo
             return ['@type' => 'Offer', 'category' => 'Free', 'price' => 0, 'priceCurrency' => 'IRR', 'url' => $url,
                 'availability' => 'https://schema.org/InStock'];
         }
-        if ($price === null || ! class_exists(\Modules\Shop\Support\Currency::class)) {
+        if ($price === null) {
             return null;
         }
-
-        try {
-            $rials = \Modules\Shop\Support\Currency::toRials($price);
-        } catch (\Throwable) {
-            return null; // واحد ناشناخته‌ی فروشگاه: قیمت اشتباه اعلام نشود
-        }
+        $rials = CoursePrice::rials($price);
 
         return ['@type' => 'Offer', 'category' => 'Paid', 'price' => $rials, 'priceCurrency' => 'IRR', 'url' => $url,
             'availability' => 'https://schema.org/InStock'];

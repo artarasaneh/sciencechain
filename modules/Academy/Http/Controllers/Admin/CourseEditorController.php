@@ -3,17 +3,16 @@
 namespace Modules\Academy\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\TeamMember;
 use App\Support\PageCache;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Route;
 use Illuminate\Validation\Rule;
 use Modules\Academy\Models\Course;
 use Modules\Academy\Models\CourseLesson;
 use Modules\Academy\Models\CourseSection;
-use Modules\Shop\Models\Product;
+use Modules\Academy\Support\InstructorAccess;
 
 class CourseEditorController extends Controller
 {
@@ -25,35 +24,26 @@ class CourseEditorController extends Controller
         ]);
     }
 
-    /** دوره‌ی دارای محصول همیشه از همان صفحه‌ی محصول ویرایش می‌شود. */
-    public function edit(Course $course): View|RedirectResponse
+    /** فرم مستقل افزودن دوره. */
+    public function create(): View
     {
-        if ($course->product_id !== null && Route::has('admin.shop.products.edit') && $course->product()->exists()) {
-            return $this->backToEditor($course);
-        }
-
-        return view('academy::admin.edit', compact('course'));
+        return $this->edit(new Course());
     }
 
-    /** ساخت یک دوره برای محصول ذخیره‌شده، بدون دست زدن به قیمت محصول. */
-    public function store(Request $request, int $product): RedirectResponse
+    /** ویرایش دوره در خود آکادمی. */
+    public function edit(Course $course): View
     {
-        abort_unless(module_active('shop') && class_exists(Product::class), 404);
-        $product = Product::query()->findOrFail($product);
+        $instructors = ['' => 'بدون مدرس'] + TeamMember::query()->ordered()->pluck('name', 'id')->all();
 
-        $existing = Course::query()->where('product_id', $product->id)->first();
-        if ($existing !== null) {
-            return $this->backToEditor($existing);
-        }
+        $categories = ['' => 'بدون دسته'] + \Modules\Academy\Models\CourseCategory::query()->orderBy('name')->pluck('name', 'id')->all();
 
-        $data = $this->courseData($request);
-        $course = DB::transaction(function () use ($product, $data): Course {
-            Product::query()->lockForUpdate()->findOrFail($product->id);
+        return view('academy::admin.edit', compact('course', 'instructors', 'categories'));
+    }
 
-            return Course::query()->firstOrCreate(['product_id' => $product->id], $data);
-        });
-
-        return $this->saved($course);
+    /** ساخت دوره با قیمت مستقل. */
+    public function store(Request $request): RedirectResponse
+    {
+        return $this->saved(Course::query()->create($this->courseData($request)));
     }
 
     /** اطلاعات دوره‌ی موجود و وضعیت انتشار آن. */
@@ -67,6 +57,7 @@ class CourseEditorController extends Controller
     /** افزودن یک فصل به همین دوره. */
     public function storeSection(Request $request, Course $course): RedirectResponse
     {
+        $this->authorizeInstructor($request, $course);
         $section = $course->sections()->create($this->sectionData($request, 'section-new'));
 
         return $this->saved($course, 'section-'.$section->id);
@@ -75,6 +66,7 @@ class CourseEditorController extends Controller
     /** به‌روزرسانی عنوان، ترتیب و وضعیت فصل همین دوره. */
     public function updateSection(Request $request, Course $course, int $section): RedirectResponse
     {
+        $this->authorizeInstructor($request, $course);
         $section = $course->sections()->findOrFail($section);
         $section->update($this->sectionData($request, 'section-'.$section->id));
 
@@ -84,6 +76,7 @@ class CourseEditorController extends Controller
     /** افزودن جلسه با فصل اختیاری و پیش‌نویس یا انتشار. */
     public function storeLesson(Request $request, Course $course): RedirectResponse
     {
+        $this->authorizeInstructor($request, $course);
         $data = $this->lessonData($request, $course, new CourseLesson(), 'lesson-new');
         $lesson = $course->lessons()->create($data);
 
@@ -93,6 +86,7 @@ class CourseEditorController extends Controller
     /** ویرایش جلسه با حفظ شناسه و پیشرفت دانشجوها. */
     public function updateLesson(Request $request, Course $course, int $lesson): RedirectResponse
     {
+        $this->authorizeInstructor($request, $course);
         $lesson = $course->lessons()->findOrFail($lesson);
         $lesson->update($this->lessonData($request, $course, $lesson, 'lesson-'.$lesson->id));
 
@@ -115,10 +109,15 @@ class CourseEditorController extends Controller
             'access_days' => ['nullable', 'integer', 'min:1', 'max:36500'],
             'status' => ['required', Rule::in([Course::STATUS_DRAFT, Course::STATUS_PUBLISHED, Course::STATUS_ARCHIVED])],
             'is_free' => ['required', 'boolean'],
+            'price' => ['nullable', 'required_if:is_free,0', 'integer', 'min:1', 'max:1000000000000'],
+            'compare_price' => ['nullable', 'integer', 'gt:price', 'max:1000000000000'],
+            'instructor_id' => ['nullable', 'integer', Rule::exists('team_members', 'id')],
+            'category_id' => ['nullable', 'integer', Rule::exists('course_categories', 'id')],
         ]);
 
-        if ($course !== null && $course->product_id === null) {
-            $data['is_free'] = $course->is_free;
+        if ($data['is_free']) {
+            $data['price'] = null;
+            $data['compare_price'] = null;
         }
 
         if ($data['status'] === Course::STATUS_PUBLISHED && $course?->published_at === null) {
@@ -152,6 +151,16 @@ class CourseEditorController extends Controller
             'status' => ['required', Rule::in([CourseLesson::STATUS_DRAFT, CourseLesson::STATUS_PUBLISHED])],
         ]);
 
+        if ($request->routeIs('academy.instructor.*')) {
+            $original = html_entity_decode(strip_tags(str_replace(['<br />', '<br>'], "\n", (string) $lesson->body)), ENT_QUOTES, 'UTF-8');
+            $body = $data['body'] ?? '';
+            if ($body === trim($original)) {
+                unset($data['body']);
+            } else {
+                $data['body'] = $body === '' ? null : nl2br(e($body), false);
+            }
+        }
+
         $url = $data['media_url'] ?? null;
         unset($data['media_url']);
         if ($url !== $lesson->storedMediaUrl()) {
@@ -172,13 +181,19 @@ class CourseEditorController extends Controller
         return $this->backToEditor($course, $anchor)->with('academy_focus', $anchor)->with('success', 'تغییرات دوره ذخیره شد.');
     }
 
-    /** پس از ذخیره به همان محصول یا ویرایشگر دوره‌ی بدون محصول برگرد. */
+    /** کنترل مالکیت دوره در مسیرهای پنل استاد. */
+    private function authorizeInstructor(Request $request, Course $course): void
+    {
+        if ($request->routeIs('academy.instructor.*')) {
+            InstructorAccess::authorize($request->user(), $course);
+        }
+    }
+
+    /** بازگشت به همان پنلی که تغییر را ثبت کرده است. */
     private function backToEditor(Course $course, string $anchor = 'academy-course'): RedirectResponse
     {
-        $url = $course->product_id !== null && Route::has('admin.shop.products.edit') && $course->product()->exists()
-            ? route('admin.shop.products.edit', $course->product_id)
-            : route('admin.academy.courses.edit', $course);
+        $prefix = request()->routeIs('academy.instructor.*') ? 'academy.instructor.' : 'admin.academy.';
 
-        return redirect()->to($url.'#'.$anchor);
+        return redirect()->to(route($prefix.'courses.edit', $course).'#'.$anchor);
     }
 }

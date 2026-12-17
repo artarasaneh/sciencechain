@@ -16,9 +16,6 @@
     <span class="text-gray-700">{{ $product->title }}</span>
 </div>
 
-@if(Route::has('admin.academy.products.course.store'))
-    <a href="#academy-course" class="mb-4 inline-block text-sm text-blue-700">دورهٔ آموزشی</a>
-@endif
 
 <form method="POST" action="{{ route('admin.shop.products.update', $product) }}"
       enctype="multipart/form-data" id="product-form">
@@ -267,9 +264,6 @@
     </div>
 </form>
 
-@if(Route::has('admin.academy.products.course.store'))
-    @include('academy::admin.editor', ['course' => $academyCourse ?? null])
-@endif
 
 {{-- فرم حذف جداگانه --}}
 <form id="delete-product-form" method="POST" action="{{ route('admin.shop.products.destroy', $product) }}"

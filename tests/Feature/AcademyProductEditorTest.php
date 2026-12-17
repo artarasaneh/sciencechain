@@ -48,16 +48,15 @@ function academyEditorLesson(array $overrides = []): array
     ];
 }
 
-it('creates and publishes a course, section and lesson from the product editor', function () {
+it('creates and publishes a course, section and lesson in the Academy editor', function () {
     $product = academyEditorProduct();
-    $productEditor = route('admin.shop.products.edit', $product);
-    $this->actingAs(academyEditorAdmin())->get($productEditor)
-        ->assertOk()->assertSee('دورهٔ آموزشی')->assertSee(route('admin.academy.products.course.store', $product));
-
-    $courseData = ['title' => 'دورهٔ جدید', 'slug' => 'دوره-آموزشی', 'is_free' => 0, 'status' => 'draft'];
-    $this->from($productEditor)->post(route('admin.academy.products.course.store', $product), $courseData)
-        ->assertSessionHasNoErrors()->assertRedirect($productEditor.'#academy-course');
-    $course = Course::where('product_id', $product->id)->sole();
+    $this->actingAs(academyEditorAdmin())->get(route('admin.academy.courses.create'))->assertOk()
+        ->assertSee(route('admin.academy.courses.store'));
+    $courseData = ['title' => 'دورهٔ جدید', 'slug' => 'دوره-آموزشی', 'is_free' => 0, 'price' => 100000, 'status' => 'draft'];
+    $created = $this->post(route('admin.academy.courses.store'), $courseData)->assertSessionHasNoErrors();
+    $course = Course::where('slug', $courseData['slug'])->sole();
+    $productEditor = route('admin.academy.courses.edit', $course);
+    $created->assertRedirect($productEditor.'#academy-course');
     $this->get(route('academy.course', $course->slug))->assertNotFound();
 
     $this->post(route('admin.academy.sections.store', $course), ['title' => 'فصل اول', 'sort' => 1, 'is_published' => 1])
@@ -91,7 +90,7 @@ it('edits an imported lesson in place and preserves its progress and metadata', 
 
     $this->actingAs(academyEditorAdmin())->patch(route('admin.academy.lessons.update', [$course, $lesson]), academyEditorLesson([
         'title' => 'جلسهٔ ویرایش‌شده', 'section_id' => $section->id, 'status' => 'draft',
-    ]))->assertSessionHasNoErrors()->assertRedirect(route('admin.shop.products.edit', $product).'#lesson-'.$lesson->id);
+    ]))->assertSessionHasNoErrors()->assertRedirect(route('admin.academy.courses.edit', $course).'#lesson-'.$lesson->id);
 
     expect($lesson->fresh()->title)->toBe('جلسهٔ ویرایش‌شده')
         ->and($lesson->fresh()->legacy_id)->toBe(42)

@@ -121,20 +121,16 @@ it('keeps playable lessons published and imports broken ones as drafts', functio
         ->and($lessons[5004]->section->title)->toBe('فصل ب');
 });
 
-it('gives a paid course a Shop product priced in toman, or in rials when the shop counts rials', function (string $currency, int $price) {
-    config(['shop.currency' => $currency]);
+it('imports the price into Academy in its configured currency', function (string $currency, int $price) {
+    config(['academy-commerce.currency' => $currency]);
     rktCatalog();
 
     rktImport()->assertSuccessful();
 
     $course = Course::query()->where('legacy_id', 100)->sole();
-    $product = Product::query()->findOrFail($course->product_id);
-
-    expect($product->price)->toBe($price)
-        ->and($product->slug)->toBe('course-Learning-PHP')
-        ->and($product->status)->toBe('published')
-        ->and((bool) $product->manage_stock)->toBeFalse()
-        ->and(Product::query()->count())->toBe(1);
+    expect($course->price)->toBe($price)
+        ->and($course->product_id)->toBeNull()
+        ->and(Product::query()->count())->toBe(0);
 })->with([
     'toman' => ['IRT', 150000],
     'rial'  => ['IRR', 1500000],
@@ -154,7 +150,7 @@ it('updates the same rows when run again, and adopts a hand-made row with the sa
         ->and(CourseSection::query()->count())->toBe(4)
         ->and(CourseLesson::query()->count())->toBe(5)
         ->and(TeamMember::query()->count())->toBe(1)
-        ->and(Product::query()->count())->toBe(1);
+        ->and(Product::query()->count())->toBe(0);
 });
 
 it('changes nothing on a dry run', function () {
@@ -240,8 +236,8 @@ it('skips a course whose slug another imported row holds, with its sections and 
 });
 
 it('rolls the whole catalog back when a row fails halfway', function () {
-    config(['shop.currency' => 'USD']);
     rktCatalog();
+    \Illuminate\Support\Facades\DB::unprepared("CREATE TRIGGER reject_test_course BEFORE INSERT ON courses BEGIN SELECT RAISE(ABORT, 'course test failure'); END");
 
     rktImport()->expectsOutputToContain('نیمه‌کاره برگشت')->assertFailed();
 
