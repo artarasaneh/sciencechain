@@ -103,7 +103,7 @@ class ModuleManager
             'activated_at' => now(),
         ]);
 
-        $this->clearCache();
+        $this->clearActivationCaches();
 
         return $module;
     }
@@ -117,7 +117,7 @@ class ModuleManager
 
         $module->update(['status' => 'inactive']);
 
-        $this->clearCache();
+        $this->clearActivationCaches();
 
         return $module;
     }
@@ -241,6 +241,18 @@ class ModuleManager
                 );
             }
         }
+    }
+
+    /** وضعیت ماژول مسیرها و خروجی صفحه‌های سایت را هم عوض می‌کند. */
+    private function clearActivationCaches(): void
+    {
+        $this->clearCache();
+
+        if (app()->routesAreCached()) {
+            Artisan::call('route:clear');
+        }
+
+        \App\Support\PageCache::bump();
     }
 
     private function clearCache(): void

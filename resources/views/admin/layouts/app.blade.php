@@ -249,6 +249,19 @@
             </a>
             @endhasanyrole
 
+            @if(Route::has('admin.academy.courses.index'))
+            @hasanyrole(['admin', 'super-admin'])
+            <a href="{{ route('admin.academy.courses.index') }}"
+               class="sidebar-link flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('admin.academy.*') ? 'active' : 'text-blue-100' }}">
+                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                          d="m2 9 10-5 10 5-10 5-10-5Zm4 2v5c3 2 9 2 12 0v-5"/>
+                </svg>
+                دوره‌های آموزشی
+            </a>
+            @endhasanyrole
+            @endif
+
             {{-- فروشگاه (فقط وقتی ماژول Shop فعال است) --}}
             @if(Route::has('admin.shop.products.index'))
             @hasanyrole(['admin', 'super-admin'])

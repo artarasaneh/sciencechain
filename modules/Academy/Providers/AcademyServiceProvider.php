@@ -9,6 +9,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Modules\Academy\Console\ImportRocketCommand;
 use Modules\Academy\Console\ImportWooCommerceCommand;
@@ -26,7 +27,7 @@ use Modules\Academy\Support\CourseSeo;
  * ماژول آموزش — فقط وقتی فعال است بارگذاری می‌شود (`App\Modules\ModuleManager::loadActive`).
  *
  * داده، ثبت‌نام، پیشرفت، امضای لینک فایل جلسه، پل فروشگاه، و صفحه‌های سایت (فهرست، دسته، صفحه‌ی
- * دوره، پخش جلسه، «دوره‌های من»). پنل مدیریت هنوز ساخته نشده است (README همین ماژول).
+ * دوره، پخش جلسه، «دوره‌های من») و ویرایش دوره و جلسه در پنل مدیریت.
  */
 class AcademyServiceProvider extends ServiceProvider
 {
@@ -57,6 +58,12 @@ class AcademyServiceProvider extends ServiceProvider
         // loadRoutesFrom گروه web را خودکار اضافه نمی‌کند (docs/ARCHITECTURE.md) ⇒ نشست، CSRF و ورود
         Route::middleware('web')->group(function (): void {
             $this->loadRoutesFrom(module_path('academy', 'Routes/web.php'));
+            $this->loadRoutesFrom(module_path('academy', 'Routes/admin.php'));
+        });
+
+        View::composer('shop::admin.products.edit', static function (\Illuminate\View\View $view): void {
+            $product = $view->getData()['product'];
+            $view->with('academyCourse', Course::query()->where('product_id', $product->getKey())->first());
         });
 
         // «دوره‌های من» بعد از پیشخوانِ منوی حساب
