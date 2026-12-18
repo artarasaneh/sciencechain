@@ -82,6 +82,9 @@
                                     <button type="submit" class="btn btn-primary mt-3">ورود</button>
                                 </div>
                             </form>
+                            @if(Route::has('sms-login.show'))
+                                <a class="btn btn-outline-primary mt-3" href="{{ route('sms-login.show') }}">ورود با شماره موبایل</a>
+                            @endif
                         </div>
                     </div>
                 </div>

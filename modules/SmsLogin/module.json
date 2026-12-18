@@ -1,0 +1,12 @@
+{
+    "name": "ورود با پیامک",
+    "slug": "sms-login",
+    "version": "1.0.0",
+    "description": "ورود و ثبت‌نام با شماره موبایل و کد یک‌بارمصرف (SMS.ir)، با تأیید ایمیل و شماره موبایل.",
+    "author": "آرتا رسانه",
+    "homepage": "https://artarasaneh.com",
+    "icon": "device-phone-mobile",
+    "requires_laravel": "^11.0",
+    "requires_php": "^8.2",
+    "dependencies": []
+}

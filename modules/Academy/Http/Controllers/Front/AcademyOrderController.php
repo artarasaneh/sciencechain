@@ -9,7 +9,9 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Modules\Academy\Models\AcademyOrder;
 use Modules\Academy\Models\Course;
+use Modules\Academy\Models\CourseEnrollment;
 use Modules\Academy\Services\AcademyCheckout;
+use Modules\Academy\Support\CourseSeo;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AcademyOrderController
@@ -17,16 +19,26 @@ class AcademyOrderController
     /** سابقهٔ خرید دوره‌های همین حساب. */
     public function history(Request $request): View
     {
-        $orders = AcademyOrder::query()->with('course')->where('user_id', $request->user()->id)
-            ->latest('created_at')->paginate(20);
+        $userId = $request->user()->id;
+        $owned = AcademyOrder::query()->where('user_id', $userId)->whereHas('course');
+        $paidCourses = Course::query()->whereIn('id', (clone $owned)->paid()->select('course_id'));
+        $orders = (clone $owned)->with(['course.category', 'course.instructor'])
+            ->latest('created_at')->latest('id')->paginate(20);
+        $purchased = (clone $paidCourses)->count();
+        $minutes = (int) $paidCourses->sum('duration_minutes');
+        $active = CourseEnrollment::query()->where('user_id', $userId)->active()->count();
 
-        return view('academy::front.orders', compact('orders'));
+        CourseSeo::private('خریدهای آموزشی من');
+
+        return view('academy::front.orders', compact('orders', 'purchased', 'minutes', 'active'));
     }
 
     /** صفحهٔ پرداخت و وضعیت رسید برای صاحب سفارش. */
     public function show(Request $request, AcademyOrder $order): View
     {
         abort_unless((int) $order->user_id === (int) $request->user()->id, 404);
+
+        CourseSeo::private('جزئیات سفارش دوره');
 
         return view('academy::front.order', compact('order'));
     }

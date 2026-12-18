@@ -1,8 +1,8 @@
-@extends('frontend.layouts.theme')
+@extends('academy::front.account.layout')
 
 @section('title', 'پرداخت دوره')
-@section('content')
-<div class="container py-4">
+@section('student-content')
+<div class="academy-student__panel p-4">
     <h1 class="h4">{{ $order->course->title }}</h1>
     <p>{{ \Modules\Academy\Support\CoursePrice::format($order->amount, $order->currency) }} · {{ __('academy::orders.' . $order->status) }}</p>
     @if($order->status === 'pending')
