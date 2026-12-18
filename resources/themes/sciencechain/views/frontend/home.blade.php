@@ -58,7 +58,9 @@
         }
     }
 
-    $scPosts = isset($latestPosts) ? $latestPosts->take(3) : collect();
+    $scPosts = isset($latestPosts)
+        ? $latestPosts->take(3)
+        : \App\Models\Post::query()->published()->latest('published_at')->latest('id')->limit(3)->get();
     if ($scPosts->isNotEmpty()) {
         $scPosts->loadCount(['comments as sc_comments_count' => fn ($q) => $q->approved()]);
         $scPosts->loadMissing(['user', 'category']);
