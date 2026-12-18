@@ -9,10 +9,14 @@
 @php
     $seoModel = $model ?? null;
     $seoMeta = $seoModel ? \Modules\Seo\Models\SeoMeta::for($seoModel) : null;
-    $seoUrlTpl = $type === 'post' ? route('blog.show', '__SLUG__') : route('page.show', '__SLUG__');
+    $seoUrlTpl = route(match ($type) {
+        'post' => 'blog.show',
+        'course' => 'academy.course',
+        default => 'page.show',
+    }, '__SLUG__');
     $seoOgImage = old('seo.og_image', $seoMeta?->og_image);
-    $seoMaxTitle = $type === 'page' ? 60 : 255;
-    $seoMaxDesc = $type === 'page' ? 160 : 255;
+    $seoMaxTitle = $type === 'post' ? 255 : 60;
+    $seoMaxDesc = $type === 'post' ? 255 : 160;
     $seoInput = 'w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500';
     $seoRow = 'flex items-center gap-3';
     $seoLabel = 'w-36 shrink-0 text-xs text-gray-600 truncate';
@@ -51,7 +55,7 @@
         <div class="{{ $seoRow }}">
             <label for="metaTitle" class="{{ $seoLabel }}" title="عنوان سئو">عنوان سئو <span class="text-gray-400" x-text="metaTitle.length + '/60'"></span></label>
             <input type="text" id="metaTitle" name="meta_title" maxlength="{{ $seoMaxTitle }}" class="{{ $seoInput }}" x-model="metaTitle"
-                   value="{{ old('meta_title', $seoModel?->meta_title) }}" x-init="metaTitle = $el.value" placeholder="خالی = عنوان نوشته">
+                   value="{{ old('meta_title', $seoModel?->meta_title) }}" x-init="metaTitle = $el.value" placeholder="{{ $type === 'course' ? 'خالی = عنوان دوره' : 'خالی = عنوان محتوا' }}">
         </div>
         <div class="{{ $seoRow }}">
             <label for="metaDesc" class="{{ $seoLabel }}" title="توضیحات سئو">توضیحات سئو <span class="text-gray-400" x-text="metaDesc.length + '/160'"></span></label>
@@ -136,7 +140,7 @@
             <div class="flex-1 flex items-center gap-2">
                 <img id="seoOgPreview" src="{{ $seoOgImage ? Storage::url($seoOgImage) : '' }}" alt="" class="w-16 h-10 object-cover rounded border border-gray-200 {{ $seoOgImage ? '' : 'hidden' }}">
                 <button type="button" class="text-xs border border-gray-300 rounded-lg px-3 py-1.5 hover:bg-gray-50 whitespace-nowrap" title="انتخاب از رسانه"
-                        onclick="window.openMediaPicker({ folder: 'seo', onSelect: function (f) { document.getElementById('seoOgImage').value = f.path; var p = document.getElementById('seoOgPreview'); p.src = f.url; p.classList.remove('hidden'); } })">انتخاب از رسانه</button>
+                        onclick="window.openMediaPicker({ folder: 'seo', type: 'raster-image', onSelect: function (f) { document.getElementById('seoOgImage').value = f.path; var p = document.getElementById('seoOgPreview'); p.src = f.url; p.classList.remove('hidden'); } })">انتخاب از رسانه</button>
                 <button type="button" class="text-xs text-red-500 hover:underline whitespace-nowrap" title="حذف تصویر"
                         onclick="document.getElementById('seoOgImage').value = ''; document.getElementById('seoOgPreview').classList.add('hidden');">حذف</button>
                 <input type="hidden" id="seoOgImage" name="seo[og_image]" value="{{ $seoOgImage }}">
@@ -148,6 +152,7 @@
     {{-- ── اسکیما (فاز ۴d) — تصمیم کاربر: نوع + سؤالات متداول (بدون HowTo)؛ FAQ روی صفحه هم نمایش داده می‌شود ── --}}
     <div x-show="tab === 'schema'" style="display:none" class="space-y-3"
          x-data="{ faq: @js(old('seo.faq', $seoMeta?->faq ?? [])) }">
+        @if($type !== 'course')
         <div class="{{ $seoRow }}">
             <label for="seoSchemaType" class="{{ $seoLabel }}" title="نوع محتوا (schema.org)">نوع محتوا</label>
             <select id="seoSchemaType" name="seo[schema_type]" class="{{ $seoInput }} pr-3 pl-9 bg-[left_0.5rem_center]">
@@ -156,6 +161,7 @@
                 @endforeach
             </select>
         </div>
+        @endif
         <input type="hidden" name="seo[faq_present]" value="1">
         {{-- عنوان بلوک + سطح تیتر سؤال‌ها (۲۰۲۶-۱۱-۱۳) — خالی = «سؤالات متداول» و h3 --}}
         <div class="{{ $seoRow }}">
@@ -204,7 +210,7 @@ function seoBox(cfg) {
         groups: [{ id: 'basic', label: 'پایه' }, { id: 'extra', label: 'اضافی' }, { id: 'readability', label: 'عنوان، توضیحات و خوانایی' }],
         init() { this.$nextTick(() => this.analyze()); setInterval(() => this.analyze(), 2000); },
         field(name) { var el = document.querySelector('[name="' + name + '"]'); return el ? el.value : ''; },
-        content() { var el = document.getElementById('content'); return el ? el.value : ''; },
+        content() { var el = document.getElementById(cfg.type === 'course' ? 'course-body' : 'content'); return el ? el.value : ''; },
         copy(url) { (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => { this.copied = url; setTimeout(() => this.copied = '', 1500); }).catch(() => window.prompt('آدرس:', url)); },
         fa(n) { return String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]); },
         level() { return this.score === null || this.score === undefined ? 'none' : (this.score >= 80 ? 'good' : (this.score >= 50 ? 'ok' : 'bad')); },
@@ -212,7 +218,8 @@ function seoBox(cfg) {
         snippetTitle() { var t = (this.metaTitle || this.field('title') || '').trim(); return (t ? t + ' | ' : '') + cfg.siteTitle; },
         snippetDesc() {
             if (this.metaDesc.trim()) return this.metaDesc.trim();
-            var ex = this.field('excerpt'); if (ex.trim()) return ex.trim().slice(0, 160);
+            var ex = this.field('excerpt');
+            if (ex.trim()) return (cfg.type === 'course' ? new DOMParser().parseFromString(ex, 'text/html').body.textContent : ex).trim().slice(0, 160);
             var d = document.createElement('div'); d.innerHTML = this.content(); return (d.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 160) || 'توضیحاتی وارد نشده است.';
         },
         analyze() {

@@ -89,7 +89,7 @@
                                         <span class="text-[10px] text-gray-500 w-full text-center truncate" x-text="file.name"></span>
                                     </div>
                                 </template>
-                                <template x-if="type === 'image'">
+                                <template x-if="type === 'image' || type === 'raster-image'">
                                     <img :src="file.url" :alt="file.name" class="w-full h-full object-cover">
                                 </template>
                                 <template x-if="isPicked(file)">
@@ -140,7 +140,7 @@
                                             <span class="text-[10px] text-gray-500 w-full text-center truncate" x-text="file.name"></span>
                                         </div>
                                     </template>
-                                    <template x-if="type === 'image'">
+                                    <template x-if="type === 'image' || type === 'raster-image'">
                                         <img :src="file.url" :alt="file.name" class="w-full h-full object-cover">
                                     </template>
                                 </div>
@@ -188,7 +188,7 @@ function mediaPickerModal() {
         openFor(detail) {
             this.multiple    = !!detail.multiple;
             this.folder      = detail.folder || 'general';
-            this.type        = (detail.type === 'audio' || detail.type === 'video') ? detail.type : 'image';
+            this.type        = ['audio', 'video', 'raster-image'].includes(detail.type) ? detail.type : 'image';
             this.onSelect    = typeof detail.onSelect === 'function' ? detail.onSelect : null;
             this.picked      = [];
             this.search      = '';
@@ -220,7 +220,7 @@ function mediaPickerModal() {
                 const params = new URLSearchParams({ page: this.page, type: this.type });
                 if (this.search) params.set('search', this.search);
 
-                const res = await fetch('{{ route('admin.media.picker') }}?' + params.toString(), { headers: { 'Accept': 'application/json' } });
+                const res = await fetch(@js($mediaPickerUrl ?? route('admin.media.picker')) + '?' + params.toString(), { headers: { 'Accept': 'application/json' } });
                 const data = await res.json();
                 this.files   = append ? this.files.concat(data.files || []) : (data.files || []);
                 this.hasMore = !!data.has_more;
@@ -267,7 +267,7 @@ function mediaPickerModal() {
                 fd.append('type', this.type);
 
                 try {
-                    const res = await fetch('{{ route('admin.media.store') }}', {
+                    const res = await fetch(@js($mediaUploadUrl ?? route('admin.media.store')), {
                         method: 'POST',
                         headers: {
                             'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
@@ -278,7 +278,7 @@ function mediaPickerModal() {
                     const data = await res.json();
 
                     if (!data.success) {
-                        this.uploadError = data.message || 'خطا در آپلود تصویر.';
+                        this.uploadError = Object.values(data.errors || {}).flat()[0] || data.message || 'خطا در آپلود تصویر.';
                         continue;
                     }
 

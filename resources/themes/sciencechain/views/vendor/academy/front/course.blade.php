@@ -19,7 +19,7 @@
      - JSON-LD دوره را کنترلر (CourseSeo) و BreadcrumbList را _title_bar می‌سازند؛ دست نخورده‌اند. یک H1. --}}
 @extends('frontend.layouts.app')
 
-@section('title', $course->title . ' | ' . bs_site_title())
+@section('title', \Modules\Academy\Support\CourseSeo::title($course) . ' | ' . bs_site_title())
 
 @section('page-content')
 @php
@@ -302,6 +302,7 @@
                         @endforeach
                     </div>
                 </section>
+                {!! \App\Support\SeoExtension::get()?->faqHtml($course) !!}
                 @include('academy::front.partials.comments')
             </div>
 

@@ -33,7 +33,7 @@ class Course extends Model
 
     /** @var list<string> */
     protected $fillable = [
-        'category_id', 'instructor_id', 'product_id', 'title', 'slug', 'excerpt', 'body',
+        'category_id', 'instructor_id', 'product_id', 'title', 'slug', 'excerpt', 'body', 'meta_title', 'meta_description',
         'cover', 'featured_image', 'intro_video', 'level', 'duration_minutes', 'is_free', 'access_days',
         'price', 'compare_price', 'status', 'published_at', 'is_featured', 'legacy_id',
     ];

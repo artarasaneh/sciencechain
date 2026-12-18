@@ -18,6 +18,16 @@
                 <div class="{{ ($instructorMode ?? false) ? '' : 'max-w-2xl' }}">
                     <textarea id="{{ $fieldId }}" name="{{ $name }}" rows="{{ $rows ?? 4 }}" data-academy-rich @if($errors->getBag($bag)->isNotEmpty()) data-academy-retry @endif class="{{ $controlClass }}">{{ \Modules\Academy\Support\EditorHtml::clean($fieldValue) }}</textarea>
                 </div>
+            @elseif(($type ?? 'text') === 'course-image')
+                @php
+                    $selected = $errors->getBag($bag)->isNotEmpty() ? old($name) : null;
+                    $preview = \Modules\Academy\Support\CourseSeo::imageUrl(is_string($selected) && preg_match('~\Auploads/(?!.*\.\.)[a-zA-Z0-9_./-]+\z~', $selected) ? $selected : $value);
+                @endphp
+                <div data-academy-image>
+                    <img alt="{{ $label }}" width="120" class="rounded mb-2" @if($preview) src="{{ $preview }}" @else hidden @endif>
+                    <input type="hidden" name="{{ $name }}" value="{{ is_string($selected) ? $selected : '' }}">
+                    <button id="{{ $fieldId }}" data-academy-image-picker type="button" class="{{ ($instructorMode ?? false) ? 'btn btn-outline-secondary btn-sm' : 'rounded-lg border border-gray-300 px-3 py-2 text-sm hover:bg-gray-50' }}">انتخاب یا آپلود از رسانه</button>
+                </div>
             @elseif(($type ?? 'text') === 'file')
                 @if(! empty($preview))
                     <img src="{{ $preview }}" alt="{{ $label }}" width="120" class="rounded mb-2">

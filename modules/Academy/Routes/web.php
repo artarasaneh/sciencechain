@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use Modules\Academy\Http\Controllers\Admin\CourseEditorController;
 use Modules\Academy\Http\Controllers\Front\AcademyOrderController;
 use Modules\Academy\Http\Controllers\Instructor\DashboardController;
+use Modules\Academy\Http\Controllers\Instructor\CourseImageController;
 use Modules\Academy\Http\Controllers\Instructor\ImpersonationController;
 use Modules\Academy\Http\Controllers\Front\CourseCommentController;
 use Modules\Academy\Http\Controllers\Front\CatalogController;
@@ -56,6 +57,10 @@ Route::middleware('auth')->group(function () use ($academyCourse) {
 
     Route::prefix('account/academy/instructor')->name('academy.instructor.')->group(function (): void {
         Route::get('/', [DashboardController::class, 'index'])->name('index');
+        Route::get('courses/{course}/images', [CourseImageController::class, 'picker'])
+            ->whereNumber('course')->middleware('throttle:60,1')->name('media.picker');
+        Route::post('courses/{course}/images', [CourseImageController::class, 'store'])
+            ->whereNumber('course')->middleware('throttle:20,1')->name('media.store');
         Route::get('courses/{course}', [DashboardController::class, 'edit'])->name('courses.edit')->whereNumber('course');
         Route::controller(CourseEditorController::class)->prefix('courses/{course}')
             ->where(['course' => '[0-9]+'])->group(function (): void {

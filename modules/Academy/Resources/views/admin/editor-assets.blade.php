@@ -38,6 +38,20 @@
             }, true);
             initializeEditors(editor);
 
+            editor.querySelectorAll('[data-academy-image]').forEach((group) => {
+                const button = group.querySelector('[data-academy-image-picker]');
+                button.addEventListener('click', () => window.openMediaPicker({
+                    folder: 'academy',
+                    type: 'raster-image',
+                    onSelect: (file) => {
+                        group.querySelector('input').value = file.path;
+                        const preview = group.querySelector('img');
+                        preview.src = file.url;
+                        preview.hidden = false;
+                    },
+                }));
+            });
+
             editor.querySelectorAll('[data-academy-media]').forEach((group) => {
                 const source = group.querySelector('select');
                 const type = source.form.elements.type;

@@ -2,7 +2,7 @@
      عنوان/مشخصات/قیمت)، و زیرش توضیح و سرفصل با ستون مدرس. --}}
 @extends('frontend.layouts.app')
 
-@section('title', $course->title . ' | ' . bs_site_title())
+@section('title', \Modules\Academy\Support\CourseSeo::title($course) . ' | ' . bs_site_title())
 
 @section('page-content')
 @php
@@ -150,6 +150,7 @@
             </aside>
         @endif
     </div>
+    {!! \App\Support\SeoExtension::get()?->faqHtml($course) !!}
     @include('academy::front.partials.comments')
 </div>
 @endsection

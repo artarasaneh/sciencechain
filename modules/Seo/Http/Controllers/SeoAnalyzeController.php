@@ -20,8 +20,9 @@ class SeoAnalyzeController extends Controller
      */
     public function analyze(Request $request): JsonResponse
     {
+        $types = SeoMetaService::analyzableTypes();
         $data = $request->validate([
-            'type'        => ['required', 'in:' . implode(',', array_keys(SeoMetaService::TYPES))],
+            'type'        => ['required', 'in:' . implode(',', array_keys($types))],
             'id'          => ['nullable', 'integer'],
             'keyword'     => ['nullable', 'string', 'max:191'],
             'title'       => ['nullable', 'string', 'max:255'],
@@ -29,7 +30,7 @@ class SeoAnalyzeController extends Controller
             'slug'        => ['nullable', 'string', 'max:255'],
             'content'     => ['nullable', 'string', 'max:2000000'],
         ]);
-        $class = SeoMetaService::TYPES[$data['type']];
+        $class = $types[$data['type']];
         $model = ! empty($data['id']) ? $class::find($data['id']) : null;
         $model ??= new $class;
 

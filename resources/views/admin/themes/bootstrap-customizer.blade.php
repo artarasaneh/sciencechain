@@ -1958,106 +1958,10 @@
          راه‌حل امن (به‌جای لود کل Tailwind که Preflight‌ش می‌تونست ده‌ها
          عنصر دستی‌سبک‌شده‌ی این صفحه رو بهم بریزه): یک بازتولید دستیِ
          دقیقِ همون کلاس‌های Tailویند که این‌یک partial واقعاً استفاده
-         می‌کنه، scope‌شده زیر #pbcMediaPickerScope — بدون هیچ اثری روی
+         می‌کنه، محدود به .scoped-media-picker — بدون هیچ اثری روی
          بقیه‌ی صفحه یا خودِ partial مشترک. --}}
-    <style>
-        #pbcMediaPickerScope .fixed { position: fixed; }
-        #pbcMediaPickerScope .absolute { position: absolute; }
-        #pbcMediaPickerScope .relative { position: relative; }
-        #pbcMediaPickerScope .inset-0 { inset: 0; }
-        #pbcMediaPickerScope .z-\[9999\] { z-index: 9999; }
-        #pbcMediaPickerScope .flex { display: flex; }
-        #pbcMediaPickerScope .flex-1 { flex: 1 1 0%; }
-        #pbcMediaPickerScope .flex-col { flex-direction: column; }
-        #pbcMediaPickerScope .items-center { align-items: center; }
-        #pbcMediaPickerScope .justify-center { justify-content: center; }
-        #pbcMediaPickerScope .justify-between { justify-content: space-between; }
-        #pbcMediaPickerScope .gap-1 { gap: 4px; }
-        #pbcMediaPickerScope .gap-2 { gap: 8px; }
-        #pbcMediaPickerScope .p-4 { padding: 16px; }
-        #pbcMediaPickerScope .p-5 { padding: 20px; }
-        #pbcMediaPickerScope .px-3 { padding-left: 12px; padding-right: 12px; }
-        #pbcMediaPickerScope .px-4 { padding-left: 16px; padding-right: 16px; }
-        #pbcMediaPickerScope .px-5 { padding-left: 20px; padding-right: 20px; }
-        #pbcMediaPickerScope .py-1\.5 { padding-top: 6px; padding-bottom: 6px; }
-        #pbcMediaPickerScope .py-2 { padding-top: 8px; padding-bottom: 8px; }
-        #pbcMediaPickerScope .py-3 { padding-top: 12px; padding-bottom: 12px; }
-        #pbcMediaPickerScope .py-10 { padding-top: 40px; padding-bottom: 40px; }
-        #pbcMediaPickerScope .pt-3 { padding-top: 12px; }
-        #pbcMediaPickerScope .mb-4 { margin-bottom: 16px; }
-        #pbcMediaPickerScope .mt-1 { margin-top: 4px; }
-        #pbcMediaPickerScope .mt-2 { margin-top: 8px; }
-        #pbcMediaPickerScope .mt-4 { margin-top: 16px; }
-        #pbcMediaPickerScope .w-full { width: 100%; }
-        #pbcMediaPickerScope .w-4 { width: 16px; }
-        #pbcMediaPickerScope .w-5 { width: 20px; }
-        #pbcMediaPickerScope .h-full { height: 100%; }
-        #pbcMediaPickerScope .h-4 { height: 16px; }
-        #pbcMediaPickerScope .h-5 { height: 20px; }
-        #pbcMediaPickerScope .h-40 { height: 160px; }
-        #pbcMediaPickerScope .max-w-3xl { max-width: 768px; }
-        #pbcMediaPickerScope .max-h-\[85vh\] { max-height: 85vh; }
-        #pbcMediaPickerScope .aspect-square { aspect-ratio: 1 / 1; }
-        #pbcMediaPickerScope .overflow-hidden { overflow: hidden; }
-        #pbcMediaPickerScope .overflow-y-auto { overflow-y: auto; }
-        #pbcMediaPickerScope .rounded-lg { border-radius: 8px; }
-        #pbcMediaPickerScope .rounded-xl { border-radius: 12px; }
-        #pbcMediaPickerScope .rounded-full { border-radius: 9999px; }
-        #pbcMediaPickerScope .border { border: 1px solid #e5e7eb; }
-        #pbcMediaPickerScope .border-2 { border-width: 2px; border-style: solid; }
-        #pbcMediaPickerScope .border-b { border-bottom-width: 1px; border-bottom-style: solid; }
-        #pbcMediaPickerScope .border-t { border-top-width: 1px; border-top-style: solid; }
-        #pbcMediaPickerScope .border-dashed { border-style: dashed; }
-        #pbcMediaPickerScope .border-gray-100 { border-color: #f3f4f6; }
-        #pbcMediaPickerScope .border-gray-200 { border-color: #e5e7eb; }
-        #pbcMediaPickerScope .border-blue-500 { border-color: #3b82f6; }
-        #pbcMediaPickerScope .hover\:border-blue-400:hover { border-color: #60a5fa; }
-        #pbcMediaPickerScope .ring-2.ring-blue-200 { box-shadow: 0 0 0 2px #bfdbfe; }
-        #pbcMediaPickerScope .bg-white { background-color: #ffffff; }
-        #pbcMediaPickerScope .bg-black\/50 { background-color: rgba(0, 0, 0, .5); }
-        #pbcMediaPickerScope .bg-blue-50 { background-color: #eff6ff; }
-        #pbcMediaPickerScope .bg-blue-500 { background-color: #3b82f6; }
-        #pbcMediaPickerScope .bg-blue-600 { background-color: #2563eb; }
-        #pbcMediaPickerScope .hover\:bg-blue-700:hover { background-color: #1d4ed8; }
-        #pbcMediaPickerScope .hover\:bg-gray-50:hover { background-color: #f9fafb; }
-        #pbcMediaPickerScope .text-white { color: #ffffff; }
-        #pbcMediaPickerScope .text-gray-400 { color: #9ca3af; }
-        #pbcMediaPickerScope .hover\:text-gray-600:hover { color: #4b5563; }
-        #pbcMediaPickerScope .text-gray-500 { color: #6b7280; }
-        #pbcMediaPickerScope .text-gray-800 { color: #1f2937; }
-        #pbcMediaPickerScope .text-blue-600 { color: #2563eb; }
-        #pbcMediaPickerScope .hover\:text-blue-800:hover { color: #1e40af; }
-        #pbcMediaPickerScope .text-blue-700 { color: #1d4ed8; }
-        #pbcMediaPickerScope .text-red-500 { color: #ef4444; }
-        #pbcMediaPickerScope .text-sm { font-size: 14px; line-height: 20px; }
-        #pbcMediaPickerScope .text-xs { font-size: 12px; line-height: 16px; }
-        #pbcMediaPickerScope .text-\[10px\] { font-size: 10px; }
-        #pbcMediaPickerScope .font-medium { font-weight: 500; }
-        #pbcMediaPickerScope .font-semibold { font-weight: 600; }
-        #pbcMediaPickerScope .text-center { text-align: center; }
-        #pbcMediaPickerScope .cursor-pointer { cursor: pointer; }
-        #pbcMediaPickerScope .pointer-events-none { pointer-events: none; }
-        #pbcMediaPickerScope .opacity-60 { opacity: .6; }
-        #pbcMediaPickerScope .disabled\:opacity-40:disabled { opacity: .4; }
-        #pbcMediaPickerScope .disabled\:opacity-50:disabled { opacity: .5; }
-        #pbcMediaPickerScope .disabled\:cursor-not-allowed:disabled { cursor: not-allowed; }
-        #pbcMediaPickerScope .shadow-xl { box-shadow: 0 20px 25px -5px rgba(0,0,0,.1), 0 8px 10px -6px rgba(0,0,0,.1); }
-        #pbcMediaPickerScope .transition { transition: all .15s ease; }
-        #pbcMediaPickerScope .hidden { display: none; }
-        #pbcMediaPickerScope .grid { display: grid; }
-        #pbcMediaPickerScope .grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-        @media (min-width: 640px) { #pbcMediaPickerScope .sm\:grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-        @media (min-width: 768px) { #pbcMediaPickerScope .md\:grid-cols-6 { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
-        #pbcMediaPickerScope .object-cover { object-fit: cover; }
-        #pbcMediaPickerScope .top-1 { top: 4px; }
-        #pbcMediaPickerScope .right-1 { right: 4px; }
-        #pbcMediaPickerScope .focus\:outline-none:focus { outline: none; }
-        #pbcMediaPickerScope .focus\:ring-2.focus\:ring-blue-500:focus { box-shadow: 0 0 0 2px #3b82f6; }
-        #pbcMediaPickerScope button { background: none; border: none; cursor: pointer; font-family: inherit; }
-        #pbcMediaPickerScope input, #pbcMediaPickerScope label { font-family: inherit; color: #1f2937; }
-        #pbcMediaPickerScope * { box-sizing: border-box; }
-    </style>
-    <div id="pbcMediaPickerScope">
+    @include('admin.partials._media-picker-scoped-styles')
+    <div id="pbcMediaPickerScope" class="scoped-media-picker">
         @include('admin.partials._media-picker')
     </div>
 

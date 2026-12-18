@@ -35,32 +35,40 @@ final class CourseSeo
     public static function course(Course $course, ?int $price, array $crumbs): void
     {
         $url = route('academy.course', $course->slug);
-        $custom = trim((string) $course->excerpt);
+        $seo = SeoExtension::get();
+        $custom = trim((string) ($seo && $course->meta_description ? $course->meta_description : $course->excerpt));
         $description = $custom !== '' ? mb_substr(self::plain($custom), 0, 300) : SeoContext::excerpt($course->body);
+        $title = self::title($course);
 
-        SEOMeta::setTitle((string) $course->title);
+        SEOMeta::setTitle($title);
         SEOMeta::setDescription($description);
         SEOMeta::setCanonical($url);
         // SEOMeta singleton است: در پردازه‌ی ماندگار (worker/تست) prev/next بایگانی قبلی نماند
         SEOMeta::setPrev(null);
         SEOMeta::setNext(null);
-        SeoContext::set('course', ['title' => (string) $course->title, 'excerpt' => SeoContext::excerpt($course->body ?: $custom),
+        SeoContext::set('course', ['title' => $title, 'excerpt' => SeoContext::excerpt($course->body ?: $custom),
             'category' => $course->category?->name, 'has_desc' => $custom !== '']);
 
-        OpenGraph::setTitle((string) $course->title);
+        OpenGraph::setTitle($title);
         OpenGraph::setDescription($description);
         OpenGraph::setUrl($url);
         OpenGraph::setType('website');
         $image = self::imageUrl($course->cardImage());
-        if ($image !== null) {
-            OpenGraph::addImage($image);
+        $socialImage = $seo?->ogImage($course) ?? $image;
+        if ($socialImage !== null) {
+            OpenGraph::addImage($socialImage);
         }
 
         SeoSchema::add(self::courseNode($course, $url, $description, $price, $image));
         SeoSchema::breadcrumb($crumbs);
 
         // ماژول سئو (اگر فعال): canonical/robots/og دلخواهی که برای همین دوره ثبت شده، بعد از متای پایه
-        SeoExtension::get()?->apply($course);
+        $seo?->apply($course);
+    }
+
+    public static function title(Course $course): string
+    {
+        return SeoExtension::get() && $course->meta_title ? $course->meta_title : (string) $course->title;
     }
 
     /**

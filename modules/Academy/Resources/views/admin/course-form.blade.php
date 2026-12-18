@@ -18,6 +18,9 @@
         @include('academy::admin.field', ['bag' => 'course', 'name' => 'category_id', 'label' => 'دستهٔ دوره', 'value' => $course->category_id, 'options' => $categories])
         @include('academy::admin.field', ['bag' => 'course', 'name' => 'status', 'label' => 'وضعیت دوره', 'value' => $course->status ?? 'draft', 'options' => ['draft' => 'پیش‌نویس', 'published' => 'منتشرشده', 'archived' => 'بایگانی']])
     @endunless
+    @if(! $instructorMode && module_active('seo') && view()->exists('seo::metabox'))
+        @include('seo::metabox', ['model' => $course->exists ? $course : null, 'type' => 'course'])
+    @endif
     <button class="{{ $instructorMode ? 'btn btn-primary btn-sm' : 'rounded-lg bg-blue-600 px-4 py-2 text-sm text-white hover:bg-blue-700' }}">
         {{ $course->exists ? 'ذخیرهٔ دوره' : 'ساخت دوره' }}
     </button>

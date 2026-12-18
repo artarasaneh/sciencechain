@@ -5,6 +5,7 @@ namespace App\Services;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Intervention\Image\Exceptions\DecoderException;
 use Intervention\Image\Laravel\Facades\Image;
 
 class MediaService
@@ -65,12 +66,30 @@ class MediaService
         $filename  = $this->generateFilename($file);
         $directory = "uploads/{$folder}";
 
-        // ذخیره فایل اصلی
-        $originalPath = $file->storeAs($directory, $filename, 'public');
+        try {
+            $image = Image::read($file->getRealPath());
+        } catch (DecoderException $exception) {
+            throw new \InvalidArgumentException('فایل تصویر خراب است یا قابل خواندن نیست.', 0, $exception);
+        }
 
-        // ساخت نسخه‌های resize‌شده
-        $thumbnailPath = $this->resize($file, $directory, $filename, 'thumb', self::THUMB_WIDTH, self::THUMB_HEIGHT);
-        $mediumPath    = $this->resize($file, $directory, $filename, 'medium', self::MEDIUM_WIDTH, self::MEDIUM_HEIGHT);
+        $disk = Storage::disk('public');
+        $stem = pathinfo($filename, PATHINFO_FILENAME);
+        $extension = pathinfo($filename, PATHINFO_EXTENSION);
+        $originalPath = "$directory/$filename";
+        $thumbnailPath = "$directory/{$stem}_thumb.$extension";
+        $mediumPath = "$directory/{$stem}_medium.$extension";
+
+        try {
+            if ($file->storeAs($directory, $filename, 'public') === false
+                || ! $disk->put($thumbnailPath, (clone $image)->cover(self::THUMB_WIDTH, self::THUMB_HEIGHT)->encode())
+                || ! $disk->put($mediumPath, $image->cover(self::MEDIUM_WIDTH, self::MEDIUM_HEIGHT)->encode())) {
+                throw new \RuntimeException('ذخیرهٔ تصویر انجام نشد.');
+            }
+        } catch (\Throwable $exception) {
+            $disk->delete([$originalPath, $thumbnailPath, $mediumPath]);
+
+            throw $exception;
+        }
 
         return [
             'original'     => $originalPath,
@@ -251,29 +270,5 @@ class MediaService
         $ext = strtolower($file->getClientOriginalExtension());
 
         return now()->format('Ymd_His') . '_' . Str::uuid() . '.' . $ext;
-    }
-
-    /**
-     * تغییر اندازه تصویر و ذخیره با suffix مشخص
-     * تصویر را crop می‌کند تا نسبت تصویر حفظ شود
-     */
-    private function resize(
-        UploadedFile $file,
-        string $directory,
-        string $filename,
-        string $suffix,
-        int $width,
-        int $height
-    ): string {
-        $info    = pathinfo($filename);
-        $newName = $info['filename'] . "_{$suffix}." . $info['extension'];
-        $path    = "{$directory}/{$newName}";
-
-        $image = Image::read($file->getRealPath())
-                      ->cover($width, $height);
-
-        Storage::disk('public')->put($path, $image->encode());
-
-        return $path;
     }
 }

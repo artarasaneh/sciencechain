@@ -109,6 +109,7 @@ class MediaController extends Controller
         $perPage = 60;
         $type    = $request->get('type', 'image');
         $extensions = match ($type) {
+            'raster-image' => ['jpg', 'jpeg', 'png', 'gif', 'webp'],
             'audio' => ['mp3', 'wav', 'ogg', 'm4a', 'flac', 'aac'],
             'video' => ['mp4', 'webm', 'ogg', 'ogv'],
             default => ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'],

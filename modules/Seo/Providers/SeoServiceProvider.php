@@ -6,6 +6,7 @@ use App\Contracts\SeoOverrides;
 use App\Models\Page;
 use App\Models\Post;
 use Illuminate\Support\ServiceProvider;
+use Modules\Academy\Models\Course;
 use Modules\Seo\Models\SeoMeta;
 use Modules\Seo\Support\SeoMetaService;
 use Modules\Seo\Support\SeoOverridesImpl;
@@ -55,10 +56,17 @@ class SeoServiceProvider extends ServiceProvider
             $this->commands([\Modules\Seo\Console\ScanIndexStatusCommand::class, \Modules\Seo\Console\OffNicheCommand::class]);
         }
 
-        foreach ([Post::class, Page::class] as $model) {
+        $seoModels = [Post::class, Page::class];
+        if (module_active('academy') && class_exists(Course::class)) {
+            $seoModels[] = Course::class;
+        }
+        foreach ($seoModels as $model) {
             $model::saved(function ($m) {
                 $req = request();
                 // فقط فرم ادمین (جعبه‌ی سئو) — نه ذخیره‌های دیگر (افزایش بازدید، ویرایشگر آرت‌منتور، seeder)
+                if ($m instanceof Course && ! $req->routeIs('admin.academy.courses.store', 'admin.academy.courses.update')) {
+                    return;
+                }
                 if ($req->has('seo') && is_array($req->input('seo')) && $req->user()?->hasAnyRole(['admin', 'super-admin'])) {
                     SeoMetaService::save($m, $req->input('seo'));
                 }

@@ -94,7 +94,8 @@ class AcademyServiceProvider extends ServiceProvider
             if (! Schema::hasTable('courses')) {
                 return collect();
             }
-            $courses = Course::query()->published()->latest('published_at')->limit(max(0, $limit - 1))
+            $excluded = \App\Support\SeoExtension::get()?->sitemapExcludedIds((new Course())->getMorphClass()) ?? [];
+            $courses = Course::query()->published()->whereNotIn('id', $excluded)->latest('published_at')->limit(max(0, $limit - 1))
                 ->get(['id', 'slug', 'cover', 'featured_image', 'published_at', 'updated_at']);
 
             return collect([['loc' => route('academy.catalog'), 'lastmod' => $courses->max('updated_at'), 'image' => null]])

@@ -8,6 +8,7 @@ use App\Support\PageCache;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Modules\Academy\Models\Course;
@@ -106,9 +107,27 @@ class CourseEditorController extends Controller
             $slug->ignore($course);
         }
 
+        $seoRules = module_active('seo') ? [
+            'meta_title' => ['nullable', 'string', 'max:60'],
+            'meta_description' => ['nullable', 'string', 'max:160'],
+            'seo' => ['sometimes', 'array'],
+            'seo.focus_keyword' => ['nullable', 'string', 'max:191'],
+            'seo.canonical' => ['nullable', 'string', 'max:500'],
+            'seo.robots_noindex' => ['nullable', 'boolean'],
+            'seo.robots_nofollow' => ['nullable', 'boolean'],
+            'seo.og_title' => ['nullable', 'string', 'max:191'],
+            'seo.og_description' => ['nullable', 'string', 'max:300'],
+            'seo.og_image' => ['nullable', 'string', 'max:255'],
+            'seo.faq_title' => ['nullable', 'string', 'max:191'],
+            'seo.faq_heading' => ['nullable', 'in:h2,h3,h4,h5,h6'],
+            'seo.faq' => ['nullable', 'array', 'max:20'],
+            'seo.faq.*.q' => ['nullable', 'string', 'max:300'],
+            'seo.faq.*.a' => ['nullable', 'string', 'max:3000'],
+        ] : [];
         $data = $request->validateWithBag('course', [
             'title' => ['required', 'string', 'max:255'],
             'slug' => ['required', 'string', 'max:191', 'regex:/\A[\p{L}\p{M}\p{N}_-]+\z/u', $slug],
+            ...$seoRules,
             ...$this->contentRules(),
             'access_days' => ['nullable', 'integer', 'min:1', 'max:36500'],
             'status' => ['required', Rule::in([Course::STATUS_DRAFT, Course::STATUS_PUBLISHED, Course::STATUS_ARCHIVED])],
@@ -118,6 +137,13 @@ class CourseEditorController extends Controller
             'instructor_id' => ['nullable', 'integer', Rule::exists('team_members', 'id')],
             'category_id' => ['nullable', 'integer', Rule::exists('course_categories', 'id')],
         ]);
+
+        unset($data['seo']);
+        foreach (['meta_title', 'meta_description'] as $name) {
+            if (isset($data[$name])) {
+                $data[$name] = trim(strip_tags($data[$name])) ?: null;
+            }
+        }
 
         if ($data['is_free']) {
             $data['price'] = null;
@@ -133,9 +159,20 @@ class CourseEditorController extends Controller
 
     private function contentRules(): array
     {
+        $selection = [
+            'bail', 'nullable', 'string', 'max:255', 'regex:~\Auploads/(?!.*\.\.)[a-zA-Z0-9_/.-]+\.(?:jpe?g|png|gif|webp)\z~i',
+            function (string $attribute, string $value, \Closure $fail): void {
+                if (! Storage::disk('public')->exists($value)) {
+                    $fail('تصویر انتخاب‌شده در کتابخانهٔ رسانه پیدا نشد.');
+                }
+            },
+        ];
+
         return [
             'excerpt' => ['nullable', 'string', 'max:15000'],
             'body' => ['nullable', 'string', 'max:500000'],
+            'featured_image_selection' => $selection,
+            'cover_selection' => $selection,
             'featured_image_file' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:8192'],
             'cover_file' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:8192'],
             ...CourseMedia::rules('intro'),
@@ -151,6 +188,12 @@ class CourseEditorController extends Controller
         }
 
         foreach (['featured_image', 'cover'] as $name) {
+            $selectionField = $name.'_selection';
+            if (isset($data[$selectionField])) {
+                $data[$name] = $data[$selectionField];
+            }
+            unset($data[$selectionField]);
+
             $field = $name.'_file';
             if (isset($data[$field])) {
                 $path = $data[$field]->store('academy/course-images', 'public');

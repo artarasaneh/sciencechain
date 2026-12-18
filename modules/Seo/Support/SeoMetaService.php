@@ -7,6 +7,7 @@ use App\Models\Post;
 use Artesaos\SEOTools\Facades\OpenGraph;
 use Artesaos\SEOTools\Facades\SEOMeta as SeoTags; // نام مستعار: «SEOMeta» با مدل SeoMeta (نام کلاس PHP حساس به حروف نیست) تداخل دارد
 use Illuminate\Database\Eloquent\Model;
+use Modules\Academy\Models\Course;
 use Modules\Seo\Models\SeoMeta;
 
 /**
@@ -16,6 +17,13 @@ class SeoMetaService
 {
     /** انواع پشتیبانی‌شده در این فاز. */
     public const TYPES = ['post' => Post::class, 'page' => Page::class];
+
+    public static function analyzableTypes(): array
+    {
+        return module_active('academy') && class_exists(Course::class)
+            ? self::TYPES + ['course' => Course::class]
+            : self::TYPES;
+    }
 
     /**
      * ذخیره‌ی فیلدهای جعبه‌ی سئو (request input «seo») + امتیاز تازه.
@@ -37,7 +45,7 @@ class SeoMetaService
             'og_image'        => self::cleanImagePath($in['og_image'] ?? null),
         ]);
         // تب «اسکیما» (فاز ۴d) — فقط وقتی فرم این بخش را فرستاده (ویرایش گروهی/درون‌ریزی آن را نمی‌فرستند)
-        if (array_key_exists('schema_type', $in)) {
+        if (! $model instanceof Course && array_key_exists('schema_type', $in)) {
             $kind = $model instanceof Page ? 'page' : 'post';
             $meta->schema_type = array_key_exists((string) $in['schema_type'], SeoMeta::SCHEMA_TYPES[$kind]) && $in['schema_type'] !== '' ? (string) $in['schema_type'] : null;
         }
@@ -116,17 +124,25 @@ class SeoMetaService
         }
         $terms = array_slice($terms, 0, 5);
         $candidates = collect();
-        foreach (self::TYPES as $kind => $class) {
+        $types = $model instanceof Course ? self::analyzableTypes() : self::TYPES;
+        foreach ($types as $kind => $class) {
             $q = $class::query()->where('status', 'published')
                 ->when($model->exists && $model instanceof $class, fn ($w) => $w->whereKeyNot($model->getKey()))
                 ->where(fn ($w) => collect($terms)->each(fn ($t) => $w->orWhere('title', 'like', '%' . $t . '%')->orWhere('meta_title', 'like', '%' . $t . '%')));
+            if ($kind === 'course') {
+                $q->published();
+            }
             if ($kind === 'page') {
                 $q->whereRaw("substr(slug, 1, 2) <> '__'");
             }
             foreach ($q->limit(20)->get(['id', 'title', 'slug', 'meta_title']) as $item) {
                 $hay = SeoAnalyzer::normalize($item->title . ' ' . $item->meta_title);
                 $candidates->push(['score' => count(array_filter($terms, fn ($t) => mb_strpos($hay, $t) !== false)), 'title' => (string) $item->title,
-                    'url' => $kind === 'post' ? route('blog.show', $item->slug) : route('page.show', $item->slug), 'type' => $kind === 'post' ? 'نوشته' : 'برگه']);
+                    ...match ($kind) {
+                        'course' => ['url' => route('academy.course', $item->slug), 'type' => 'دوره'],
+                        'post' => ['url' => route('blog.show', $item->slug), 'type' => 'نوشته'],
+                        default => ['url' => route('page.show', $item->slug), 'type' => 'برگه'],
+                    }]);
             }
         }
         $linked = strtolower($html);
@@ -147,7 +163,7 @@ class SeoMetaService
             return \App\Support\PatternPage::html((int) $model->id, false);
         }
 
-        return (string) ($model->content ?? '');
+        return (string) ($model instanceof Course ? $model->body : $model->content);
     }
 
     /**
