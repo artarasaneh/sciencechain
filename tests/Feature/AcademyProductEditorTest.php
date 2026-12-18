@@ -115,3 +115,70 @@ it('rejects cross-course IDs, invalid URLs, and edits by customers', function ()
         ->post(route('admin.academy.lessons.store', $course), academyEditorLesson())->assertRedirect(route('login'));
     expect($course->lessons()->count())->toBe(0);
 });
+
+it('lets the owning instructor edit formatted content and both course images without changing sale settings', function () {
+    \Illuminate\Support\Facades\Storage::fake('public');
+    $instructor = User::factory()->create();
+    $member = \App\Models\TeamMember::create(['name' => 'مدرس آزمون', 'slug' => 'editor-test-teacher']);
+    \Illuminate\Support\Facades\DB::table('academy_instructors')->insert(['user_id' => $instructor->id, 'team_member_id' => $member->id]);
+    $course = Course::create(['title' => 'آموزش', 'slug' => 'rich-editor', 'instructor_id' => $member->id, 'price' => 100000]);
+    $other = Course::create(['title' => 'آموزش دیگر', 'slug' => 'another-rich-editor']);
+    $url = route('academy.instructor.courses.update', $course);
+
+    $this->actingAs($instructor)->get(route('academy.instructor.courses.edit', $course))
+        ->assertOk()->assertSee('تصویر شاخص')->assertSee('توضیحات دوره');
+    $this->patch(route('academy.instructor.courses.update', $other), ['body' => '<p>متن</p>'])->assertNotFound();
+    $this->post($url, [
+        '_method' => 'PATCH',
+        'body' => '<h2>سرفصل</h2><p><strong>متن فارسی</strong><script>blocked</script></p>',
+        'excerpt' => '<em>خلاصه</em>',
+        'featured_image_file' => \Illuminate\Http\UploadedFile::fake()->image('featured.png', 10, 10),
+        'cover_file' => \Illuminate\Http\UploadedFile::fake()->image('cover.png', 20, 20),
+        'intro_source' => 'external', 'intro_url' => 'https://media.example.test/intro.mp4',
+        'price' => 1, 'status' => 'published',
+    ])->assertSessionHasNoErrors();
+
+    $course->refresh();
+    expect($course->body)->toBe('<h2>سرفصل</h2><p><strong>متن فارسی</strong></p>')
+        ->and($course->excerpt)->toBe('<em>خلاصه</em>')
+        ->and($course->price)->toBe(100000)
+        ->and($course->status)->toBe('draft')
+        ->and($course->cardImage())->not->toBe($course->coverImage())
+        ->and($course->intro_video['url'])->toBe('https://media.example.test/intro.mp4');
+    \Illuminate\Support\Facades\Storage::disk('public')->assertExists([$course->featured_image, $course->cover]);
+});
+
+it('streams uploaded introductions publicly and protects an uploaded lesson by its publication and enrollment', function () {
+    \Illuminate\Support\Facades\Storage::fake('local');
+    $admin = academyEditorAdmin();
+    $this->actingAs($admin)->post(route('admin.academy.courses.store'), [
+        'title' => 'آموزش ویدیو', 'slug' => 'uploaded-media', 'is_free' => 1, 'status' => 'published',
+        'intro_source' => 'upload', 'intro_file' => \Illuminate\Http\UploadedFile::fake()->create('intro.mp4', 2, 'video/mp4'),
+    ])->assertSessionHasNoErrors();
+    $course = Course::where('slug', 'uploaded-media')->sole();
+    $this->post(route('admin.academy.sections.store', $course), [
+        'title' => 'فصل اول', 'body' => '<p><em>توضیحات فصل اول</em></p>', 'sort' => 1, 'is_published' => 1,
+    ])->assertSessionHasNoErrors();
+    $section = $course->sections()->sole();
+    $this->post(route('admin.academy.lessons.store', $course), academyEditorLesson([
+        'section_id' => $section->id, 'is_preview' => '0', 'body' => '<p><strong>تمرین</strong></p>',
+        'media_source' => 'upload', 'media_url' => null,
+        'media_file' => \Illuminate\Http\UploadedFile::fake()->create('lesson.webm', 2, 'video/webm'),
+    ]))->assertSessionHasNoErrors();
+    $lesson = $course->lessons()->sole();
+    $introUrl = route('academy.media.intro', $course);
+    $mediaUrl = route('academy.media.lesson', $lesson);
+    $student = User::factory()->create();
+
+    $this->actingAs($student)->get($introUrl)->assertOk()->assertHeader('Content-Type', 'video/mp4');
+    $this->get(route('academy.course', $course->slug))->assertOk()->assertSee('<em>توضیحات فصل اول</em>', false);
+    $this->get($mediaUrl)->assertNotFound();
+    $this->post(route('academy.enroll', $course->slug))->assertRedirect();
+    $this->get(route('academy.learn', [$course->slug, $lesson->id]))->assertOk()
+        ->assertSee($mediaUrl)->assertSee('<strong>تمرین</strong>', false);
+    $this->get($mediaUrl)->assertOk()->assertHeader('Content-Type', 'video/webm')
+        ->assertHeader('Cache-Control', 'no-store, private');
+
+    $section->update(['is_published' => false]);
+    $this->get($mediaUrl)->assertNotFound();
+});

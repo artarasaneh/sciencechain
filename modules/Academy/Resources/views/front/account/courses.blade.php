@@ -19,6 +19,23 @@
         <div class="col-lg-9">
             <h1 class="h5 mb-4">دوره‌های من</h1>
 
+            @if($announcements->isNotEmpty())
+                <section class="mb-4" aria-labelledby="academy-announcements">
+                    <h2 id="academy-announcements" class="h6 mb-3">اعلان‌های دوره‌ها</h2>
+                    <div class="list-group">
+                        @foreach($announcements as $announcement)
+                            <details class="list-group-item">
+                                <summary>
+                                    <strong>{{ $announcement->title }}</strong>
+                                    <span class="small text-secondary ms-2">{{ $announcement->course->title }}</span>
+                                </summary>
+                                <p class="mb-0 mt-2" style="white-space: pre-line">{{ $announcement->body }}</p>
+                            </details>
+                        @endforeach
+                    </div>
+                </section>
+            @endif
+
             @if($enrollments->isEmpty())
                 <div class="alert alert-light border text-center py-5">
                     هنوز در دوره‌ای ثبت‌نام نکرده‌اید.

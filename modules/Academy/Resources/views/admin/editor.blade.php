@@ -20,9 +20,7 @@
         @endif
     </div>
 
-    @unless($instructorMode)
-        @include('academy::admin.course-form')
-    @endunless
+    @include('academy::admin.course-form')
 
     @if($course->exists)
         <div class="space-y-3 border-t border-gray-200 pt-4">
@@ -73,3 +71,5 @@
         </div>
     @endif
 </section>
+
+@include('academy::admin.editor-assets')

@@ -51,7 +51,7 @@ final class CourseSeo
         OpenGraph::setDescription($description);
         OpenGraph::setUrl($url);
         OpenGraph::setType('website');
-        $image = self::coverUrl($course);
+        $image = self::imageUrl($course->cardImage());
         if ($image !== null) {
             OpenGraph::addImage($image);
         }
@@ -120,7 +120,12 @@ final class CourseSeo
      */
     public static function coverUrl(Course $course): ?string
     {
-        $cover = trim((string) $course->cover);
+        return self::imageUrl($course->coverImage());
+    }
+
+    public static function imageUrl(?string $path): ?string
+    {
+        $cover = trim((string) $path);
         if ($cover === '') {
             return null;
         }

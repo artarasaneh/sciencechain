@@ -16,7 +16,6 @@
        ویدیوی معرفی، که عمومی است. جای پخش و «تمام شد» با همان مسیرهای هسته ذخیره می‌شوند.
      - فصل‌ها و متن جلسه‌ها <details> هستند: بدون JS هم باز می‌شوند و متن بسته هم در HTML هست. متن جلسه‌ی «متنی» خودِ
        محتواست و فقط به دسترسی‌دار نشان داده می‌شود؛ در متن جلسه‌ی قفل نشانی‌ها پنهان‌اند (مثلاً پیوند فایل پروژه).
-     - متن جلسه‌ها توضیح ساده‌ی سایت قبلی است، نه HTML (چند تا مثال کد HTML دارند): به‌صورت متن و با حفظ خط‌ها چاپ می‌شود.
      - JSON-LD دوره را کنترلر (CourseSeo) و BreadcrumbList را _title_bar می‌سازند؛ دست نخورده‌اند. یک H1. --}}
 @extends('frontend.layouts.app')
 
@@ -27,19 +26,10 @@
     use Modules\Academy\Models\CourseLesson;
 
     $acTitleTag = \App\Support\TitleBreadcrumb::inlineTitleTag();
-    $acCover = $course->cover ? \Illuminate\Support\Facades\Storage::disk('public')->url($course->cover) : null;
-    $acIntro = is_array($course->intro_video) ? $course->intro_video : [];
-    $acIntroUrl = trim((string) ($acIntro['url'] ?? ''));
-    $acIntroExt = strtolower(pathinfo((string) parse_url($acIntroUrl, PHP_URL_PATH), PATHINFO_EXTENSION));
-    $acIntroPlayable = $acIntroUrl !== '' && in_array($acIntro['provider'] ?? '', ['local', 'external'], true)
-        && in_array($acIntroExt, ['mp4', 'm4v', 'webm', 'ogv', 'mov'], true);
-    // چند دوره‌ی قدیمی به‌جای ویدیوی معرفی نشانی یک تصویر دارند: آن ویدیو نیست و پیوند «ویدیوی معرفی» نمی‌گیرد
-    $acIntroLink = ! $acIntroPlayable && $acIntroUrl !== ''
-        && ! in_array($acIntroExt, ['jpg', 'jpeg', 'png', 'gif', 'webp', 'avif', 'svg'], true);
-    if ($acIntroPlayable && ($acIntro['provider'] ?? '') === 'external') {
-        // ویدیوی معرفی روی هاست فایل‌ها هم پشت همان دروازه‌ی امضاست
-        $acIntroUrl = app(\Modules\Academy\Support\LessonMediaUrl::class)->sign($acIntroUrl);
-    }
+    $acCover = \Modules\Academy\Support\CourseSeo::coverUrl($course);
+    [$acIntroUrl, $acIntroPlayable] = \Modules\Academy\Support\CourseMedia::introduction($course);
+    $acIntroLink = ! $acIntroPlayable && $acIntroUrl !== '';
+    $acExcerpt = \Modules\Academy\Support\EditorHtml::clean($course->excerpt);
     $acLessons = $outline->lessons()->count();
     $acPreviews = $outline->previewCount();
     $acLevels = ['beginner' => 'مقدماتی', 'intermediate' => 'متوسط', 'advanced' => 'پیشرفته', 'expert' => 'پیشرفته'];
@@ -57,7 +47,7 @@
     $scInstructorUrl = $scInstructor && $scInstructor->slug && \Illuminate\Support\Facades\Route::has('teams.show') && $scInstructor->status === 'published'
         ? route('teams.show', $scInstructor->slug) : null;
     $scPublished = $course->published_at ?? null;
-    $scAbout = trim(strip_tags((string) $course->body)) !== '';
+    $scAbout = trim((string) $course->body) !== '';
     $scGroups = $outline->groups();
     $scOrdinals = ['اول', 'دوم', 'سوم', 'چهارم', 'پنجم', 'ششم', 'هفتم', 'هشتم', 'نهم', 'دهم', 'یازدهم', 'دوازدهم',
         'سیزدهم', 'چهاردهم', 'پانزدهم', 'شانزدهم', 'هفدهم', 'هجدهم', 'نوزدهم', 'بیستم'];
@@ -110,8 +100,8 @@
             <div class="sc-cp-hero-grid{{ $acIntroPlayable || $acCover ? '' : ' no-media' }}">
                 <div class="sc-cp-hero-body">
                     <{{ $acTitleTag }} class="sc-cp-title">{{ $course->title }}</{{ $acTitleTag }}>
-                    @if(trim((string) $course->excerpt) !== '')
-                        <p class="sc-cp-excerpt">{{ trim(strip_tags((string) $course->excerpt)) }}</p>
+                    @if($acExcerpt)
+                        <div class="sc-cp-excerpt ar-content">{!! $acExcerpt !!}</div>
                     @endif
 
                     @if($enrollment)
@@ -184,7 +174,7 @@
                         @if($acIntroPlayable)
                             <video controls preload="none" playsinline src="{{ $acIntroUrl }}"@if($acCover) poster="{{ $acCover }}"@endif aria-label="ویدیوی معرفی {{ $course->title }}"></video>
                         @else
-                            <img src="{{ $acCover }}"{!! \App\Support\ResponsiveImage::attrs($course->cover, true, '(max-width: 767px) 100vw, 420px') !!} alt="{{ $course->title }}">
+                            <img src="{{ $acCover }}"{!! \App\Support\ResponsiveImage::attrs($course->coverImage(), true, '(max-width: 767px) 100vw, 420px') !!} alt="{{ $course->title }}">
                         @endif
                     </div>
                 @endif
@@ -261,6 +251,9 @@
                                     <span class="sc-chapter-count">{{ $scFa(count($scGroup['lessons'])) }} جلسه</span>
                                     <i class="fa-solid fa-chevron-down sc-chapter-chevron" aria-hidden="true"></i>
                                 </summary>
+                                @if($scGroup['section']?->body)
+                                    <div class="ar-content p-3">{!! \App\Support\ContentImages::optimize($scGroup['section']->body) !!}</div>
+                                @endif
                                 <ul class="sc-lessons">
                                     @foreach($scGroup['lessons'] as $scLesson)
                                         @php
@@ -268,7 +261,7 @@
                                             $scOpen = $scEnrolled || $scLesson->is_preview;
                                             $scDone = in_array($scLesson->id, $completed, true);
                                             $scHasText = trim((string) $scLesson->body) !== ''
-                                                && ($scLesson->type !== CourseLesson::TYPE_TEXT || $scOpen);
+                                                && ($scOpen || (! $scLesson->body_is_html && $scLesson->type !== CourseLesson::TYPE_TEXT));
                                             $scHead = ['scLesson' => $scLesson, 'scNum' => $scFa($scNum), 'scDone' => $scDone, 'scBadge' => ! $scEnrolled && $scLesson->is_preview];
                                         @endphp
                                         <li class="sc-lesson{{ $scOpen ? ' is-open' : ' is-locked' }}{{ $scDone ? ' is-done' : '' }}" id="lesson-{{ $scLesson->id }}">
@@ -284,7 +277,9 @@
                                                         @if($scOpen)
                                                             <div class="sc-lesson-player" hidden></div>
                                                         @endif
-                                                        @if($scHasText)
+                                                        @if($scHasText && $scLesson->body_is_html)
+                                                            <div class="ar-content">{!! \App\Support\ContentImages::optimize($scLesson->body) !!}</div>
+                                                        @elseif($scHasText)
                                                             <div class="sc-lesson-text">{!! $scLessonText($scLesson, $scOpen) !!}</div>
                                                         @endif
                                                         @if($scOpen)

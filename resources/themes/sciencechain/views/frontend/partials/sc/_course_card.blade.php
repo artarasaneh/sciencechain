@@ -17,8 +17,8 @@
             <span class="sc-badge sc-badge-sale">{{ (int) $scProduct->discount_percent }}٪ تخفیف</span>
         @endif
         <a href="{{ $scCourseUrl }}" tabindex="-1" aria-hidden="true">
-            @if($course->cover)
-                <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($course->cover) }}"{!! \App\Support\ResponsiveImage::attrs($course->cover, false, \App\Support\ResponsiveImage::SIZES_CARD) !!} alt="{{ $course->title }}">
+            @if($course->cardImage())
+                <img src="{{ \Modules\Academy\Support\CourseSeo::imageUrl($course->cardImage()) }}"{!! \App\Support\ResponsiveImage::attrs($course->cardImage(), false, \App\Support\ResponsiveImage::SIZES_CARD) !!} alt="{{ $course->title }}">
             @else
                 <span class="sc-course-noimg"><i class="fa-solid fa-graduation-cap" aria-hidden="true"></i></span>
             @endif

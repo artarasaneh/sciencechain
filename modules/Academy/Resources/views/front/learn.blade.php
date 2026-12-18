@@ -34,7 +34,7 @@
                 </div>
             @endif
 
-            @if(trim(strip_tags((string) $lesson->body)) !== '')
+            @if(trim((string) $lesson->body) !== '')
                 <div class="fs-6 lh-lg mb-3 ar-content">{!! \App\Support\ContentImages::optimize($lesson->body) !!}</div>
             @endif
 

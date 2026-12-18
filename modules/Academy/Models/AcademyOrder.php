@@ -3,6 +3,7 @@
 namespace Modules\Academy\Models;
 
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -13,6 +14,13 @@ class AcademyOrder extends Model
     protected $fillable = ['reference', 'course_id', 'user_id', 'amount', 'currency', 'status', 'receipt', 'reviewed_by', 'paid_at'];
 
     protected $casts = ['amount' => 'integer', 'paid_at' => 'datetime'];
+
+    public function scopePaid(Builder $query): Builder
+    {
+        return $query->where(fn (Builder $orders) => $orders
+            ->where('status', 'paid')
+            ->orWhere(fn (Builder $legacy) => $legacy->where('status', 'legacy')->where('legacy_status', 'like', '%/paid')));
+    }
 
     /** دوره‌ی این سفارش. */
     public function course(): BelongsTo

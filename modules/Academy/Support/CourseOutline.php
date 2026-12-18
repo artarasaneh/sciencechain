@@ -33,7 +33,7 @@ final class CourseOutline
 
         foreach ($sections as $section) {
             $own = $lessons->where('section_id', $section->id)->values();
-            if ($own->isNotEmpty()) {
+            if ($own->isNotEmpty() || $section->body) {
                 $this->groups[] = ['section' => $section, 'lessons' => $own];
             }
         }

@@ -7,16 +7,9 @@
 @section('page-content')
 @php
     $acTitleTag = \App\Support\TitleBreadcrumb::inlineTitleTag();
-    $acCover = $course->cover ? \Illuminate\Support\Facades\Storage::disk('public')->url($course->cover) : null;
-    $acIntro = is_array($course->intro_video) ? $course->intro_video : [];
-    $acIntroUrl = trim((string) ($acIntro['url'] ?? ''));
-    $acIntroPath = (string) parse_url($acIntroUrl, PHP_URL_PATH);
-    $acIntroPlayable = $acIntroUrl !== '' && in_array($acIntro['provider'] ?? '', ['local', 'external'], true)
-        && in_array(strtolower(pathinfo($acIntroPath, PATHINFO_EXTENSION)), ['mp4', 'm4v', 'webm', 'ogv', 'mov'], true);
-    if ($acIntroPlayable && ($acIntro['provider'] ?? '') === 'external') {
-        // ویدیوی معرفی روی هاست فایل‌ها هم پشت همان دروازه‌ی امضاست
-        $acIntroUrl = app(\Modules\Academy\Support\LessonMediaUrl::class)->sign($acIntroUrl);
-    }
+    $acCover = \Modules\Academy\Support\CourseSeo::coverUrl($course);
+    [$acIntroUrl, $acIntroPlayable] = \Modules\Academy\Support\CourseMedia::introduction($course);
+    $acExcerpt = \Modules\Academy\Support\EditorHtml::clean($course->excerpt);
     $acLessons = $outline->lessons()->count();
     $acPreviews = $outline->previewCount();
     $acLevels = ['beginner' => 'مقدماتی', 'intermediate' => 'متوسط', 'advanced' => 'پیشرفته', 'expert' => 'پیشرفته'];
@@ -31,7 +24,7 @@
             @if($acIntroPlayable)
                 <video class="w-100 rounded bg-black" controls preload="none" playsinline src="{{ $acIntroUrl }}"@if($acCover) poster="{{ $acCover }}"@endif></video>
             @elseif($acCover)
-                <img src="{{ $acCover }}"{!! \App\Support\ResponsiveImage::attrs($course->cover, true, \App\Support\ResponsiveImage::SIZES_CONTENT) !!} class="img-fluid rounded w-100" alt="{{ $course->title }}" style="aspect-ratio:16/9;object-fit:cover;">
+                <img src="{{ $acCover }}"{!! \App\Support\ResponsiveImage::attrs($course->coverImage(), true, \App\Support\ResponsiveImage::SIZES_CONTENT) !!} class="img-fluid rounded w-100" alt="{{ $course->title }}" style="aspect-ratio:16/9;object-fit:cover;">
             @endif
             @if(! $acIntroPlayable && $acIntroUrl !== '')
                 <a href="{{ $acIntroUrl }}" class="btn btn-outline-secondary btn-sm mt-2" target="_blank" rel="noopener nofollow"><i class="fa-solid fa-circle-play me-1" aria-hidden="true"></i>ویدیوی معرفی</a>
@@ -40,8 +33,8 @@
 
         <div class="col-lg-6 ac-course-info">
             <{{ $acTitleTag }} class="h3 mb-3">{{ $course->title }}</{{ $acTitleTag }}>
-            @if(trim((string) $course->excerpt) !== '')
-                <p class="text-secondary mb-4">{{ trim(strip_tags((string) $course->excerpt)) }}</p>
+            @if($acExcerpt)
+                <div class="text-secondary mb-4 ar-content">{!! $acExcerpt !!}</div>
             @endif
 
             <ul class="list-unstyled small mb-4 ac-course-facts">
@@ -130,7 +123,7 @@
                 </section>
             @endif
 
-            @if(trim(strip_tags((string) $course->body)) !== '')
+            @if(trim((string) $course->body) !== '')
                 <section class="mb-5 ac-course-body">
                     <h2 class="h5 mb-3">درباره‌ی این دوره</h2>
                     <div class="fs-6 lh-lg ar-content">{!! \App\Support\ContentImages::optimize($course->body) !!}</div>

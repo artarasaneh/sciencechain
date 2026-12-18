@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\TeamMemberController;
 use Illuminate\Support\Facades\Route;
 use Modules\Academy\Http\Controllers\Admin\CourseEditorController;
+use Modules\Academy\Http\Controllers\Admin\CourseManagementController;
 
 use Modules\Academy\Http\Controllers\Admin\InstructorController;
 use Modules\Academy\Http\Controllers\Front\AcademyOrderController;
@@ -12,7 +13,7 @@ Route::middleware(['auth', 'admin'])
     ->name('admin.academy.')
     ->controller(CourseEditorController::class)
     ->group(function (): void {
-        Route::get('courses', 'index')->name('courses.index');
+        Route::get('courses', [CourseManagementController::class, 'index'])->name('courses.index');
         Route::get('courses/{course}/edit', 'edit')->name('courses.edit')->whereNumber('course');
         Route::get('courses/create', 'create')->name('courses.create');
         Route::post('courses', 'store')->name('courses.store');
@@ -28,6 +29,14 @@ Route::middleware(['auth', 'admin'])
 
         Route::prefix('courses/{course}')->where(['course' => '[0-9]+'])->group(function (): void {
             Route::patch('/', 'update')->name('courses.update');
+            Route::patch('publication', [CourseManagementController::class, 'publication'])->name('courses.publication');
+            Route::get('students', [CourseManagementController::class, 'students'])->name('courses.students');
+            Route::get('statistics', [CourseManagementController::class, 'statistics'])->name('courses.statistics');
+            Route::get('communication/{channel}', [CourseManagementController::class, 'compose'])
+                ->whereIn('channel', ['announcement', 'email'])->name('courses.compose');
+            Route::post('communication/{channel}', [CourseManagementController::class, 'send'])
+                ->whereIn('channel', ['announcement', 'email'])->name('courses.send');
+            Route::delete('/', [CourseManagementController::class, 'destroy'])->name('courses.destroy');
             Route::post('sections', 'storeSection')->name('sections.store');
             Route::patch('sections/{section}', 'updateSection')->name('sections.update')->whereNumber('section');
             Route::post('lessons', 'storeLesson')->name('lessons.store');

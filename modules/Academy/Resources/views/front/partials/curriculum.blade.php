@@ -10,6 +10,9 @@
         <div class="mb-3">
             @if($acGroup['section'])
                 <h3 class="h6 fw-bold mb-2">{{ $acGroup['section']->title }}</h3>
+                @if($acGroup['section']->body)
+                    <div class="ar-content mb-2">{!! \App\Support\ContentImages::optimize($acGroup['section']->body) !!}</div>
+                @endif
             @endif
             <ul class="list-group">
                 @foreach($acGroup['lessons'] as $acLesson)

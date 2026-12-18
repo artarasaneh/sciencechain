@@ -14,6 +14,18 @@
                         <option value="{{ $option }}" @selected((string) $fieldValue === (string) $option)>{{ $text }}</option>
                     @endforeach
                 </select>
+            @elseif(($type ?? 'text') === 'richtext')
+                <div class="{{ ($instructorMode ?? false) ? '' : 'max-w-2xl' }}">
+                    <textarea id="{{ $fieldId }}" name="{{ $name }}" rows="{{ $rows ?? 4 }}" data-academy-rich @if($errors->getBag($bag)->isNotEmpty()) data-academy-retry @endif class="{{ $controlClass }}">{{ \Modules\Academy\Support\EditorHtml::clean($fieldValue) }}</textarea>
+                </div>
+            @elseif(($type ?? 'text') === 'file')
+                @if(! empty($preview))
+                    <img src="{{ $preview }}" alt="{{ $label }}" width="120" class="rounded mb-2">
+                @endif
+                <input id="{{ $fieldId }}" name="{{ $name }}" type="file" accept="{{ $accept }}" class="{{ $controlClass }}">
+                @if(isset($hint))
+                    <small class="text-secondary">{{ $hint }}</small>
+                @endif
             @elseif(($type ?? 'text') === 'textarea')
                 <textarea id="{{ $fieldId }}" name="{{ $name }}" rows="{{ $rows ?? 4 }}" class="{{ $controlClass }}">{{ $fieldValue }}</textarea>
             @else

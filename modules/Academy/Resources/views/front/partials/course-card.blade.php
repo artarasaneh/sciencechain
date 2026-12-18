@@ -8,8 +8,8 @@
 <div class="col">
     <article class="card h-100 border-0 shadow-sm ac-course-card">
         <a href="{{ $acUrl }}" class="text-decoration-none position-relative">
-            @if($course->cover)
-                <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($course->cover) }}"{!! \App\Support\ResponsiveImage::attrs($course->cover, false, \App\Support\ResponsiveImage::SIZES_CARD) !!} class="card-img-top" alt="{{ $course->title }}" loading="lazy" style="aspect-ratio:16/9;object-fit:cover;">
+            @if($course->cardImage())
+                <img src="{{ \Modules\Academy\Support\CourseSeo::imageUrl($course->cardImage()) }}"{!! \App\Support\ResponsiveImage::attrs($course->cardImage(), false, \App\Support\ResponsiveImage::SIZES_CARD) !!} class="card-img-top" alt="{{ $course->title }}" loading="lazy" style="aspect-ratio:16/9;object-fit:cover;">
             @else
                 <span class="card-img-top d-flex align-items-center justify-content-center bg-body-secondary text-secondary" style="aspect-ratio:16/9;"><i class="fa-solid fa-graduation-cap fa-2x" aria-hidden="true"></i></span>
             @endif

@@ -13,6 +13,7 @@ use Modules\Academy\Models\CourseLesson;
 use Modules\Academy\Models\LessonProgress;
 use Modules\Academy\Services\EnrollmentService;
 use Modules\Academy\Services\ProgressService;
+use Modules\Academy\Support\CourseMedia;
 use Modules\Academy\Support\CourseOutline;
 use Modules\Academy\Support\CourseSeo;
 use Modules\Academy\Support\LessonMediaUrl;
@@ -22,9 +23,6 @@ use Modules\Academy\Support\LessonMediaUrl;
  */
 class LearnController extends Controller
 {
-    /** پسوندهایی که مرورگر خودش پخش می‌کند؛ بقیه (مثل wmv داده‌ی قدیمی) لینک دانلود می‌گیرند. */
-    private const PLAYABLE = ['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov'];
-
     /**
      * @param  EnrollmentService  $enrollments
      * @param  ProgressService  $progress
@@ -93,7 +91,8 @@ class LearnController extends Controller
             'lesson'     => $current,
             'enrollment' => $enrollment,
             'mediaUrl'   => $this->media->for($current, $user),
-            'playable'   => $current->type === CourseLesson::TYPE_VIDEO && $raw !== null && self::playable($raw),
+            'playable'   => $current->type === CourseLesson::TYPE_VIDEO
+                && (CourseMedia::isUploaded($current->media) || ($raw !== null && CourseMedia::playable($raw))),
             'completed'  => $completed,
             'position'   => $position,
             'previous'   => $outline->sibling($current, -1),
@@ -179,18 +178,5 @@ class LearnController extends Controller
 
         return ($enrollment->last_lesson_id ? $outline->find((int) $enrollment->last_lesson_id) : null)
             ?? $outline->lessons()->first();
-    }
-
-    /**
-     * آیا مرورگر این آدرس را خودش پخش می‌کند؟ (از روی پسوند مسیر)
-     *
-     * @param  string  $url
-     * @return bool
-     */
-    private static function playable(string $url): bool
-    {
-        $path = (string) parse_url($url, PHP_URL_PATH);
-
-        return in_array(strtolower(pathinfo($path, PATHINFO_EXTENSION)), self::PLAYABLE, true);
     }
 }

@@ -34,7 +34,7 @@ class CourseLesson extends Model
 
     /** @var list<string> */
     protected $fillable = [
-        'course_id', 'section_id', 'title', 'type', 'body', 'media', 'attachments',
+        'course_id', 'section_id', 'title', 'type', 'body', 'body_is_html', 'media', 'attachments',
         'is_preview', 'sort', 'status', 'legacy_id',
     ];
 
@@ -43,6 +43,7 @@ class CourseLesson extends Model
         'course_id'   => 'integer',
         'section_id'  => 'integer',
         'media'       => 'array',
+        'body_is_html' => 'boolean',
         'attachments' => 'array',
         'is_preview'  => 'boolean',
         'sort'        => 'integer',

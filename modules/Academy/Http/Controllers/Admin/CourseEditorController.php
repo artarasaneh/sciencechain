@@ -9,21 +9,16 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Modules\Academy\Models\Course;
 use Modules\Academy\Models\CourseLesson;
 use Modules\Academy\Models\CourseSection;
+use Modules\Academy\Support\CourseMedia;
+use Modules\Academy\Support\EditorHtml;
 use Modules\Academy\Support\InstructorAccess;
 
 class CourseEditorController extends Controller
 {
-    /** فهرست همه‌ی دوره‌ها، از جمله دوره‌های رایگانِ بدون محصول. */
-    public function index(): View
-    {
-        return view('academy::admin.index', [
-            'courses' => Course::query()->orderBy('title')->orderBy('id')->paginate(30),
-        ]);
-    }
-
     /** فرم مستقل افزودن دوره. */
     public function create(): View
     {
@@ -50,6 +45,16 @@ class CourseEditorController extends Controller
     public function update(Request $request, Course $course): RedirectResponse
     {
         $course->update($this->courseData($request, $course));
+
+        return $this->saved($course);
+    }
+
+    /** اطلاعات محتوایی دورهٔ خود مدرس. */
+    public function updateContent(Request $request, Course $course): RedirectResponse
+    {
+        InstructorAccess::authorize($request->user(), $course);
+        $data = $request->validateWithBag('course', $this->contentRules());
+        $course->update($this->contentData($data, $course));
 
         return $this->saved($course);
     }
@@ -104,8 +109,7 @@ class CourseEditorController extends Controller
         $data = $request->validateWithBag('course', [
             'title' => ['required', 'string', 'max:255'],
             'slug' => ['required', 'string', 'max:191', 'regex:/\A[\p{L}\p{M}\p{N}_-]+\z/u', $slug],
-            'excerpt' => ['nullable', 'string', 'max:5000'],
-            'body' => ['nullable', 'string'],
+            ...$this->contentRules(),
             'access_days' => ['nullable', 'integer', 'min:1', 'max:36500'],
             'status' => ['required', Rule::in([Course::STATUS_DRAFT, Course::STATUS_PUBLISHED, Course::STATUS_ARCHIVED])],
             'is_free' => ['required', 'boolean'],
@@ -124,17 +128,58 @@ class CourseEditorController extends Controller
             $data['published_at'] = now();
         }
 
-        return $data;
+        return $this->contentData($data, $course);
+    }
+
+    private function contentRules(): array
+    {
+        return [
+            'excerpt' => ['nullable', 'string', 'max:15000'],
+            'body' => ['nullable', 'string', 'max:500000'],
+            'featured_image_file' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:8192'],
+            'cover_file' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:8192'],
+            ...CourseMedia::rules('intro'),
+        ];
+    }
+
+    private function contentData(array $data, ?Course $course): array
+    {
+        foreach (['excerpt', 'body'] as $name) {
+            if (array_key_exists($name, $data)) {
+                $data[$name] = EditorHtml::clean($data[$name]);
+            }
+        }
+
+        foreach (['featured_image', 'cover'] as $name) {
+            $field = $name.'_file';
+            if (isset($data[$field])) {
+                $path = $data[$field]->store('academy/course-images', 'public');
+                if ($path === false) {
+                    throw ValidationException::withMessages([$field => 'ذخیرهٔ تصویر انجام نشد. دوباره تلاش کنید.'])->errorBag('course');
+                }
+                $data[$name] = $path;
+            }
+        }
+
+        $data['intro_video'] = CourseMedia::selection($data, 'intro', $course?->intro_video, 'course');
+
+        return array_diff_key($data, array_flip(['featured_image_file', 'cover_file', 'intro_source', 'intro_file', 'intro_url']));
     }
 
     /** @return array<string, mixed> */
     private function sectionData(Request $request, string $bag): array
     {
-        return $request->validateWithBag($bag, [
+        $data = $request->validateWithBag($bag, [
             'title' => ['required', 'string', 'max:255'],
+            'body' => ['nullable', 'string', 'max:500000'],
             'sort' => ['required', 'integer', 'min:0', 'max:2147483647'],
             'is_published' => ['required', 'boolean'],
         ]);
+        if (array_key_exists('body', $data)) {
+            $data['body'] = EditorHtml::clean($data['body']);
+        }
+
+        return $data;
     }
 
     /** @return array<string, mixed> */
@@ -144,31 +189,24 @@ class CourseEditorController extends Controller
             'title' => ['required', 'string', 'max:255'],
             'section_id' => ['nullable', 'integer', Rule::exists('course_sections', 'id')->where('course_id', $course->id)],
             'type' => ['required', Rule::in([CourseLesson::TYPE_VIDEO, CourseLesson::TYPE_TEXT, CourseLesson::TYPE_FILE])],
-            'media_url' => ['nullable', 'url:http,https', 'max:2048'],
-            'body' => ['nullable', 'string'],
+            ...CourseMedia::rules('media', lesson: true),
+            'body' => ['nullable', 'string', 'max:500000'],
             'sort' => ['required', 'integer', 'min:0', 'max:2147483647'],
             'is_preview' => ['required', 'boolean'],
             'status' => ['required', Rule::in([CourseLesson::STATUS_DRAFT, CourseLesson::STATUS_PUBLISHED])],
         ]);
 
-        if ($request->routeIs('academy.instructor.*')) {
-            $original = html_entity_decode(strip_tags(str_replace(['<br />', '<br>'], "\n", (string) $lesson->body)), ENT_QUOTES, 'UTF-8');
-            $body = $data['body'] ?? '';
-            if ($body === trim($original)) {
-                unset($data['body']);
-            } else {
-                $data['body'] = $body === '' ? null : nl2br(e($body), false);
-            }
+        if (array_key_exists('body', $data)) {
+            $data['body'] = EditorHtml::clean($data['body']);
+            $data['body_is_html'] = true;
         }
 
-        $url = $data['media_url'] ?? null;
-        unset($data['media_url']);
-        if ($url !== $lesson->storedMediaUrl()) {
-            $data['media'] = $url === null ? null : array_replace($lesson->media ?? [], [
-                'provider' => 'external',
-                'url' => $url,
-            ]);
+        // Older form submissions only carry media_url and may explicitly clear it.
+        if (! isset($data['media_source']) && array_key_exists('media_url', $data)) {
+            $data['media_source'] = $data['media_url'] === null ? 'none' : 'external';
         }
+        $data['media'] = CourseMedia::selection($data, 'media', $lesson->media, $bag);
+        unset($data['media_source'], $data['media_url'], $data['media_file']);
 
         return $data;
     }

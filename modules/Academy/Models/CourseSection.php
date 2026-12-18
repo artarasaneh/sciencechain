@@ -19,7 +19,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class CourseSection extends Model
 {
     /** @var list<string> */
-    protected $fillable = ['course_id', 'title', 'sort', 'is_published', 'legacy_id'];
+    protected $fillable = ['course_id', 'title', 'body', 'sort', 'is_published', 'legacy_id'];
 
     /** @var array<string, string> */
     protected $casts = [

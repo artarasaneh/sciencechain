@@ -6,6 +6,7 @@ use Modules\Academy\Http\Controllers\Front\AcademyOrderController;
 use Modules\Academy\Http\Controllers\Instructor\DashboardController;
 use Modules\Academy\Http\Controllers\Front\CatalogController;
 use Modules\Academy\Http\Controllers\Front\CourseController;
+use Modules\Academy\Http\Controllers\Front\CourseVideoController;
 use Modules\Academy\Http\Controllers\Front\LearnController;
 use Modules\Academy\Http\Controllers\Front\MyCoursesController;
 use Modules\Academy\Support\AcademyPermalinks;
@@ -28,6 +29,11 @@ Route::get($academyCourse . '/{slug}', [CourseController::class, 'show'])->name(
 Route::get($academyCourse . '/{slug}/learn/{lesson?}', [LearnController::class, 'show'])
     ->whereNumber('lesson')->name('academy.learn');
 
+Route::get('academy/media/introduction/{course}', [CourseVideoController::class, 'introduction'])
+    ->whereNumber('course')->name('academy.media.intro');
+Route::get('academy/media/lessons/{lesson}', [CourseVideoController::class, 'lesson'])
+    ->whereNumber('lesson')->name('academy.media.lesson');
+
 // مهمانی که دکمه را بزند به ورود می‌رود و بعد به همان صفحه‌ی دوره برمی‌گردد (intended = آدرس قبلی در POST)
 Route::middleware('auth')->group(function () use ($academyCourse) {
     Route::post($academyCourse . '/{slug}/enroll', [CourseController::class, 'enroll'])->name('academy.enroll');
@@ -47,6 +53,7 @@ Route::middleware('auth')->group(function () use ($academyCourse) {
         Route::get('courses/{course}', [DashboardController::class, 'edit'])->name('courses.edit')->whereNumber('course');
         Route::controller(CourseEditorController::class)->prefix('courses/{course}')
             ->where(['course' => '[0-9]+'])->group(function (): void {
+                Route::patch('/', 'updateContent')->name('courses.update');
                 Route::post('sections', 'storeSection')->name('sections.store');
                 Route::patch('sections/{section}', 'updateSection')->name('sections.update')->whereNumber('section');
                 Route::post('lessons', 'storeLesson')->name('lessons.store');

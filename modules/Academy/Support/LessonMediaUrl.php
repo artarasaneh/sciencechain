@@ -37,12 +37,17 @@ class LessonMediaUrl
      */
     public function for(CourseLesson $lesson, ?User $user): ?string
     {
-        $url = $lesson->storedMediaUrl();
-        if ($url === null || ! $this->enrollments->canViewLesson($user, $lesson)) {
+        if (! $this->enrollments->canViewLesson($user, $lesson)) {
             return null;
         }
 
-        return $this->sign($url);
+        if ($lesson->type === CourseLesson::TYPE_VIDEO && CourseMedia::isUploaded($lesson->media)) {
+            return route('academy.media.lesson', $lesson);
+        }
+
+        $url = $lesson->storedMediaUrl();
+
+        return $url === null ? null : $this->sign($url);
     }
 
     /**
