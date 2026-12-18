@@ -13,6 +13,7 @@ use Illuminate\Support\ServiceProvider;
 use Modules\Academy\Console\ImportRocketCommand;
 use Modules\Academy\Console\ImportWooCommerceCommand;
 use Modules\Academy\Console\LegacyRestoreCommand;
+use Modules\Academy\Http\Middleware\RestrictInstructorImpersonation;
 use Modules\Academy\Listeners\ShopEnrollmentSync;
 use Modules\Academy\Models\Course;
 use Modules\Academy\Models\CourseCategory;
@@ -57,6 +58,7 @@ class AcademyServiceProvider extends ServiceProvider
         $this->bootSitemap();
 
         // loadRoutesFrom گروه web را خودکار اضافه نمی‌کند (docs/ARCHITECTURE.md) ⇒ نشست، CSRF و ورود
+        Route::pushMiddlewareToGroup('web', RestrictInstructorImpersonation::class);
         Route::middleware('web')->group(function (): void {
             $this->loadRoutesFrom(module_path('academy', 'Routes/web.php'));
             $this->loadRoutesFrom(module_path('academy', 'Routes/admin.php'));

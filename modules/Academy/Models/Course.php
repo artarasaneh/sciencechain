@@ -114,6 +114,11 @@ class Course extends Model
         return $this->hasMany(CourseEnrollment::class);
     }
 
+    public function comments(): HasMany
+    {
+        return $this->hasMany(CourseComment::class);
+    }
+
     public function orders(): HasMany
     {
         return $this->hasMany(AcademyOrder::class);

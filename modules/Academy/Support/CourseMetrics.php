@@ -19,7 +19,7 @@ final class CourseMetrics
             ->addSelect([
                 'revenue_rials' => AcademyOrder::query()
                     ->paid()->whereColumn('academy_orders.course_id', 'courses.id')
-                    ->selectRaw("COALESCE(SUM(CASE WHEN currency = 'IRT' THEN amount * 10 ELSE amount END), 0)"),
+                    ->revenueInRials(),
             ]);
     }
 }

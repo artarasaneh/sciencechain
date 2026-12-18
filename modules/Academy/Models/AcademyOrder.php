@@ -22,6 +22,11 @@ class AcademyOrder extends Model
             ->orWhere(fn (Builder $legacy) => $legacy->where('status', 'legacy')->where('legacy_status', 'like', '%/paid')));
     }
 
+    public function scopeRevenueInRials(Builder $query): Builder
+    {
+        return $query->selectRaw("COALESCE(SUM(CASE WHEN currency = 'IRT' THEN amount * 10 ELSE amount END), 0)");
+    }
+
     /** دوره‌ی این سفارش. */
     public function course(): BelongsTo
     {

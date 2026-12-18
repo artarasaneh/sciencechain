@@ -93,7 +93,7 @@ class CourseManagementController
     {
         $deleted = DB::transaction(function () use ($course): bool {
             $course = Course::query()->lockForUpdate()->findOrFail($course->id);
-            if ($course->enrollments()->exists() || $course->orders()->exists()
+            if ($course->enrollments()->exists() || $course->orders()->exists() || $course->comments()->withTrashed()->exists()
                 || DB::table('course_lesson_progress')->where('course_id', $course->id)->exists()
                 || DB::table('course_certificates')->where('course_id', $course->id)->exists()) {
                 return false;
@@ -103,7 +103,7 @@ class CourseManagementController
         });
 
         if (! $deleted) {
-            return back()->with('error', 'این دوره سابقهٔ آموزشی یا خرید دارد. برای پنهان‌کردن دوره از عدم انتشار استفاده کنید.');
+            return back()->with('error', 'این دوره نظر ثبت‌شده، سابقهٔ آموزشی یا سابقهٔ خرید دارد. برای پنهان‌کردن دوره از عدم انتشار استفاده کنید.');
         }
 
         PageCache::bump();

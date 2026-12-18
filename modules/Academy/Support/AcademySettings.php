@@ -19,6 +19,13 @@ use App\Models\Setting;
  */
 class AcademySettings
 {
+    public const COMMENTS_KEY = 'academy_course_comments_enabled';
+
+    public static function commentsEnabled(): bool
+    {
+        return filter_var(Setting::get(self::COMMENTS_KEY, true), FILTER_VALIDATE_BOOLEAN);
+    }
+
     /** اعتبار پیش‌فرض لینک: ۶ ساعت، تا وسط تماشای یک جلسه‌ی طولانی جلو/عقب زدن نشکند. */
     public const DEFAULT_TTL_MINUTES = 360;
 

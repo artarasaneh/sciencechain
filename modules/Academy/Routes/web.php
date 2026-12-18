@@ -4,6 +4,8 @@ use Illuminate\Support\Facades\Route;
 use Modules\Academy\Http\Controllers\Admin\CourseEditorController;
 use Modules\Academy\Http\Controllers\Front\AcademyOrderController;
 use Modules\Academy\Http\Controllers\Instructor\DashboardController;
+use Modules\Academy\Http\Controllers\Instructor\ImpersonationController;
+use Modules\Academy\Http\Controllers\Front\CourseCommentController;
 use Modules\Academy\Http\Controllers\Front\CatalogController;
 use Modules\Academy\Http\Controllers\Front\CourseController;
 use Modules\Academy\Http\Controllers\Front\CourseVideoController;
@@ -36,6 +38,10 @@ Route::get('academy/media/lessons/{lesson}', [CourseVideoController::class, 'les
 
 // مهمانی که دکمه را بزند به ورود می‌رود و بعد به همان صفحه‌ی دوره برمی‌گردد (intended = آدرس قبلی در POST)
 Route::middleware('auth')->group(function () use ($academyCourse) {
+    Route::post($academyCourse . '/{slug}/comments', [CourseCommentController::class, 'store'])
+        ->middleware('throttle:5,1')->name('academy.comments.store');
+    Route::post('account/academy/impersonation/stop', [ImpersonationController::class, 'stop'])->name('academy.impersonation.stop');
+
     Route::post($academyCourse . '/{slug}/enroll', [CourseController::class, 'enroll'])->name('academy.enroll');
     Route::post($academyCourse . '/{slug}/buy', [CourseController::class, 'buy'])->name('academy.buy');
     Route::post($academyCourse . '/{slug}/learn/{lesson}/complete', [LearnController::class, 'complete'])

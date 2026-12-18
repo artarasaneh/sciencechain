@@ -124,3 +124,44 @@ it('filters and sorts Academy orders while retaining filters on pagination links
     $this->get(route('admin.academy.orders.index', ['q' => '%']))->assertOk()
         ->assertSee('سفارشی با این فیلترها پیدا نشد.');
 });
+
+it('filters and exports the instructor directory with consistent account and paid order data', function () {
+    $manager = User::factory()->create();
+    $manager->assignRole(Role::findOrCreate('admin', 'web'));
+    $account = User::factory()->create([
+        'email' => 'directory-teacher@example.test', 'is_active' => true, 'created_at' => '2025-03-08 23:59:59',
+    ]);
+    $disabled = User::factory()->create(['is_active' => false]);
+    $member = TeamMember::create(['name' => '=مدرس CSV', 'slug' => 'directory-teacher', 'phone' => '09123456789']);
+    $inactive = TeamMember::create(['name' => 'مدرس غیرفعال آزمایش', 'slug' => 'directory-inactive']);
+    TeamMember::create(['name' => 'مدرس مستقل آزمایش', 'slug' => 'directory-unlinked']);
+    \Illuminate\Support\Facades\DB::table('academy_instructors')->insert([
+        ['user_id' => $account->id, 'team_member_id' => $member->id],
+        ['user_id' => $disabled->id, 'team_member_id' => $inactive->id],
+    ]);
+    $course = Course::create(['title' => 'دورهٔ نمونه', 'slug' => 'directory-course', 'instructor_id' => $member->id]);
+    foreach (['paid', 'review'] as $status) {
+        $course->orders()->create(['reference' => (string) \Illuminate\Support\Str::uuid(), 'user_id' => $account->id,
+            'amount' => 1300, 'currency' => 'IRT', 'status' => $status]);
+    }
+
+    $index = route('admin.academy.instructors.index');
+    $filters = ['q' => '09123456789', 'status' => 'active', 'from' => '2025-03-08', 'to' => '2025-03-08', 'sort' => 'sales'];
+    $export = route('admin.academy.instructors.export', $filters);
+    $this->actingAs($account)->get($export)->assertRedirect(route('login'));
+    $this->actingAs($manager)->get($index.'?'.http_build_query($filters))->assertOk()
+        ->assertViewHas('counts', fn (array $totals) => $totals == ['total' => 3, 'active' => 1, 'unlinked' => 1, 'inactive' => 1])
+        ->assertViewHas('members', function ($members) use ($member): bool {
+            $row = $members->sole();
+
+            return $row->is($member) && (int) $row->sales_count === 1 && (int) $row->purchases_count === 1
+                && (int) $row->sales_rials === 13000 && (int) $row->purchases_rials === 13000;
+        });
+    $csv = $this->get($export)->assertOk()->assertDownload('academy-instructors.csv')->streamedContent();
+    expect($csv)->toStartWith("\xEF\xBB\xBF")
+        ->toContain("'=مدرس CSV", "'09123456789", 'directory-teacher@example.test')
+        ->not->toContain($inactive->name);
+    $this->get(route('admin.academy.instructors.access', $member))->assertOk()->assertSee($account->email);
+    $this->patch(route('admin.academy.instructors.update', $member))->assertSessionHasNoErrors();
+    $this->get($index.'?status=unlinked')->assertOk()->assertSee($member->name)->assertDontSee($inactive->name);
+});

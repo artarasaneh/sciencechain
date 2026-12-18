@@ -150,5 +150,6 @@
             </aside>
         @endif
     </div>
+    @include('academy::front.partials.comments')
 </div>
 @endsection

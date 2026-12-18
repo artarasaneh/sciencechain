@@ -9,20 +9,66 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
-use Modules\Academy\Models\Course;
+use Modules\Academy\Http\Controllers\Instructor\ImpersonationController;
+use Modules\Academy\Support\InstructorAccess;
+use Modules\Academy\Support\InstructorDirectory;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class InstructorController
 {
-    /** فهرست پروفایل‌های قابل تعیین به عنوان مدرس و حساب‌های متصل. */
-    public function index(): View
+    public function index(Request $request): View
     {
-        return view('academy::admin.instructors', [
-            'members' => TeamMember::query()->ordered()->paginate(25),
-            'accounts' => DB::table('academy_instructors')->join('users', 'users.id', '=', 'academy_instructors.user_id')
-                ->pluck('users.email', 'academy_instructors.team_member_id'),
-            'counts' => Course::query()->whereNotNull('instructor_id')
-                ->selectRaw('instructor_id, COUNT(*) AS total')->groupBy('instructor_id')->pluck('total', 'instructor_id'),
+        $filters = InstructorDirectory::filters($request);
+        $members = InstructorDirectory::query($filters)->paginate(25)->withQueryString();
+
+        return view('academy::admin.instructors', ['members' => $members, 'filters' => $filters, 'counts' => InstructorDirectory::counts()]);
+    }
+
+    public function export(Request $request): StreamedResponse
+    {
+        $query = InstructorDirectory::query(InstructorDirectory::filters($request));
+
+        return response()->streamDownload(function () use ($query): void {
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF");
+            fputcsv($out, ['شناسه', 'نام', 'ایمیل تماس', 'تلفن', 'حساب متصل', 'تعداد دوره‌ها', 'تعداد فروش', 'درآمد (ریال)',
+                'تعداد خرید دوره', 'مبلغ خرید (ریال)', 'تاریخ ثبت', 'وضعیت دسترسی'], escape: '');
+            foreach ($query->cursor() as $member) {
+                fputcsv($out, [
+                    $member->id,
+                    self::csvText($member->name),
+                    self::csvText($member->email),
+                    self::csvText($member->phone ?: $member->account_phone),
+                    self::csvText($member->account_email),
+                    $member->courses_count,
+                    $member->sales_count,
+                    $member->sales_rials,
+                    $member->purchases_count,
+                    $member->purchases_rials,
+                    $member->registered_at?->toDateTimeString(),
+                    InstructorDirectory::STATES[InstructorDirectory::state($member)],
+                ], escape: '');
+            }
+            fclose($out);
+        }, 'academy-instructors.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    public function access(TeamMember $member): View
+    {
+        $account = InstructorAccess::account($member);
+
+        return view('academy::admin.instructor-access', [
+            'member' => $member,
+            'email' => $account?->email,
+            'canImpersonate' => ImpersonationController::eligible($account),
         ]);
+    }
+
+    private static function csvText(?string $value): string
+    {
+        $value = (string) $value;
+
+        return preg_match('/^(?:\s*[=+@-]|[\t\r\n]|0[0-9])/u', $value) ? "'".$value : $value;
     }
 
     /** اتصال یا قطع دسترسی حساب کاربری به پنل مدرس. */

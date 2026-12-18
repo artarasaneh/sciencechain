@@ -302,6 +302,7 @@
                         @endforeach
                     </div>
                 </section>
+                @include('academy::front.partials.comments')
             </div>
 
             {{-- ═══ ستون کنار: مشخصات و مدرس (در موبایل بعد از جلسه‌ها) ═══ --}}

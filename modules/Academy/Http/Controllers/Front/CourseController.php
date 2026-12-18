@@ -64,7 +64,13 @@ class CourseController extends Controller
 
         CourseSeo::course($course, $course->is_free ? 0 : $course->price, $crumbs);
 
+        $comments = AcademySettings::commentsEnabled()
+            ? $course->comments()->where('status', 'approved')->latest('id')
+                ->simplePaginate(10, ['*'], 'academy_comments_page')->fragment('academy-comments')
+            : null;
+
         return view('academy::front.course', [
+            'academyComments' => $comments,
             'course'     => $course,
             'outline'    => $outline,
             'enrollment' => $enrollment,
