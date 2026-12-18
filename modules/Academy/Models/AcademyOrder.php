@@ -24,7 +24,7 @@ class AcademyOrder extends Model
 
     public function scopeRevenueInRials(Builder $query): Builder
     {
-        return $query->selectRaw("COALESCE(SUM(CASE WHEN currency = 'IRT' THEN amount * 10 ELSE amount END), 0)");
+        return $query->selectRaw("COALESCE(SUM(CASE WHEN currency = 'IRT' THEN amount * 10 ELSE amount END), 0) AS revenue_rials");
     }
 
     /** دوره‌ی این سفارش. */
@@ -37,6 +37,20 @@ class AcademyOrder extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function legacyStatusLabel(): ?string
+    {
+        $status = trim((string) $this->legacy_status);
+        if ($status === '') {
+            return null;
+        }
+
+        [$order, $payment] = array_pad(explode('/', strtolower($status), 2), 2, '');
+        $orders = __('academy::orders.legacy_order');
+        $payments = __('academy::orders.legacy_payment');
+
+        return ($orders[trim($order)] ?? $orders['unknown']).'، '.($payments[trim($payment)] ?? $payments['unknown']);
     }
 
     /** شناسهٔ عمومی سفارش برای مسیرهای خرید. */

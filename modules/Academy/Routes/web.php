@@ -57,6 +57,12 @@ Route::middleware('auth')->group(function () use ($academyCourse) {
 
     Route::prefix('account/academy/instructor')->name('academy.instructor.')->group(function (): void {
         Route::get('/', [DashboardController::class, 'index'])->name('index');
+        Route::get('courses/create', [DashboardController::class, 'create'])->name('courses.create');
+        Route::post('courses', [CourseEditorController::class, 'storeForInstructor'])->name('courses.store');
+        Route::get('orders', [DashboardController::class, 'orders'])->name('orders.index');
+        Route::get('students', [DashboardController::class, 'students'])->name('students.index');
+        Route::get('draft/images', [CourseImageController::class, 'picker'])->middleware('throttle:60,1')->name('media.draft-picker');
+        Route::post('draft/images', [CourseImageController::class, 'store'])->middleware('throttle:20,1')->name('media.draft-store');
         Route::get('courses/{course}/images', [CourseImageController::class, 'picker'])
             ->whereNumber('course')->middleware('throttle:60,1')->name('media.picker');
         Route::post('courses/{course}/images', [CourseImageController::class, 'store'])

@@ -42,6 +42,14 @@ class CourseEditorController extends Controller
         return $this->saved(Course::query()->create($this->courseData($request)));
     }
 
+    public function storeForInstructor(Request $request): RedirectResponse
+    {
+        $instructor = InstructorAccess::memberId($request->user());
+        abort_if($instructor === null, 404);
+
+        return $this->saved(Course::query()->create($this->courseData($request, instructor: $instructor)));
+    }
+
     /** اطلاعات دوره‌ی موجود و وضعیت انتشار آن. */
     public function update(Request $request, Course $course): RedirectResponse
     {
@@ -100,14 +108,14 @@ class CourseEditorController extends Controller
     }
 
     /** @return array<string, mixed> */
-    private function courseData(Request $request, ?Course $course = null): array
+    private function courseData(Request $request, ?Course $course = null, ?int $instructor = null): array
     {
         $slug = Rule::unique('courses', 'slug');
         if ($course !== null) {
             $slug->ignore($course);
         }
 
-        $seoRules = module_active('seo') ? [
+        $seoRules = $instructor === null && module_active('seo') ? [
             'meta_title' => ['nullable', 'string', 'max:60'],
             'meta_description' => ['nullable', 'string', 'max:160'],
             'seo' => ['sometimes', 'array'],
@@ -130,15 +138,21 @@ class CourseEditorController extends Controller
             ...$seoRules,
             ...$this->contentRules(),
             'access_days' => ['nullable', 'integer', 'min:1', 'max:36500'],
-            'status' => ['required', Rule::in([Course::STATUS_DRAFT, Course::STATUS_PUBLISHED, Course::STATUS_ARCHIVED])],
             'is_free' => ['required', 'boolean'],
             'price' => ['nullable', 'required_if:is_free,0', 'integer', 'min:1', 'max:1000000000000'],
             'compare_price' => ['nullable', 'integer', 'gt:price', 'max:1000000000000'],
-            'instructor_id' => ['nullable', 'integer', Rule::exists('team_members', 'id')],
+            ...($instructor === null ? [
+                'status' => ['required', Rule::in([Course::STATUS_DRAFT, Course::STATUS_PUBLISHED, Course::STATUS_ARCHIVED])],
+                'instructor_id' => ['nullable', 'integer', Rule::exists('team_members', 'id')],
+            ] : []),
             'category_id' => ['nullable', 'integer', Rule::exists('course_categories', 'id')],
         ]);
 
         unset($data['seo']);
+        if ($instructor !== null) {
+            $data['instructor_id'] = $instructor;
+            $data['status'] = Course::STATUS_DRAFT;
+        }
         foreach (['meta_title', 'meta_description'] as $name) {
             if (isset($data[$name])) {
                 $data[$name] = trim(strip_tags($data[$name])) ?: null;
