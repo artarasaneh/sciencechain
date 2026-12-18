@@ -24,7 +24,7 @@
 
 {{-- فیلترها --}}
 <div class="bg-white rounded-xl shadow-sm border border-gray-100 mb-4">
-    <form method="GET" action="{{ route('admin.users.index') }}" class="flex flex-wrap gap-3 p-4">
+    <form method="GET" action="{{ url()->current() }}" class="flex flex-wrap gap-3 p-4">
         <input type="text" name="search" value="{{ request('search') }}"
                placeholder="جستجو بر اساس نام یا ایمیل..."
                class="flex-1 min-w-[180px] border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
@@ -50,7 +50,7 @@
                 class="bg-blue-600 hover:bg-blue-700 text-white text-sm px-4 py-2 rounded-lg transition">
             فیلتر
         </button>
-        <a href="{{ route('admin.users.index') }}"
+        <a href="{{ url()->current() }}"
            class="bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm px-4 py-2 rounded-lg transition">
             پاک کردن
         </a>

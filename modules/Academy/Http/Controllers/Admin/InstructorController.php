@@ -21,7 +21,16 @@ class InstructorController
         $filters = InstructorDirectory::filters($request);
         $members = InstructorDirectory::query($filters)->paginate(25)->withQueryString();
 
-        return view('academy::admin.instructors', ['members' => $members, 'filters' => $filters, 'counts' => InstructorDirectory::counts()]);
+        $accounts = User::query()->with('roles')
+            ->whereKey($members->getCollection()->pluck('account_id')->filter()->all())->get();
+        $impersonationAccounts = $accounts->filter(fn (User $account) => ImpersonationController::eligible($account))->keyBy('id');
+
+        return view('academy::admin.instructors', [
+            'members' => $members,
+            'filters' => $filters,
+            'counts' => InstructorDirectory::counts(),
+            'impersonationAccounts' => $impersonationAccounts,
+        ]);
     }
 
     public function export(Request $request): StreamedResponse

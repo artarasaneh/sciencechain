@@ -57,9 +57,12 @@ it('limits impersonation to a linked active teacher and restores the original ma
     $admin = route('admin.academy.instructors.index');
     $access = route('admin.academy.instructors.access', $this->member);
     $this->actingAs($this->teacher)->post($start)->assertRedirect(route('login'));
-    $this->actingAs($this->manager)->post($start)->assertSessionHas('error');
+    $rowAction = 'aria-label="ورود به جای مدرس '.$this->member->name.'"';
+    $this->actingAs($this->manager)->get($admin)->assertOk()->assertDontSee($rowAction, false);
+    $this->post($start)->assertSessionHas('error');
     $this->patch(route('admin.academy.instructors.update', $this->member), ['email' => $this->teacher->email])->assertSessionHasNoErrors();
     $this->get($access)->assertOk()->assertSee('ورود به جای مدرس');
+    $this->get($admin)->assertOk()->assertSee($rowAction, false);
     $this->post($start)->assertRedirect($instructor);
     $this->assertAuthenticatedAs($this->teacher);
     $this->get($instructor)->assertOk()->assertSee($this->course->title)->assertSee('بازگشت به حساب مدیر');
@@ -80,4 +83,14 @@ it('limits impersonation to a linked active teacher and restores the original ma
     $this->travel(31)->minutes();
     $this->get($instructor)->assertRedirect(route('login'));
     $this->assertGuest();
+});
+
+it('reuses the user directory from the Academy menu and retains the Academy address when filtering', function () {
+    $users = route('admin.academy.users.index');
+    $this->actingAs($this->teacher)->get($users)->assertRedirect(route('login'));
+    $this->actingAs($this->manager)->get(route('admin.academy.instructors.index'))->assertOk()
+        ->assertSee('href="'.$users.'"', false);
+    $this->get(route('admin.academy.users.index', ['search' => $this->teacher->email]))->assertOk()
+        ->assertSee('action="'.$users.'"', false)
+        ->assertViewHas('users', fn ($list) => $list->count() === 1 && $list->first()->is($this->teacher));
 });

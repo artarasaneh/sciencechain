@@ -144,6 +144,14 @@
                                 <div class="flex items-center justify-center gap-2">
                                     <a class="rounded p-1.5 text-blue-700 hover:bg-blue-50" href="{{ route('admin.academy.instructors.edit', $member) }}" aria-label="ویرایش {{ $member->name }}" title="ویرایش پروفایل"><i class="mdi mdi-pencil text-lg" aria-hidden="true"></i></a>
                                     <a class="rounded p-1.5 text-blue-700 hover:bg-blue-50" href="{{ route('admin.academy.instructors.access', $member) }}" aria-label="مدیریت دسترسی {{ $member->name }}" title="مدیریت دسترسی"><i class="mdi mdi-account-key text-lg" aria-hidden="true"></i></a>
+                                    @if($impersonationAccounts->has($member->account_id))
+                                        <form method="POST" action="{{ route('admin.academy.instructors.impersonate', $member) }}">
+                                            @csrf
+                                            <button type="submit" class="inline-flex items-center gap-1 whitespace-nowrap rounded p-1.5 text-xs font-medium text-blue-700 hover:bg-blue-50" aria-label="ورود به جای مدرس {{ $member->name }}">
+                                                <i class="mdi mdi-login text-lg" aria-hidden="true"></i> ورود به جای مدرس
+                                            </button>
+                                        </form>
+                                    @endif
                                 </div>
                             </td>
                         </tr>

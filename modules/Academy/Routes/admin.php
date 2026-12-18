@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\TeamMemberController;
+use App\Http\Controllers\Admin\UserController;
 use Illuminate\Support\Facades\Route;
 use Modules\Academy\Http\Controllers\Admin\CourseCommentController;
 use Modules\Academy\Http\Controllers\Admin\CourseEditorController;
@@ -19,6 +20,7 @@ Route::middleware(['auth', 'admin'])
         Route::get('courses/{course}/edit', 'edit')->name('courses.edit')->whereNumber('course');
         Route::get('courses/create', 'create')->name('courses.create');
         Route::post('courses', 'store')->name('courses.store');
+        Route::get('users', [UserController::class, 'index'])->name('users.index');
         Route::get('instructors', [InstructorController::class, 'index'])->name('instructors.index');
         Route::get('instructors/export', [InstructorController::class, 'export'])->name('instructors.export');
         Route::get('instructors/{member}/access', [InstructorController::class, 'access'])->whereNumber('member')->name('instructors.access');

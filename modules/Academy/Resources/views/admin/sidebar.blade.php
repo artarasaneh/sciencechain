@@ -12,6 +12,7 @@
         @foreach([
             'courses' => 'دوره‌ها',
             'instructors' => 'مربیان',
+            'users' => 'کاربران',
             'orders' => 'سفارش‌های دوره',
             'comments' => 'نظرات دوره‌ها',
         ] as $key => $label)
