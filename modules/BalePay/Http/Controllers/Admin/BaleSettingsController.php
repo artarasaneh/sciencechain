@@ -47,7 +47,8 @@ class BaleSettingsController extends Controller
             'secrets'     => $secrets,
             'enabled'     => (bool) config('bale-pay.enabled'),
             'configured'  => BaleSettings::configured(),
-            'active'      => array_key_exists('bale', $payments->getActiveGateways()),
+            'active'      => (module_active('shop') && array_key_exists('bale', $payments->getActiveGateways()))
+                || (module_active('academy') && \Modules\Academy\Services\AcademyBalePayment::configured()),
             'webhookUrl'  => $url ? $this->maskUrl($url) : null,
             'urlProblem'  => $url ? $this->publicUrlProblem($url) : null,
             'paymentSettings' => Route::has('admin.shop.payment-settings.edit') ? route('admin.shop.payment-settings.edit') : null,

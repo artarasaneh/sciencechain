@@ -3,6 +3,8 @@
 namespace Modules\BalePay\Services;
 
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Cache;
+use Modules\Academy\Services\AcademyBalePayment;
 use Modules\BalePay\Gateways\BaleGateway;
 use Modules\Shop\Events\PaymentSucceeded;
 use Modules\Shop\Models\Cart;
@@ -28,18 +30,32 @@ class BaleUpdateHandler
     public function handle(array $update): void
     {
         if (isset($update['pre_checkout_query'])) {
-            $this->preCheckout($update['pre_checkout_query']);
+            $query = $update['pre_checkout_query'];
+            if (str_starts_with((string) ($query['invoice_payload'] ?? ''), 'A') && module_active('academy')) {
+                app(AcademyBalePayment::class)->preCheckout($query);
+            } elseif (module_active('shop')) {
+                $this->preCheckout($query);
+            } else {
+                $this->bale->call('answerPreCheckoutQuery', [
+                    'pre_checkout_query_id' => $query['id'], 'ok' => false, 'error_message' => 'فاکتور در دسترس نیست.',
+                ]);
+            }
 
             return;
         }
 
         $message = $update['message'] ?? null;
-        if (! $message) {
+        if (! isset($message['chat']['id'])) {
             return;
         }
 
         if (isset($message['successful_payment'])) {
-            $this->paid($message['chat']['id'], $message['successful_payment']);
+            $payment = $message['successful_payment'];
+            if (str_starts_with((string) ($payment['invoice_payload'] ?? ''), 'A') && module_active('academy')) {
+                app(AcademyBalePayment::class)->paid($message['chat']['id'], $payment);
+            } elseif (module_active('shop')) {
+                $this->paid($message['chat']['id'], $payment);
+            }
 
             return;
         }
@@ -47,16 +63,42 @@ class BaleUpdateHandler
         $chatId = $message['chat']['id'];
         $text   = trim($this->latinDigits((string) ($message['text'] ?? '')));
 
-        if (preg_match('#^/start\s+(B[a-z0-9]{32})$#', $text, $m)) {
-            $this->sendInvoice($chatId, $m[1]);
-        } elseif (preg_match('#^\D*(\d{6})\D*$#', $text, $m)) {
-            $payment = BaleGateway::findByCode($m[1]);
-            $payment
-                ? $this->sendInvoice($chatId, (string) $payment->transaction_id)
-                : $this->bale->sendMessage($chatId, 'این کد پیدا نشد یا منقضی شده است. در صفحه‌ی پرداخت سایت، کد تازه را ببینید.');
-        } else {
-            $this->bale->sendMessage($chatId, 'سلام! کد ۶ رقمی‌ای را که در صفحه‌ی «پرداخت با کیف پول بله» می‌بینید همین‌جا بفرستید تا فاکتور برایتان ارسال شود.');
+        if (module_active('academy') && ($message['chat']['type'] ?? 'private') === 'private') {
+            if (preg_match('#^/start\s+(A[a-f0-9]{32})$#D', $text, $match)) {
+                app(AcademyBalePayment::class)->invoice($match[1], $chatId);
+
+                return;
+            }
+
+            if (preg_match('#^\d{6}$#D', $text)) {
+                $code = Cache::get('bale:code:'.$text);
+                if (is_array($code) && isset($code['academy'])) {
+                    app(AcademyBalePayment::class)->invoice($code['academy'], $chatId);
+
+                    return;
+                }
+            }
         }
+
+        if (module_active('shop')) {
+            if (preg_match('#^/start\s+(B[a-z0-9]{32})$#', $text, $m)) {
+                $this->sendInvoice($chatId, $m[1]);
+
+                return;
+            }
+            if (preg_match('#^\D*(\d{6})\D*$#', $text, $m)) {
+                $payment = BaleGateway::findByCode($m[1]);
+                if ($payment) {
+                    $this->sendInvoice($chatId, (string) $payment->transaction_id);
+                } else {
+                    $this->bale->sendMessage($chatId, 'این کد پیدا نشد یا منقضی شده است. در صفحه‌ی پرداخت سایت، کد تازه را ببینید.');
+                }
+
+                return;
+            }
+        }
+
+        $this->bale->sendMessage($chatId, 'سلام! کد ۶ رقمی‌ای را که در صفحه‌ی «پرداخت با کیف پول بله» می‌بینید همین‌جا بفرستید تا فاکتور برایتان ارسال شود.');
     }
 
     /** ارقام فارسی/عربی ⇒ لاتین، تا کد ۶ رقمی تایپ‌شده با کیبورد فارسی هم خوانده شود */

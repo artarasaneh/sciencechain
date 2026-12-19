@@ -6,6 +6,7 @@
  *   php docs/site/theme/activate-theme.php                 ثبت/به‌روزرسانی ردیف قالب + فعال‌سازی + منوی اصلی (فقط اگر نیست)
  *   php docs/site/theme/activate-theme.php --replace-menu  منوی اصلی را هر چه هست با چهار پیوند سایت قبلی جایگزین می‌کند
  *   php docs/site/theme/activate-theme.php --blog-per-page=20  تعداد نوشته در هر صفحه‌ی بایگانی وبلاگ را هر چه هست N می‌کند (۱ تا ۵۰)
+ *   php docs/site/theme/activate-theme.php --install-footer  نصب طرح فوتر آرت‌منتور اگر فوتر موجود خالی است
  *   php docs/site/theme/activate-theme.php --deactivate    برگشت به bootstrap-classic (ردیف قالب و منو دست نمی‌خورند)
  *
  * چرا اسکریپت: پنل «قالب‌ها» فقط ردیف‌های جدول themes را نشان می‌دهد و theme.json را خودش پیدا نمی‌کند.
@@ -21,6 +22,7 @@ $app = require $root . '/bootstrap/app.php';
 $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
 
 use App\Models\Menu;
+use App\Models\Page;
 use App\Models\Setting;
 use App\Models\Theme;
 use App\Services\MenuService;
@@ -105,6 +107,26 @@ if ($perPageArg !== null || $perPageNow === null || (string) $perPageNow === '' 
     $say("بایگانی وبلاگ: {$perPage} نوشته در هر صفحه" . ($perPageNow !== null && (string) $perPageNow !== '' ? " (پیش‌تر {$perPageNow})" : ''));
 } else {
     $say("بایگانی وبلاگ از قبل {$perPageNow} نوشته در هر صفحه است و دست نخورد. برای عوض کردن: --blog-per-page=20");
+}
+
+if (in_array('--install-footer', $args, true)) {
+    $footerConfig = json_decode(file_get_contents(__DIR__ . '/footer-artmentor.json'), true, flags: JSON_THROW_ON_ERROR);
+    $footer = Page::firstOrNew(['slug' => '__footer__']);
+    if (!empty($footer->config['containers'])) {
+        $say('فوتر آرت‌منتور از قبل طراحی شده و دست نخورد.');
+    } else {
+        $footer->fill([
+            'title' => 'پاورقی ساینس‌چین',
+            'status' => 'published',
+            'content' => '',
+            'config' => $footerConfig,
+        ])->save();
+        $say('فوتر ساینس‌چین در آرت‌منتور نصب شد.');
+    }
+
+    if (!module_active('art-mentor')) {
+        $say('برای نمایش فوتر، ماژول آرت‌منتور را فعال کنید.');
+    }
 }
 
 Artisan::call('view:clear');

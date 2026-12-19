@@ -15,8 +15,13 @@ use Throwable;
 
 class AcademyCheckout
 {
-    /** اطلاعات حساب برای پرداخت مستقیم به آکادمی. */
     public static function configured(): bool
+    {
+        return self::bankConfigured() || AcademyBalePayment::configured();
+    }
+
+    /** اطلاعات حساب برای پرداخت مستقیم به آکادمی. */
+    public static function bankConfigured(): bool
     {
         return filled(config('academy-commerce.bank_card')) || filled(config('academy-commerce.bank_sheba'));
     }
@@ -47,7 +52,7 @@ class AcademyCheckout
         try {
             DB::transaction(function () use ($order, $path): void {
                 $locked = AcademyOrder::query()->lockForUpdate()->findOrFail($order->id);
-                abort_unless($locked->status === 'pending', 409);
+                abort_unless($locked->status === 'pending' && ! $locked->awaitingBale(), 409);
                 $locked->update(['receipt' => $path, 'status' => 'review']);
             });
         } catch (Throwable $e) {
@@ -60,17 +65,52 @@ class AcademyCheckout
     public function approve(AcademyOrder $order, User $reviewer): void
     {
         DB::transaction(function () use ($order, $reviewer): void {
-            $locked = AcademyOrder::query()->lockForUpdate()->findOrFail($order->id);
+            $locked = $this->lockForReview($order);
             if ($locked->status === 'paid') {
                 return;
             }
             abort_unless($locked->status === 'review' && $locked->receipt && $locked->user_id, 409);
 
-            app(EnrollmentService::class)->enroll($locked->user_id, $locked->course, CourseEnrollment::SOURCE_PURCHASE, [
-                'academy_order_id' => $locked->id,
-                'amount_paid' => $locked->amount,
-            ]);
-            $locked->update(['status' => 'paid', 'paid_at' => now(), 'reviewed_by' => $reviewer->id]);
-        });
+            $this->complete($locked, ['reviewed_by' => $reviewer->id]);
+        }, 3);
+    }
+
+    public function confirmBale(AcademyOrder $order, string $authorization, string $tracking, string $chat, int $rials): bool
+    {
+        return DB::transaction(function () use ($order, $authorization, $tracking, $chat, $rials): bool {
+            $locked = $this->lockForReview($order);
+            if ($locked->bale_charge_id === $authorization) {
+                return $locked->status === 'paid';
+            }
+
+            if (! $locked->awaitingBale() || ! $locked->user_id
+                || $locked->bale_attempt['authorization'] !== $authorization
+                || $locked->bale_attempt['chat'] !== $chat
+                || AcademyBalePayment::rials($locked) !== $rials) {
+                return false;
+            }
+
+            $this->complete($locked, ['bale_charge_id' => $authorization, 'bale_tracking' => $tracking ?: null]);
+
+            return true;
+        }, 3);
+    }
+
+    private function complete(AcademyOrder $order, array $payment): void
+    {
+        app(EnrollmentService::class)->enroll($order->user_id, $order->course, CourseEnrollment::SOURCE_PURCHASE, [
+            'academy_order_id' => $order->id,
+            'amount_paid' => $order->amount,
+        ]);
+        $order->update(['status' => 'paid', 'paid_at' => now()] + $payment);
+    }
+
+    private function lockForReview(AcademyOrder $order): AcademyOrder
+    {
+        if ($order->user_id !== null) {
+            User::query()->lockForUpdate()->find($order->user_id);
+        }
+
+        return AcademyOrder::query()->lockForUpdate()->findOrFail($order->id);
     }
 }

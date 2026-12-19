@@ -11,9 +11,10 @@ class AcademyOrder extends Model
 {
     public const STATUSES = ['pending', 'review', 'paid', 'legacy'];
 
-    protected $fillable = ['reference', 'course_id', 'user_id', 'amount', 'currency', 'status', 'receipt', 'reviewed_by', 'paid_at'];
+    protected $fillable = ['reference', 'course_id', 'user_id', 'amount', 'currency', 'status', 'receipt', 'reviewed_by', 'paid_at',
+        'bale_attempt', 'bale_payload', 'bale_charge_id', 'bale_tracking'];
 
-    protected $casts = ['amount' => 'integer', 'paid_at' => 'datetime'];
+    protected $casts = ['amount' => 'integer', 'paid_at' => 'datetime', 'bale_attempt' => 'array'];
 
     public function scopePaid(Builder $query): Builder
     {
@@ -37,6 +38,11 @@ class AcademyOrder extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function awaitingBale(): bool
+    {
+        return $this->status === 'pending' && isset($this->bale_attempt['authorization']);
     }
 
     public function legacyStatusLabel(): ?string

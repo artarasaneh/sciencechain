@@ -19,6 +19,8 @@ class BalePayController extends Controller
 {
     public function show(Request $request, string $payment_ref): View
     {
+        abort_unless(module_active('shop'), 404);
+
         $payment = Payment::where('payment_ref', $payment_ref)
             ->where('gateway', 'bale')
             ->firstOrFail();

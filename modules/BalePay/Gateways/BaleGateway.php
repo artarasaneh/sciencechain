@@ -80,7 +80,7 @@ class BaleGateway implements PaymentGatewayInterface
     {
         $id = Cache::get("bale:code:{$code}");
 
-        return $id ? Payment::where('gateway', 'bale')->find($id) : null;
+        return is_int($id) || is_string($id) ? Payment::where('gateway', 'bale')->find($id) : null;
     }
 
     public function initiate(Payment $payment): PaymentResponse

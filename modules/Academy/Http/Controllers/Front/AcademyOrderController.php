@@ -10,6 +10,7 @@ use Illuminate\Validation\Rule;
 use Modules\Academy\Models\AcademyOrder;
 use Modules\Academy\Models\Course;
 use Modules\Academy\Models\CourseEnrollment;
+use Modules\Academy\Services\AcademyBalePayment;
 use Modules\Academy\Services\AcademyCheckout;
 use Modules\Academy\Support\CourseSeo;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -40,13 +41,40 @@ class AcademyOrderController
 
         CourseSeo::private('جزئیات سفارش دوره');
 
-        return view('academy::front.order', compact('order'));
+        return view('academy::front.order', [
+            'order' => $order,
+            'bankAvailable' => AcademyCheckout::bankConfigured(),
+            'baleAvailable' => AcademyBalePayment::configured() && AcademyBalePayment::rials($order) > 0,
+            'baleDetails' => AcademyBalePayment::details($order),
+        ]);
+    }
+
+    public function beginBale(Request $request, AcademyOrder $order): RedirectResponse
+    {
+        abort_unless((int) $order->user_id === (int) $request->user()->id, 404);
+        abort_unless(AcademyBalePayment::configured(), 404);
+        app(AcademyBalePayment::class)->begin($order);
+
+        return to_route('academy.orders.show', $order);
+    }
+
+    public function refreshBale(Request $request, AcademyOrder $order): RedirectResponse
+    {
+        abort_unless((int) $order->user_id === (int) $request->user()->id, 404);
+        try {
+            $message = app(AcademyBalePayment::class)->refresh($order);
+        } catch (\Throwable) {
+            return to_route('academy.orders.show', $order)->with('warning', 'استعلام بله فعلاً در دسترس نیست. کمی بعد دوباره تلاش کنید.');
+        }
+
+        return to_route('academy.orders.show', $order)->with('payment_status', $message);
     }
 
     /** دریافت رسید از صاحب سفارش. */
     public function submit(Request $request, AcademyOrder $order, AcademyCheckout $checkout): RedirectResponse
     {
         abort_unless((int) $order->user_id === (int) $request->user()->id, 404);
+        abort_unless(AcademyCheckout::bankConfigured(), 404);
         $request->validate(['receipt' => ['required', 'file', 'mimetypes:image/jpeg,image/png,image/webp,application/pdf', 'max:5120']]);
         $checkout->submit($order, $request->file('receipt'));
 

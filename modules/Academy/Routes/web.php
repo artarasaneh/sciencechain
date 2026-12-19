@@ -53,6 +53,10 @@ Route::middleware('auth')->group(function () use ($academyCourse) {
 
     Route::get('account/academy/orders', [AcademyOrderController::class, 'history'])->name('academy.orders.index');
     Route::get('account/academy/orders/{order}', [AcademyOrderController::class, 'show'])->name('academy.orders.show');
+    Route::post('account/academy/orders/{order}/bale', [AcademyOrderController::class, 'beginBale'])
+        ->middleware('throttle:10,1')->name('academy.orders.bale');
+    Route::post('account/academy/orders/{order}/bale/status', [AcademyOrderController::class, 'refreshBale'])
+        ->middleware('throttle:5,1')->name('academy.orders.bale.status');
     Route::post('account/academy/orders/{order}/receipt', [AcademyOrderController::class, 'submit'])->name('academy.orders.submit');
 
     Route::prefix('account/academy/instructor')->name('academy.instructor.')->group(function (): void {

@@ -1,0 +1,334 @@
+{
+  "version": "1.0",
+  "containers": [
+    {
+      "id": "sc-footer-root",
+      "type": "container",
+      "layout": {
+        "direction": "column",
+        "contentWidth": "full"
+      },
+      "advanced": {
+        "cssClass": "sc-foot-root",
+        "customCss": "selector {display:block!important; width:100%!important; direction:rtl; color:#fff; background:linear-gradient(to bottom,var(--bs-body-bg,#fff) 0 7rem,#20385d 7rem 100%); padding:2.4rem 0 0!important;}\nselector .sc-foot-inner {width:min(calc(100% - 2rem),69rem)!important;margin:0 auto!important;gap:0!important;}\nselector .sc-foot-news {min-height:9.25rem;padding:clamp(1rem,3vw,2.1rem)!important;border-radius:1.1rem;background-color:#16814d;background-image:radial-gradient(circle,rgba(255,255,255,.13) 1.5px,transparent 2.5px),radial-gradient(circle,rgba(255,255,255,.10) 1.5px,transparent 2.5px);background-size:27px 27px;background-position:0 0,13px 13px;}\nselector .sc-foot-news h2, selector .sc-foot-info h2{margin:0 0 .45rem!important;font-weight:800!important;}\nselector .sc-foot-news h2{font-size:clamp(1.35rem,2.6vw,1.85rem)!important;}\nselector .sc-foot-news .pb-c {gap:0!important;}\nselector .sc-foot-form {display:flex;align-items:center;gap:.45rem;background:#fff;border-radius:3rem;padding:.35rem;margin:0;}\nselector .sc-foot-form input[type=email] {min-width:0;flex:1;background:transparent;color:#20385d;border:0;padding:.6rem .65rem;font-size:.92rem;}\nselector .sc-foot-form button {border:0;border-radius:3rem;background:#147649;color:#fff;padding:.62rem 1.1rem;font-weight:700;white-space:nowrap;cursor:pointer;}\nselector .sc-foot-form button:hover {background:#0d603a;}\nselector .footer-newsletter__message {display:none;background:#fff;border-radius:.5rem;padding:.4rem .65rem;margin:.5rem 0 0!important;color:#163b2a!important;}\nselector .sc-foot-info {padding:clamp(2rem,4vw,3.8rem) 0 1.9rem!important;}\nselector .sc-foot-info .pb-c {gap:.22rem!important;}\nselector .sc-foot-info p {color:#ebf3ff!important;}\nselector .sc-foot-links {display:flex;flex-direction:column;align-items:flex-start;gap:.45rem;}\nselector a {color:#f3f8ff;text-decoration:none;}\nselector a:hover {color:#b4f7d1;text-decoration:underline;}\nselector .sc-foot-brand img, selector .sc-foot-social img {width:min(100%,11rem);height:auto;}\nselector .sc-foot-social {border-top:1px solid #547297;padding:.9rem 0!important;}\nselector .sc-foot-networks {display:flex;gap:.65rem;align-items:center;}\nselector .sc-foot-networks a {display:grid;place-items:center;width:2.5rem;height:2.5rem;border:1px solid #6f88a8;border-radius:.55rem;font-size:1.12rem;}\nselector .sc-foot-legal {margin-top:.25rem!important;background:#192e4e;}\nselector .sc-foot-legal .sc-foot-inner {padding:.65rem 0!important;}\nselector .sc-foot-contact{display:flex;flex-wrap:wrap;gap:.55rem 1rem;font-size:.9rem;}\nselector .sc-foot-contact a{white-space:nowrap;}\nselector :is(a,button,input):focus-visible{outline:2px solid #81e3ad;outline-offset:3px;}\n@media(max-width:767px){\n selector .sc-foot-news > .pb-ci{grid-template-columns:minmax(0,1fr)!important;}\n selector .sc-foot-info > .pb-ci{grid-template-columns:repeat(2,minmax(0,1fr))!important;}\n}\n@media(max-width:350px){\n selector .sc-foot-info > .pb-ci{grid-template-columns:minmax(0,1fr)!important;}\n selector .sc-foot-form button{padding-inline:.65rem;}\n}\nselector .sc-foot-news > .pb-ci {min-height:calc(9.25rem - 2 * clamp(1rem,3vw,2.1rem));}\nselector :is(.sc-foot-news,.sc-foot-info) > .pb-ci > * {min-width:0;}\nselector :is(.sc-foot-social,.sc-foot-legal .sc-foot-inner) > .pb-ci {gap:.7rem 1.2rem!important;}\nselector :is(.sc-foot-social,.sc-foot-legal .sc-foot-inner) > .pb-ci > .pb-widget {width:auto!important; min-width:0;}\n"
+      },
+      "children": [
+        {
+          "id": "sc-footer-content",
+          "type": "container",
+          "layout": {
+            "direction": "column",
+            "contentWidth": "full"
+          },
+          "advanced": {
+            "cssClass": "sc-foot-inner",
+            "customCss": null
+          },
+          "children": [
+            {
+              "id": "sc-footer-newsletter",
+              "type": "container",
+              "layout": {
+                "direction": "column",
+                "contentWidth": "full",
+                "containerType": "grid",
+                "gridCols": 2,
+                "gridRowsCount": 1,
+                "gridColTemplate": "minmax(0,.92fr) minmax(0,1.08fr)",
+                "gridColGap": "1.6rem",
+                "gridRowGap": "1.6rem",
+                "gridAlignItems": "center"
+              },
+              "advanced": {
+                "cssClass": "sc-foot-news",
+                "customCss": null
+              },
+              "children": [
+                {
+                  "id": "sc-footer-news-copy",
+                  "type": "container",
+                  "layout": {
+                    "direction": "column",
+                    "contentWidth": "full"
+                  },
+                  "advanced": {
+                    "cssClass": "sc-foot-news-copy",
+                    "customCss": null
+                  },
+                  "children": [
+                    {
+                      "id": "sc-footer-news-title",
+                      "type": "widget",
+                      "widget": "heading",
+                      "content": {
+                        "tag": "h2",
+                        "text": "امروز عضو شوید",
+                        "align": "right",
+                        "color": "#ffffff",
+                        "fontSize": 17,
+                        "fontWeight": "700"
+                      }
+                    },
+                    {
+                      "id": "sc-footer-news-label",
+                      "type": "widget",
+                      "widget": "text",
+                      "content": {
+                        "text": "دوره‌ها و مطالب تازهٔ ساینس‌چین را از طریق خبرنامه دنبال کنید.",
+                        "align": "right",
+                        "color": "#ffffff",
+                        "fontSize": 15
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "sc-footer-news-form",
+                  "type": "widget",
+                  "widget": "html",
+                  "content": {
+                    "html": "<div><form class=\"sc-foot-form\" method=\"post\" action=\"/newsletter/subscribe\" onsubmit=\"return window.newsletterSubscribe(event)\">\n<label for=\"sc-footer-email\" class=\"visually-hidden\">ایمیل خبرنامه</label>\n<input id=\"sc-footer-email\" name=\"email\" type=\"email\" placeholder=\"ایمیل خود را وارد کنید\" autocomplete=\"email\" maxlength=\"255\" required>\n<input name=\"website\" type=\"text\" tabindex=\"-1\" autocomplete=\"off\" hidden>\n<button type=\"submit\">عضویت</button>\n</form><p class=\"footer-newsletter__message\" role=\"status\" aria-live=\"polite\"></p></div>"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "sc-footer-columns",
+              "type": "container",
+              "layout": {
+                "direction": "column",
+                "contentWidth": "full",
+                "containerType": "grid",
+                "gridCols": 4,
+                "gridRowsCount": 1,
+                "gridColTemplate": "minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr) minmax(0,.95fr)",
+                "gridColGap": "1.3rem",
+                "gridRowGap": "1.3rem",
+                "gridAlignItems": "start"
+              },
+              "advanced": {
+                "cssClass": "sc-foot-info",
+                "customCss": null
+              },
+              "children": [
+                {
+                  "id": "sc-footer-about",
+                  "type": "container",
+                  "layout": {
+                    "direction": "column",
+                    "contentWidth": "full"
+                  },
+                  "advanced": {
+                    "cssClass": "sc-foot-col",
+                    "customCss": null
+                  },
+                  "children": [
+                    {
+                      "id": "sc-footer-about-title",
+                      "type": "widget",
+                      "widget": "heading",
+                      "content": {
+                        "tag": "h2",
+                        "text": "درباره ما",
+                        "align": "right",
+                        "color": "#ffffff",
+                        "fontSize": 17,
+                        "fontWeight": "700"
+                      }
+                    },
+                    {
+                      "id": "sc-footer-about-text",
+                      "type": "widget",
+                      "widget": "text",
+                      "content": {
+                        "text": "ساینس‌چین، آکادمی آموزش آنلاین برنامه‌نویسی، بلاکچین و هوش مصنوعی.",
+                        "align": "right",
+                        "color": "#ffffff",
+                        "fontSize": 15
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "sc-footer-related",
+                  "type": "container",
+                  "layout": {
+                    "direction": "column",
+                    "contentWidth": "full"
+                  },
+                  "advanced": {
+                    "cssClass": "sc-foot-col",
+                    "customCss": null
+                  },
+                  "children": [
+                    {
+                      "id": "sc-footer-related-title",
+                      "type": "widget",
+                      "widget": "heading",
+                      "content": {
+                        "tag": "h2",
+                        "text": "لینک‌های مرتبط",
+                        "align": "right",
+                        "color": "#ffffff",
+                        "fontSize": 17,
+                        "fontWeight": "700"
+                      }
+                    },
+                    {
+                      "id": "sc-footer-related-links",
+                      "type": "widget",
+                      "widget": "html",
+                      "content": {
+                        "html": "<nav class=\"sc-foot-links\" aria-label=\"لینک‌های پاورقی\"><a href=\"/classes\">دوره‌ها</a><a href=\"/#instructors\">مدرسان</a><a href=\"/blog\">مقالات</a></nav>"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "sc-footer-trust",
+                  "type": "container",
+                  "layout": {
+                    "direction": "column",
+                    "contentWidth": "full"
+                  },
+                  "advanced": {
+                    "cssClass": "sc-foot-col",
+                    "customCss": null
+                  },
+                  "children": [
+                    {
+                      "id": "sc-footer-trust-title",
+                      "type": "widget",
+                      "widget": "heading",
+                      "content": {
+                        "tag": "h2",
+                        "text": "اینماد",
+                        "align": "right",
+                        "color": "#ffffff",
+                        "fontSize": 17,
+                        "fontWeight": "700"
+                      }
+                    },
+                    {
+                      "id": "sc-footer-trust-link",
+                      "type": "widget",
+                      "widget": "html",
+                      "content": {
+                        "html": "<a href=\"https://trustseal.enamad.ir/?id=596259&amp;Code=prGjoM42e4SKdQbu1Z388SfbVSk1Us38\" target=\"_blank\" rel=\"noopener noreferrer\">استعلام نماد اعتماد</a>"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "sc-footer-brand",
+                  "type": "container",
+                  "layout": {
+                    "direction": "column",
+                    "contentWidth": "full"
+                  },
+                  "advanced": {
+                    "cssClass": "sc-foot-brand",
+                    "customCss": null
+                  },
+                  "children": [
+                    {
+                      "id": "sc-footer-brand-logo",
+                      "type": "widget",
+                      "widget": "html",
+                      "content": {
+                        "html": "<a href=\"/\" aria-label=\"خانهٔ ساینس‌چین\"><img src=\"/themes/sciencechain/img/footer-logo.png\" alt=\"ساینس‌چین\" width=\"370\" height=\"46\"></a>"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "sc-footer-social",
+              "type": "container",
+              "layout": {
+                "direction": "row",
+                "contentWidth": "full",
+                "justify": "space-between",
+                "align": "center",
+                "wrap": true
+              },
+              "advanced": {
+                "cssClass": "sc-foot-social",
+                "customCss": null
+              },
+              "children": [
+                {
+                  "id": "sc-footer-social-logo",
+                  "type": "widget",
+                  "widget": "html",
+                  "content": {
+                    "html": "<a href=\"/\" aria-label=\"خانهٔ ساینس‌چین\"><img src=\"/themes/sciencechain/img/footer-logo.png\" alt=\"ساینس‌چین\" width=\"370\" height=\"46\"></a>"
+                  }
+                },
+                {
+                  "id": "sc-footer-social-links",
+                  "type": "widget",
+                  "widget": "html",
+                  "content": {
+                    "html": "<nav class=\"sc-foot-networks\" aria-label=\"شبکه‌های اجتماعی آرتا رسانه\"><a href=\"https://instagram.com/artarasaneh_com\" target=\"_blank\" rel=\"noopener noreferrer\" aria-label=\"اینستاگرام آرتا رسانه\"><i class=\"fa-brands fa-instagram\" aria-hidden=\"true\"></i></a><a href=\"https://t.me/artarasaneh_com\" target=\"_blank\" rel=\"noopener noreferrer\" aria-label=\"تلگرام آرتا رسانه\"><i class=\"fa-brands fa-telegram\" aria-hidden=\"true\"></i></a></nav>"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "sc-footer-legal",
+          "type": "container",
+          "layout": {
+            "direction": "column",
+            "contentWidth": "full"
+          },
+          "advanced": {
+            "cssClass": "sc-foot-legal",
+            "customCss": null
+          },
+          "children": [
+            {
+              "id": "sc-footer-legal-content",
+              "type": "container",
+              "layout": {
+                "direction": "row",
+                "contentWidth": "full",
+                "justify": "space-between",
+                "align": "center",
+                "wrap": true
+              },
+              "advanced": {
+                "cssClass": "sc-foot-inner",
+                "customCss": null
+              },
+              "children": [
+                {
+                  "id": "sc-footer-copyright",
+                  "type": "widget",
+                  "widget": "text",
+                  "content": {
+                    "text": "تمامی حقوق سایت متعلق به آرتا رسانه است",
+                    "align": "right",
+                    "color": "#ffffff",
+                    "fontSize": 15
+                  }
+                },
+                {
+                  "id": "sc-footer-contact-links",
+                  "type": "widget",
+                  "widget": "html",
+                  "content": {
+                    "html": "<div class=\"sc-foot-contact\"><a href=\"tel:+989193426251\"><i class=\"fa-solid fa-phone\" aria-hidden=\"true\"></i> <bdi>09193426251</bdi></a><a href=\"mailto:artarasaneh@gmail.com\"><i class=\"fa-regular fa-envelope\" aria-hidden=\"true\"></i> <bdi>artarasaneh@gmail.com</bdi></a></div>"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
